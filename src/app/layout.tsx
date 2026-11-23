@@ -17,7 +17,7 @@ const SHARE_DESCRIPTION =
   'THE K.LAB: one symbol, infinite variations, with K1N0 on Ethereum.'
 const DESCRIPTION =
   'Osay Kancuno (K4NCUN0, @OsayKancuno) is an artist and builder on-chain. ' +
-  'He made THE K.LAB, an open lab around K1N0, a CC0 character anyone can remix and mint fully on-chain on Ethereum. ' +
+  'He made THE K.LAB, an open lab around K1N0, an open CC0 character anyone can remix, with an optional mint of 8,362 fully on-chain on Ethereum. ' +
   'Also side quests like JAMVERSE, a live music universe in 3D, and games, tools and video for the communities he belongs to.'
 const IMAGE_ALT = 'Osay Kancuno (K4NCUN0), artist and builder on-chain, with the K4NCUN0 logo'
 

@@ -109,8 +109,8 @@ export default function K1N0Studio({ onFree }: { onFree: () => void }) {
 
       <div className="lab-controls">
         <Section title="Mode">
-          <Seg label="Editing" value="k1n0" options={[{ value: 'k1n0', label: 'K1N0 · mintable' }, { value: 'free', label: 'Free remix' }]} onChange={v => { if (v === 'free') onFree() }} />
-          <p className="lab-note"><Zt>The X and four blocks of the head are always black on a K1N0. Free remix unlocks everything (CC0, not mintable).</Zt></p>
+          <Seg label="Editing" value="k1n0" options={[{ value: 'k1n0', label: 'K1N0 · mintable' }, { value: 'free', label: 'Open remix' }]} onChange={v => { if (v === 'free') onFree() }} />
+          <p className="lab-note"><Zt>The X and four blocks of the head are always black on a K1N0. Open remix unlocks everything (CC0, not mintable).</Zt></p>
         </Section>
 
         <Section title="Colours">

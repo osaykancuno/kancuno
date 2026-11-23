@@ -447,7 +447,7 @@ export default function PixelForge() {
             <h2 className="lab-section__title">Colour</h2>
             <span className="lab-seg" role="group" aria-label="Palette">
               <button type="button" aria-pressed={mode === 'k'} onClick={() => chooseMode('k')}>Original palette</button>
-              <button type="button" aria-pressed={mode === 'free'} onClick={() => chooseMode('free')}>Free</button>
+              <button type="button" aria-pressed={mode === 'free'} onClick={() => chooseMode('free')}>Any colour</button>
             </span>
           </div>
           <div className="lab-row">

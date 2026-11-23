@@ -24,6 +24,15 @@ export default function ManifestoPage() {
           {MANIFESTO[i - 1]?.head !== s.head && <h2 className="lab-label km-stanza__head">{s.head}</h2>}
           {s.mark && <p className="km-mark" aria-hidden="true">{s.mark}</p>}
           {s.lines.map((l, j) => <p key={j} className="km-line"><Zt>{l}</Zt></p>)}
+          {s.head === 'What changes' && (
+            <figure className="km-object">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/klab/process/blocks-a.webp" alt="The black K1N0 body with its three coloured blocks: two set in place, one lifted above its slot" width={1000} height={1000} loading="lazy" decoding="async" />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/klab/process/blocks-b.webp" alt="The same black body with three blocks in other colours, set in place" width={1000} height={1000} loading="lazy" decoding="async" />
+              <figcaption className="lab-label">The form stays. The blocks change.</figcaption>
+            </figure>
+          )}
         </div>
       ))}
       <div className="km-stanza km-end">

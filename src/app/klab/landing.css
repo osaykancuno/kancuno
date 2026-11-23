@@ -195,3 +195,15 @@ a.kl-tool:hover { border-color: var(--k-yellow); background: var(--lab-panel-2);
 .kl-manifesto .km-line { font-size: clamp(18px, 1.7vw, 23px); }
 .kl-manifesto .km-line:last-child { color: var(--lab-dim); margin-top: 8px; }
 @media (max-width: 720px) { .kl-manifesto { grid-template-columns: 1fr; } }
+
+/* From pencil to chain (Framework) and the object in the manifesto */
+.kl-process { margin: clamp(32px, 6vh, 64px) 0 0; display: flex; flex-direction: column; gap: 14px; }
+.kl-process__sheets { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.kl-process__sheet { display: flex; flex-direction: column; gap: 8px; color: var(--lab-dim); text-decoration: none; }
+.kl-process__sheet img { display: block; width: 100%; height: auto; border-radius: var(--lab-r); border: 1px solid var(--lab-line); transition: transform .2s ease, border-color .2s ease; }
+.kl-process__sheet:hover img, .kl-process__sheet:focus-visible img { border-color: var(--k-yellow); transform: translateY(-2px); }
+@media (max-width: 720px) { .kl-process__sheets { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .kl-process__sheet img { transition: none; } }
+.km-object { margin: 28px 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.km-object img { display: block; width: 100%; height: auto; border-radius: var(--lab-r); }
+.km-object figcaption { grid-column: 1 / -1; color: var(--lab-faint); }

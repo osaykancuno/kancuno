@@ -64,7 +64,7 @@ export function MintPanel({ note }: { note?: string }) {
     try {
       const c = await findFreeColours(check.colours)
       if (c) set(x => (mintCheck(x).colours.join('.') === from ? withColours(x, c) : x)) // unless the visitor changed them meanwhile
-      else setFindError('No free combination found nearby. Change a colour by hand.')
+      else setFindError('No open combination found nearby. Change a colour by hand.')
     } catch { setFindError('Ethereum could not be read. Try again.') } finally { setFinding(false) }
   }
   useEffect(() => {
@@ -78,7 +78,7 @@ export function MintPanel({ note }: { note?: string }) {
   }, [key, valid, retry])
 
   const state = !valid ? 'bad' : typeof taken === 'number' ? 'taken' : check.changes.length ? 'warn' : taken === false || !KLAB.live ? 'ok' : 'wait'
-  const freeLine = !valid || typeof taken === 'number' || !KLAB.live ? '' : taken === false ? 'These four colours are still free.' : net ? '' : 'Checking whether these colours are still free…'
+  const freeLine = !valid || typeof taken === 'number' || !KLAB.live ? '' : taken === false ? 'These four colours are still available.' : net ? '' : 'Checking whether these colours are still available…'
   const offChain = check.notMinted.length > 0
   const title =
     state === 'bad' ? 'Not mintable yet'
@@ -99,7 +99,7 @@ export function MintPanel({ note }: { note?: string }) {
       {state === 'taken' && (
         <>
           <p className="lab-note">Each combination can be minted once. Change one of the four colours to make your own, or <Link href={`/klab/token?id=${taken}`}><Zt>{`see K1N0 #${taken}`}</Zt></Link>.</p>
-          <button type="button" className="lab-btn lab-btn--sm" onClick={findFree} disabled={finding}>{finding ? 'Looking…' : 'Find free colours'}</button>
+          <button type="button" className="lab-btn lab-btn--sm" onClick={findFree} disabled={finding}>{finding ? 'Looking…' : 'Find open colours'}</button>
           {findError && <p className="lab-error" role="alert">{findError}</p>}
         </>
       )}
@@ -263,7 +263,7 @@ export default function MintDialog({ onClose }: { onClose: () => void }) {
       const c = await findFreeColours(colours)
       if (!alive.current) return
       if (c) setColours(now => (now.join('.') === from ? c : now))
-      else setError('No free combination found nearby. Change a colour by hand.')
+      else setError('No open combination found nearby. Change a colour by hand.')
     } catch { if (alive.current) setNetError(true) } finally { if (alive.current) setFinding(false) }
   }
   const carry = `#k1n0=${data.slice(2, 10)}`
@@ -310,8 +310,8 @@ export default function MintDialog({ onClose }: { onClose: () => void }) {
                   </span>
                   <span id="mint-num-note">
                     {!numValid ? `Type any number from 1 to ${MAX_SUPPLY.toLocaleString('en')}.`
-                      : !free ? (KLAB.live ? 'Checking which numbers are free…' : 'Type the number you like, or let Random choose.')
-                        : numFree ? `#${num} is free. Type another number if you prefer.` : `#${num} is taken. Try another, or press Random.`}
+                      : !free ? (KLAB.live ? 'Checking which numbers are available…' : 'Type the number you like, or let Random choose.')
+                        : numFree ? `#${num} is available. Type another number if you prefer.` : `#${num} is taken. Try another, or press Random.`}
                   </span>
                 </li>
                 <li data-bad={titleBad || undefined}>
@@ -328,8 +328,8 @@ export default function MintDialog({ onClose }: { onClose: () => void }) {
                   {!valid ? <span>The background cannot be black, and the coloured blocks need colours apart from the background.</span>
                     : !KLAB.live ? <span>When the mint opens, the Lab checks that nobody owns these four colours yet.</span>
                       : taken === null ? <span>Checking these colours…</span>
-                        : taken === false ? <span>Free. Once minted, nobody can mint these four colours again.</span>
-                          : <span>Already <Link href={`/klab/token?id=${taken}`} onClick={onClose}><Zt>{`K1N0 #${taken}`}</Zt></Link>. Change one colour, or <button type="button" className="tv-linkbtn" disabled={busy || finding} onClick={findFree}>{finding ? 'looking…' : 'find free colours'}</button>.</span>}
+                        : taken === false ? <span>Available. Once minted, nobody can mint these four colours again.</span>
+                          : <span>Already <Link href={`/klab/token?id=${taken}`} onClick={onClose}><Zt>{`K1N0 #${taken}`}</Zt></Link>. Change one colour, or <button type="button" className="tv-linkbtn" disabled={busy || finding} onClick={findFree}>{finding ? 'looking…' : 'find open colours'}</button>.</span>}
                   <details className="mint__change" open={!start.exact || !valid || undefined}>
                     <summary>Change the colours</summary>
                     <span>The X and four blocks of the head always stay black.</span>

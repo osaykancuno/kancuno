@@ -11,7 +11,7 @@ import './landing.css'
 
 const TOOLS = [
   { code: 'T.01', name: 'K Editor', href: '/klab/editor', live: true, desc: 'Pick a part of K1N0 in 3D and change it: colours, gradients, patterns, neon, glitch, pixel. Export PNG, GLB, SVG.' },
-  { code: 'T.02', name: 'Pixel Forge', href: '/klab/pixel', live: true, desc: 'Draw K1N0 pixel by pixel, then see it as 3D voxels. Fixed grids, original or free palettes.' },
+  { code: 'T.02', name: 'Pixel Forge', href: '/klab/pixel', live: true, desc: 'Draw K1N0 pixel by pixel, then see it as 3D voxels. Fixed grids, the original colours or any colour. For export: pixel K1N0 are not minted.' },
   { code: 'T.03', name: 'Animation Bench', href: '/klab/animate', live: true, desc: 'Loops for K1N0: glow, bounce, head wave, blink, a full turn, pixel rain. Export GIF or video.' },
   { code: 'T.04', name: 'SVG Suite', href: '/klab/svg', live: true, desc: 'Render, clean and optimise the flat K1N0 as SVG. Download the base files of the framework.' },
   { code: 'T.05', name: 'Touch Field', href: '/klab/touch', live: true, desc: 'Move your pointer over K1N0 and the blocks make way. Tune it, record it.' },
@@ -26,6 +26,12 @@ const MODEL = [
   { layer: 'Off-chain', role: 'The Lab', text: 'Create and experiment. Open to everyone, no wallet, no gas. Every tool and every export.' },
   { layer: 'Bridge', role: 'Mint this K1N0', text: 'An optional button on every creation. Nothing changes if you never press it.' },
   { layer: 'On-chain', role: 'K1N0', text: `Your K1N0 in 3D on Ethereum, four colours that are yours alone, and a look you keep changing. ${MAX_SUPPLY.toLocaleString('en')} in all.` },
+]
+
+const PROCESS = [
+  { n: '01', name: 'Origin', src: '/klab/process/origin.webp', alt: 'Pencil sheet: K1N0 laid out on its grid, one block extruded, the head stacked in steps' },
+  { n: '02', name: 'Orthographic', src: '/klab/process/orthographic.webp', alt: 'Pencil sheet: K1N0 seen from above, the front and the side, with its measures' },
+  { n: '03', name: 'Exploded', src: '/klab/process/exploded.webp', alt: 'Pencil sheet: K1N0 taken apart, the X, the black blocks and the three coloured blocks lifted from their places' },
 ]
 
 const ANATOMY = [
@@ -81,11 +87,11 @@ export default function LabHome() {
         <div className="kl-two">
           <div className="kl-text">
             <p><Zt>K1N0 is a simple, strong figure: seven blocks for a head, an X for a body.</Zt></p>
-            <p>Nobody owns it. It is <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener noreferrer">CC0<span className="lab-sr"> (opens in a new tab)</span></a>: public domain, free for anyone to use, remix and sell, with no permission needed.</p>
+            <p>Nobody owns it. It is <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener noreferrer">CC0<span className="lab-sr"> (opens in a new tab)</span></a>: public domain: anyone can use, remix and sell it, with no permission needed.</p>
             <p>The figure stays the same; every version tells a new story.</p>
             <p>Keep it recognisable, then make it yours.</p>
             <p>It lives in 3D and in a flat version for vector files.</p>
-            <p>Every tool runs in your browser and exports files that are yours.</p>
+            <p>Every tool runs in your browser. Nothing is uploaded.</p>
             <p>Creation is off-chain and needs no wallet. Minting is an option, never a requirement.</p>
           </div>
           <dl className="kl-model" aria-label="How the Lab works, off-chain and on-chain">
@@ -155,13 +161,27 @@ export default function LabHome() {
             <dl className="kl-rules">
               <div><dt>Keep</dt><dd><Zt>K1N0 stays recognisable: seven head blocks, one X.</Zt></dd></div>
               <div><dt>Prefer</dt><dd>Clay 3D, pixel art, neon, high contrast.</dd></div>
-              <div><dt>Free</dt><dd>Colours, textures, effects, accessories and backgrounds. All of it.</dd></div>
+              <div><dt>Open</dt><dd>Colours, textures, effects, accessories and backgrounds. All of it.</dd></div>
               <div><dt>CC0</dt><dd><Zt>K1N0 and its base files are public domain (</Zt><a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener noreferrer">CC0 1.0<span className="lab-sr"> (opens in a new tab)</span></a>). Use them for anything, commercial work included. No permission or credit needed.</dd></div>
             </dl>
             <h3 className="kl-h3">Base files</h3>
             <BaseDownloads />
           </div>
         </div>
+        <figure className="kl-process" aria-labelledby="kl-process-cap">
+          <ul className="kl-process__sheets">
+            {PROCESS.map(p => (
+              <li key={p.src}>
+                <a href={p.src} target="_blank" rel="noopener noreferrer" className="kl-process__sheet">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={p.src} alt={p.alt} width={1600} height={1131} loading="lazy" decoding="async" />
+                  <span className="lab-label">{p.n} · {p.name}<span className="lab-sr"> (opens the full sheet)</span></span>
+                </a>
+              </li>
+            ))}
+          </ul>
+          <figcaption id="kl-process-cap" className="kl-sub"><Zt>From pencil to chain. K1N0 was drawn by hand first, then measured block by block: the same numbers draw it in the contract.</Zt></figcaption>
+        </figure>
       </section>
 
       {/* ── Gallery ── */}
@@ -184,13 +204,13 @@ export default function LabHome() {
         <ol className="kl-steps kl-steps--four">
           <li><span className="kl-steps__n">01</span><strong>Create</strong><span><Zt>Make your K1N0 in any tool of the Lab. No wallet needed.</Zt></span></li>
           <li><span className="kl-steps__n">02</span><strong>Four colours</strong><span>The background, the centre block and the two front blocks, from the 16 below; the X and four blocks stay black. Each combination can be minted once.</span></li>
-          <li><span className="kl-steps__n">03</span><strong><Zt>Mint this K1N0</Zt></strong><span>Pick your number or press Random. The Lab checks the rules while you design, so you know before paying that it can be minted and its colours are free.</span></li>
-          <li><span className="kl-steps__n">04</span><strong>Give it a look</strong><span>An effect for each colour, the speed, the view; the colours stay as minted. Gas only, as often as you like. Anyone can propose a look with a link; only the holder saves it. Every look stays in its story, and the story goes on with the next holder.</span></li>
+          <li><span className="kl-steps__n">03</span><strong><Zt>Mint this K1N0</Zt></strong><span>Pick your number or press Random. The Lab checks the rules while you design, so you know before paying that it can be minted and its colours are still available.</span></li>
+          <li><span className="kl-steps__n">04</span><strong>Give it a look</strong><span>An effect for each colour, the speed, the view; the colours stay as minted. Gas only, as often as you like. Anyone can propose a look with a link; only the holder saves it. Every look stays in its story. The next holder adds theirs.</span></li>
         </ol>
         <div className="kl-palette" aria-label="The K1N0 palette: 16 colours">
           {K1N0.map(c => <i key={c} style={{ background: c }} title={c} />)}
         </div>
-        <p className="kl-sub">Minting is optional: the Lab works 100% without it. Nobody votes on your <Zt>K1N0</Zt>.</p>
+        <p className="kl-sub">Minting is optional. The Lab works fully without it. Nobody votes on your <Zt>K1N0</Zt>.</p>
         <div className="kl-cta">
           <a href={COLLECTION_URL} className="lab-btn lab-btn--primary" target="_blank" rel="noopener noreferrer"><span><Zt>See every K1N0 on OpenSea</Zt></span> <span aria-hidden="true">↗</span><span className="lab-sr"> (opens in a new tab)</span></a>
           <Link href="/klab/mine" className="lab-btn"><span><Zt>Already hold a K1N0? Change its look</Zt></span> <span aria-hidden="true">→</span></Link>
@@ -207,7 +227,7 @@ export default function LabHome() {
           <li><span className="kl-steps__n">01</span><strong>Open a tool</strong><span>Start with the K Editor or Pixel Forge.</span></li>
           <li><span className="kl-steps__n">02</span><strong>Pick a start</strong><span><Zt>The original K1N0, a preset or a remix.</Zt></span></li>
           <li><span className="kl-steps__n">03</span><strong>Remix</strong><span>Colours, patterns, effects, motion.</span></li>
-          <li><span className="kl-steps__n">04</span><strong>Export</strong><span>PNG, SVG, GIF, video or JSON to reload later.</span></li>
+          <li><span className="kl-steps__n">04</span><strong>Export</strong><span>PNG, GLB, SVG, GIF, video or JSON to reload later.</span></li>
           <li><span className="kl-steps__n">05</span><strong>Share</strong><span>Post it on X and tag @OsayKancuno.</span></li>
         </ol>
         <div className="kl-cta">
