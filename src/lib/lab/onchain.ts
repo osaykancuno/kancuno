@@ -144,7 +144,11 @@ export function mintCheck(d: KDesign): MintCheck {
 
 /** The same design, changed only where the mint would change it: what you see is what you mint */
 export function mintReady(d: KDesign): KDesign {
-  const { colours } = coloursFromDesign(d)
+  return withColours(d, coloursFromDesign(d).colours)
+}
+
+/** The same design with these four K1N0 colours (effects, motion, picture and view kept) */
+export function withColours(d: KDesign, colours: Colours): KDesign {
   const [bg, centre, frontL, frontR] = colours.map(i => K1N0[i])
   const ink = K1N0[INK]
   return {
@@ -196,7 +200,11 @@ export function dataHex(c: Colours, look: Look, looks = 1, title = ''): string {
 }
 
 /** The Lab's own names for a design: never used as an on-chain title */
-export const isDefaultName = (n: string) => /^(Original K(1N0)?|Remix( of)? .*|Untitled|K1N0|Imported K)$/i.test(n.trim())
+const LAB_NAMES = new Set([
+  'night k1n0', 'neon k1n0', 'minimal', 'cyber', 'coffee', 'pixel rain', '1-bit', 'blueprint', 'sunset', // Lab presets
+  'night', 'cream', 'magenta', 'garden', 'arcade', 'signal', // K1N0 presets
+])
+export const isDefaultName = (n: string) => /^(Original K(1N0)?|Remix( of)? .*|Untitled|K1N0|Imported K)$/i.test(n.trim()) || LAB_NAMES.has(n.trim().toLowerCase())
 
 /** The contract reserves the artist's name: "k4ncun0" in any case, 4/a and 0/o alike */
 export const hasArtistName = (t: string) => t.toLowerCase().replace(/4/g, 'a').replace(/0/g, 'o').includes('kancuno')

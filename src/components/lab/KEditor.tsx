@@ -9,7 +9,6 @@ import { CAM_DEFAULT, isDefaultCam } from '@/lib/lab/orbit'
 import { useLab } from '@/lib/lab/store'
 import { KPreview, KThumb } from './KArt'
 import { ColorPick, FillEditor, Range, Section, Seg } from './controls'
-import { MintPanel } from './MintDialog'
 import K1N0Studio, { toK1N0 } from './K1N0Studio'
 import { lookFromDesign, mintCheck } from '@/lib/lab/onchain'
 import { Zt } from './Zt'
@@ -72,6 +71,13 @@ export default function KEditor() {
   }
 
   const visibleFor = (id: PartId) => d[id].visible
+  const toMintMode = () => {
+    set(x => toK1N0(x, lastLook.current ?? lookFromDesign(x)))
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' })
+    // the studio replaces this editor: give focus to its heading
+    setTimeout(() => (document.querySelector('.lab-tool__title') as HTMLElement | null)?.focus({ preventScroll: true }), 50)
+  }
   const fillFor = (id: PartId): Fill => (id === 'head' && !d.head.useFill ? { kind: 'solid', a: d.head.cubes[3] } : d[id].fill)
 
   if (k1) return <K1N0Studio onFree={() => { lastLook.current = d.look ?? null; set(x => ({ ...x, look: null })) }} />
@@ -108,8 +114,8 @@ export default function KEditor() {
 
       <div className="lab-controls">
         <Section title="Mode">
-          <Seg label="Mode" value="free" options={[{ value: 'k1n0', label: 'K1N0 · mintable' }, { value: 'free', label: 'Free remix' }]}
-            onChange={v => { if (v === 'k1n0') set(x => toK1N0(x, lastLook.current ?? lookFromDesign(x))) }} />
+          <Seg label="Editing" value="free" options={[{ value: 'k1n0', label: 'K1N0 · mintable' }, { value: 'free', label: 'Free remix' }]}
+            onChange={v => { if (v === 'k1n0') toMintMode() }} />
           <p className="lab-note"><Zt>Free remix: everything can change, CC0, for your own work. K1N0 mode keeps the black X and blocks and the 16 colours, so the design can be minted exactly as shown (effects, motion and pictures stay here).</Zt></p>
         </Section>
 
@@ -124,16 +130,18 @@ export default function KEditor() {
                     <span>{p.name}</span>
                     <span className="lab-label" style={{ marginLeft: 'auto' }}>{disabled ? 'Pixel form' : p.hint}</span>
                   </button>
-                  <button
-                    type="button"
-                    className="lab-layer__eye"
-                    aria-pressed={visibleFor(p.id)}
-                    aria-label={`Show ${p.name}`}
-                    onClick={() => patch(x => { x[p.id].visible = !x[p.id].visible })}
-                    disabled={disabled}
-                  >
-                    Show
-                  </button>
+                  {/* only the field can be hidden (the head and the X are K1N0); a hidden part can always come back */}
+                  {(p.id === 'bg' || !visibleFor(p.id)) && (
+                    <button
+                      type="button"
+                      className="lab-layer__eye"
+                      aria-label={visibleFor(p.id) ? `Hide the ${p.name.toLowerCase()} (transparent PNG)` : `Show the ${p.name.toLowerCase()}`}
+                      onClick={() => patch(x => { x[p.id].visible = !x[p.id].visible })}
+                      disabled={disabled}
+                    >
+                      {visibleFor(p.id) ? 'Hide' : 'Show'}
+                    </button>
+                  )}
                 </div>
               )
             })}
@@ -239,8 +247,12 @@ export default function KEditor() {
           </div>
           <p className="lab-status" aria-live="polite">{status}</p>
           {error && <p className="lab-error" role="alert">{error}</p>}
-          <MintPanel />
-          <p className="lab-note">PNG and GIF follow the view (3D or flat). Your K1N0 is saved in this browser.</p>
+          <p className="lab-note">PNG follows the view (3D or flat). Your design is saved in this browser.</p>
+          <div className="mcheck" data-state="free">
+            <p className="mcheck__title"><i aria-hidden="true" /><span>Free remix is yours to export, not to mint</span></p>
+            <p className="lab-note"><Zt>To mint, switch to K1N0 mode: your colours move to the nearest of the 16, the X and the other blocks turn black, the view stays. Effects and motion are left out (Undo brings them back).</Zt></p>
+            <button type="button" className="lab-btn lab-btn--primary" onClick={toMintMode}><span><Zt>Switch to K1N0 mode</Zt></span></button>
+          </div>
         </Section>
       </div>
     </div>

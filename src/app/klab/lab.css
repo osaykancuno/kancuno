@@ -504,6 +504,11 @@ a.lab-label:hover { color: var(--lab-text); }
 .mint__num { display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: 18px; color: var(--lab-text); }
 .mint__num input { width: 88px; height: 38px; padding: 0 10px; border: 1px solid var(--lab-line-2); border-radius: var(--lab-r); background: var(--lab-bg); color: var(--lab-text); font: inherit; }
 .mint__num input:focus-visible { outline: 2px solid var(--lab-acc); outline-offset: 1px; }
+.mint__opt { margin-left: 6px; font-style: normal; color: var(--lab-faint); letter-spacing: 0.08em; }
+.mint__change { width: 100%; font-size: 13px; }
+.mint__change summary { cursor: pointer; color: var(--lab-acc); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; }
+.mint__change[open] summary { margin-bottom: 8px; }
+.mint__change > span { display: block; margin-bottom: 8px; }
 
 /* K1N0 v2: the 3D piece, the four colour slots, the look studio and the story */
 .k1-piece { display: block; width: 100%; aspect-ratio: 1; border: 0; border-radius: var(--lab-r); background: var(--lab-panel-2); }
@@ -555,7 +560,7 @@ a.lab-label:hover { color: var(--lab-text); }
 .mcheck__title { margin: 0; display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; color: var(--lab-text); }
 .mcheck__title i { width: 10px; height: 10px; border-radius: 999px; background: var(--lab-faint); flex-shrink: 0; }
 .mcheck[data-state='ok'] .mcheck__title i { background: #27e07a; }
-.mcheck[data-state='warn'] .mcheck__title i { background: var(--k-yellow); }
+.mcheck[data-state='warn'] .mcheck__title i, .mcheck[data-state='free'] .mcheck__title i { background: var(--k-yellow); }
 .mcheck[data-state='bad'] .mcheck__title i, .mcheck[data-state='taken'] .mcheck__title i { background: #ff3b30; }
 .mcheck__list { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; line-height: 1.45; color: var(--lab-dim); }
 .mcheck__list--bad { color: #ff8a80; }
@@ -566,3 +571,4 @@ a.lab-label:hover { color: var(--lab-text); }
 .k1s-swatches { display: grid; grid-template-columns: repeat(8, 22px); gap: 6px; }
 .k1s-swatches .k1-sw { width: 22px; height: 22px; }
 @media (max-width: 420px) { .k1s-slot { grid-template-columns: 1fr; gap: 6px; } }
+.lab-tool__title:focus:not(:focus-visible) { outline: none; }

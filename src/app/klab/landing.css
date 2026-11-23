@@ -179,3 +179,19 @@ a.kl-tool:hover { border-color: var(--k-yellow); background: var(--lab-panel-2);
 /* The K1N0 palette */
 .kl-palette { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 6px; }
 .kl-palette i { width: 32px; height: 32px; border-radius: 4px; border: 1px solid var(--lab-line-2); }
+
+/* ── Manifesto (/klab/manifesto + the short version on the landing) ── */
+.km { max-width: 760px; margin: 0 auto; padding: clamp(40px, 8vh, 96px) 0 24px; }
+.km-head { display: flex; flex-direction: column; gap: 14px; margin-bottom: clamp(40px, 8vh, 80px); }
+.km-title { font-size: clamp(40px, 6vw, 84px); line-height: 0.95; font-weight: 850; font-stretch: 115%; letter-spacing: -0.02em; text-wrap: balance; }
+.km-stanza { padding: clamp(28px, 5vh, 48px) 0; border-top: 1px solid var(--lab-line); }
+.km-stanza__head { display: block; margin-bottom: 16px; color: var(--k-yellow); }
+.km-mark { font-family: var(--font-mono); font-size: clamp(56px, 8vw, 96px); line-height: 1; color: var(--k-yellow); margin-bottom: 12px; }
+.km-line { font-size: clamp(19px, 2vw, 26px); line-height: 1.45; color: var(--lab-text); text-wrap: balance; }
+.km-end .km-line { font-size: clamp(26px, 3.4vw, 44px); font-weight: 800; font-stretch: 112%; line-height: 1.15; }
+.km-end .km-line + .km-line { color: var(--k-yellow); margin-top: 8px; }
+.km-cta { margin-top: 8px; }
+.kl-manifesto { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: clamp(20px, 4vw, 60px); align-items: end; }
+.kl-manifesto .km-line { font-size: clamp(18px, 1.7vw, 23px); }
+.kl-manifesto .km-line:last-child { color: var(--lab-dim); margin-top: 8px; }
+@media (max-width: 720px) { .kl-manifesto { grid-template-columns: 1fr; } }

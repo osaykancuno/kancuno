@@ -40,7 +40,7 @@ export function SvgSuite() {
   const after = valid ? byteSize(result) : 0
   const saved = before > 0 ? Math.round((1 - after / before) * 100) : 0
   const src = useMemo(() => (result ? svgDataUrl(result) : ''), [result])
-  const name = source === 'design' ? slug(design.name) : 'k-lab-svg'
+  const name = source === 'design' ? slug(design.name) : 'k1n0-svg'
 
   const flag = (k: keyof OptimizeOptions, label: string) => (
     <label className="lab-check">

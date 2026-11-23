@@ -393,7 +393,7 @@ export default function PixelForge() {
               <p className="lab-label">Vector design loaded</p>
               <p className="lab-note">Your vector K1N0 stays untouched until you choose.</p>
               <button type="button" className="lab-btn lab-btn--primary" onClick={startFromPreset}><span><Zt>Start from the K1N0 preset</Zt></span></button>
-              <button type="button" className="lab-btn lab-btn--ghost lab-btn--sm" onClick={useExistingGrid}>Edit my saved grid</button>
+              {design.grid.cells.some(Boolean) && <button type="button" className="lab-btn lab-btn--ghost lab-btn--sm" onClick={useExistingGrid}>Edit my saved grid</button>}
             </div>
           )}
         </div>
@@ -406,9 +406,9 @@ export default function PixelForge() {
         <div className="lab-bar">
           <button type="button" className="lab-btn lab-btn--sm" onClick={undo} disabled={!canUndo} title="Undo (Ctrl+Z)">Undo</button>
           <button type="button" className="lab-btn lab-btn--sm" onClick={redo} disabled={!canRedo} title="Redo (Ctrl+Shift+Z)">Redo</button>
-          <button type="button" className="lab-btn lab-btn--sm lab-btn--primary" aria-disabled={busy} onClick={() => run('PNG', () => exportPng(design, 2048))}>PNG</button>
-          <button type="button" className="lab-btn lab-btn--sm" aria-disabled={busy} onClick={() => run('SVG', () => exportSvg(design))}>SVG</button>
-          <button type="button" className="lab-btn lab-btn--sm" aria-disabled={busy} onClick={() => run('JSON', () => exportJson(design))}>JSON</button>
+          <button type="button" className="lab-btn lab-btn--sm lab-btn--primary" disabled={!isPixel} aria-disabled={busy} onClick={() => run('PNG', () => exportPng(design, 2048))}>PNG</button>
+          <button type="button" className="lab-btn lab-btn--sm" disabled={!isPixel} aria-disabled={busy} onClick={() => run('SVG', () => exportSvg(design))}>SVG</button>
+          <button type="button" className="lab-btn lab-btn--sm" disabled={!isPixel} aria-disabled={busy} onClick={() => run('JSON', () => exportJson(design))}>JSON</button>
         </div>
         <p className="lab-status" role="status">{status}</p>
       </div>

@@ -89,7 +89,7 @@ export default function K1N0Studio({ onFree }: { onFree: () => void }) {
     <div className="lab-tool">
       <div className="lab-tool__head">
         <span className="lab-label">T.01</span>
-        <h1 className="lab-tool__title">K Editor</h1>
+        <h1 className="lab-tool__title" tabIndex={-1}>K Editor</h1>
         <p className="lab-note"><Zt>K1N0 mode: four colours and a look. What you see is what you mint.</Zt></p>
       </div>
 
@@ -104,12 +104,12 @@ export default function K1N0Studio({ onFree }: { onFree: () => void }) {
           <button type="button" className="lab-btn lab-btn--sm" onClick={() => edit({ yaw: 0, pitch: 74, zoom: 100 })}>Front view</button>
           <button type="button" className="lab-btn lab-btn--sm lab-btn--ghost" onClick={reset}>Reset</button>
         </div>
-        <p className="lab-note" style={{ textAlign: 'center' }}>The contract’s own 3D piece. Drag to look around; the minted view is set in Look.</p>
+        <p className="lab-note" style={{ textAlign: 'center' }}>The contract’s own 3D piece. Drag to look around; the view you mint is set in Look.</p>
       </div>
 
       <div className="lab-controls">
         <Section title="Mode">
-          <Seg label="Mode" value="k1n0" options={[{ value: 'k1n0', label: 'K1N0 · mintable' }, { value: 'free', label: 'Free remix' }]} onChange={v => { if (v === 'free') onFree() }} />
+          <Seg label="Editing" value="k1n0" options={[{ value: 'k1n0', label: 'K1N0 · mintable' }, { value: 'free', label: 'Free remix' }]} onChange={v => { if (v === 'free') onFree() }} />
           <p className="lab-note"><Zt>The X and four blocks of the head are always black on a K1N0. Free remix unlocks everything (CC0, not mintable).</Zt></p>
         </Section>
 
@@ -161,12 +161,6 @@ export default function K1N0Studio({ onFree }: { onFree: () => void }) {
         </Section>
 
         <Section title="Save & mint">
-          <div className="lab-row">
-            <label className="lab-label" htmlFor="k1-title">Title</label>
-            <input id="k1-title" className="lab-input" style={{ flex: 1, width: 'auto' }} type="text" maxLength={32} value={isDefaultName(d.name) ? '' : d.name}
-              placeholder="Optional, stays on-chain" onChange={e => set(x => ({ ...x, name: e.target.value }), 'name')} />
-          </div>
-          <p className="lab-note">Letters, digits, spaces and - _ . &apos; ! # (32 at most). It is written on-chain with the K1N0 and never changes.</p>
           <div className="lab-row">
             <button type="button" className="lab-btn" onClick={() => run('PNG', () => exportPng(d, 2048))} title="A still image of the four colours (the effects play on-chain)">PNG</button>
             <button type="button" className="lab-btn" onClick={() => run('JSON', () => exportJson(d))} title="Reload it later or share it">JSON</button>

@@ -6,6 +6,7 @@ import { defaultDesign } from '@/lib/lab/design'
 import { K1N0, MAX_SUPPLY, MINT_PRICE_ETH } from '@/lib/lab/onchain'
 import { MintSoon } from '@/components/lab/MintSoon'
 import { COLLECTION_URL } from '@/lib/lab/chain'
+import { SHORT } from '@/lib/lab/manifesto'
 import './landing.css'
 
 const TOOLS = [
@@ -57,6 +58,18 @@ export default function LabHome() {
           <p className="kl-prompt lab-label" aria-hidden="true">&gt; Culture belongs to the people who create it_</p>
         </div>
         <HeroK />
+      </section>
+
+      {/* ── Manifesto (short) ── */}
+      <section className="kl-sec" id="manifesto" aria-labelledby="kl-man">
+        <header className="kl-sec__head">
+          <span className="lab-label">Manifesto</span>
+          <h2 id="kl-man" className="kl-h2">{SHORT.head}</h2>
+        </header>
+        <div className="kl-manifesto">
+          <div>{SHORT.lines.map(l => <p key={l} className="km-line"><Zt>{l}</Zt></p>)}</div>
+          <Link href="/klab/manifesto" className="lab-btn">Read the manifesto <span aria-hidden="true">→</span></Link>
+        </div>
       </section>
 
       {/* ── What is ── */}

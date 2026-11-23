@@ -191,15 +191,15 @@ export function AnimationBench() {
             </div>
           </div>
           <div className="ab-export">
-            <button type="button" className="lab-btn lab-btn--primary" aria-disabled={!!busy} onClick={() => { if (!busy) exportGif() }}>GIF</button>
-            {canVideo && <button type="button" className="lab-btn" aria-disabled={!!busy} onClick={() => { if (!busy) exportVid() }}>Video</button>}
+            <button type="button" className="lab-btn lab-btn--primary" disabled={loops.length === 0} aria-disabled={!!busy} onClick={() => { if (!busy) exportGif() }}>GIF</button>
+            {canVideo && <button type="button" className="lab-btn" disabled={loops.length === 0} aria-disabled={!!busy} onClick={() => { if (!busy) exportVid() }}>Video</button>}
             <button type="button" className="lab-btn" aria-disabled={!!busy} onClick={() => { if (!busy) exportStill() }}>PNG still</button>
             <button type="button" className="lab-btn" aria-disabled={!!busy} onClick={() => { if (busy) return; exportJson(design); setStatus('JSON saved.') }}>JSON</button>
             {busy && busy !== 'png' && <button type="button" ref={cancelRef} className="lab-btn lab-btn--ghost" onClick={() => abort.current?.abort()}>Cancel</button>}
           </div>
           {busy && busy !== 'png' && <div className="ab-progress" role="progressbar" aria-label={busy === 'gif' ? 'GIF export' : 'Video export'} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}><span style={{ width: `${Math.round(progress * 100)}%` }} /></div>}
           <p className="lab-status" role="status">{status}</p>
-          <p className="lab-note">GIF and video are one seamless loop; video plays it twice. The PNG uses the scrubber position.</p>
+          <p className="lab-note">{loops.length === 0 ? 'Pick a loop to export a GIF or a video.' : 'GIF and video are one seamless loop; video plays it twice.'} The PNG uses the scrubber position.</p>
           <MintPanel />
         </section>
       </div>

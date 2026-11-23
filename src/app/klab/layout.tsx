@@ -29,6 +29,7 @@ export default function LabLayout({ children }: { children: React.ReactNode }) {
           <span className="lab-label"><Zt>THE K.LAB · started by K4NCUN0 · K1N0 is CC0</Zt></span>
           <span className="lab-label">Create off-chain. Mint only if you want.</span>
           <span className="lab-foot__links">
+            <Link className="lab-label" href="/klab/manifesto">Manifesto</Link>
             <a className="lab-label" href={COLLECTION_URL} target="_blank" rel="noopener noreferrer">OpenSea ↗<span className="lab-sr"> (the K1N0 collection, opens in a new tab)</span></a>
             <Link className="lab-label" href="/">kancuno.com</Link>
           </span>

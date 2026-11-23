@@ -3,7 +3,7 @@ import type { KDesign } from './design'
 import { renderSvg } from './render'
 
 export const slug = (name: string) =>
-  'k-lab-' + (name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'design')
+  'k1n0-' + (name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'design')
 
 export function downloadBlob(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob)

@@ -7,7 +7,7 @@ import { Zt } from './Zt'
 import Link from 'next/link'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
-  coloursFromDesign, cleanName, isDefaultName, dataHex, hasArtistName, INK, K1N0, lookFromDesign, MAX_SUPPLY, MINT_PRICE_ETH, mintCheck, mintReady, NAMES, SLOTS, validColours, type Colours,
+  coloursFromDesign, cleanName, isDefaultName, dataHex, hasArtistName, INK, K1N0, lookFromDesign, MAX_SUPPLY, MINT_PRICE_ETH, mintCheck, mintReady, NAMES, SLOTS, validColours, withColours, type Colours,
 } from '@/lib/lab/onchain'
 import {
   coloursTaken, connect, contractUrl, discoverWallets, ensureChain, eth, explain, freeNumbers, KLAB, readMintState, sendMint,
@@ -17,6 +17,23 @@ import { useLab } from '@/lib/lab/store'
 import K1N0Piece from './K1N0Piece'
 
 type Phase = 'check' | 'pick' | 'connecting' | 'signing' | 'pending' | 'done'
+
+/** The nearest free combination: keep the background and change one block (front right first) */
+async function findFreeColours(c: Colours): Promise<Colours | null> {
+  const order = Array.from({ length: 16 }, (_, i) => i)
+  for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]] }
+  for (const slot of [3, 2, 1]) {
+    let tries = 0
+    for (const i of order) {
+      const n = [...c] as Colours
+      n[slot] = i
+      if (i === c[slot] || !validColours(n)) continue
+      if (++tries > 8) break
+      if ((await coloursTaken(n)) === false) return n
+    }
+  }
+  return null
+}
 
 export function MintButton({ className = 'lab-btn lab-btn--primary' }: { className?: string }) {
   const [open, setOpen] = useState(false)
@@ -37,7 +54,19 @@ export function MintPanel({ note }: { note?: string }) {
   const [taken, setTaken] = useState<number | false | null>(null) // false free, n = K1N0 #n, null unknown
   const [net, setNet] = useState(false)
   const [retry, setRetry] = useState(0)
+  const [finding, setFinding] = useState(false)
+  const [findError, setFindError] = useState('')
   const key = check.colours.join('.')
+  const findFree = async () => {
+    setFinding(true)
+    setFindError('')
+    const from = check.colours.join('.')
+    try {
+      const c = await findFreeColours(check.colours)
+      if (c) set(x => (mintCheck(x).colours.join('.') === from ? withColours(x, c) : x)) // unless the visitor changed them meanwhile
+      else setFindError('No free combination found nearby. Change a colour by hand.')
+    } catch { setFindError('Ethereum could not be read. Try again.') } finally { setFinding(false) }
+  }
   useEffect(() => {
     setTaken(null)
     setNet(false)
@@ -50,11 +79,12 @@ export function MintPanel({ note }: { note?: string }) {
 
   const state = !valid ? 'bad' : typeof taken === 'number' ? 'taken' : check.changes.length ? 'warn' : taken === false || !KLAB.live ? 'ok' : 'wait'
   const freeLine = !valid || typeof taken === 'number' || !KLAB.live ? '' : taken === false ? 'These four colours are still free.' : net ? '' : 'Checking whether these colours are still free…'
+  const offChain = check.notMinted.length > 0
   const title =
     state === 'bad' ? 'Not mintable yet'
       : state === 'taken' ? `These colours are already K1N0 #${taken}`
         : state === 'warn' ? `Mintable, with ${check.changes.length} ${check.changes.length === 1 ? 'change' : 'changes'}`
-          : state === 'ok' ? 'Mint-ready: what you see is what you mint'
+          : state === 'ok' ? (offChain ? 'Mint-ready: the colours and the view' : 'Mint-ready: what you see is what you mint')
             : net ? 'The colours could not be checked' : 'Checking the colours…'
 
   return (
@@ -66,7 +96,13 @@ export function MintPanel({ note }: { note?: string }) {
       {freeLine && state !== 'ok' && <p className="lab-note">{freeLine}</p>}
       {net && <p className="lab-note">Ethereum could not be read. <button type="button" className="tv-linkbtn" onClick={() => setRetry(r => r + 1)}>Try again</button></p>}
       {check.problems.length > 0 && <ul className="mcheck__list mcheck__list--bad">{check.problems.map(p => <li key={p}>{p}</li>)}</ul>}
-      {state === 'taken' && <p className="lab-note">Each combination can be minted once. Change one of the four colours to make your own, or <Link href={`/klab/token?id=${taken}`}><Zt>{`see K1N0 #${taken}`}</Zt></Link>.</p>}
+      {state === 'taken' && (
+        <>
+          <p className="lab-note">Each combination can be minted once. Change one of the four colours to make your own, or <Link href={`/klab/token?id=${taken}`}><Zt>{`see K1N0 #${taken}`}</Zt></Link>.</p>
+          <button type="button" className="lab-btn lab-btn--sm" onClick={findFree} disabled={finding}>{finding ? 'Looking…' : 'Find free colours'}</button>
+          {findError && <p className="lab-error" role="alert">{findError}</p>}
+        </>
+      )}
       {check.changes.length > 0 && (
         <>
           <ul className="mcheck__list">{check.changes.map(c => <li key={c}>{c}</li>)}</ul>
@@ -78,14 +114,14 @@ export function MintPanel({ note }: { note?: string }) {
       )}
       <div className="lab-row">
         <MintButton />
-        <span className="lab-note">{note ?? `Optional · ${MINT_PRICE_ETH} ETH · ${design.look ? 'its look comes with it' : 'the 3D view comes with it'}`}</span>
+        <span className="lab-note">{note ?? `Optional · ${MINT_PRICE_ETH} ETH · ${design.look ? 'its look comes with it' : 'the 3D view comes with it'}`}<br />Next: choose your number (1–{MAX_SUPPLY.toLocaleString('en')}) and a title.</span>
       </div>
     </div>
   )
 }
 
 export default function MintDialog({ onClose }: { onClose: () => void }) {
-  const { design } = useLab()
+  const { design, set } = useLab()
   const ref = useRef<HTMLDialogElement>(null)
   const start = useMemo(() => coloursFromDesign(design), [design])
   const [colours, setColours] = useState<Colours>(start.colours)
@@ -114,6 +150,8 @@ export default function MintDialog({ onClose }: { onClose: () => void }) {
   const [minted, setMinted] = useState(0)
   const abort = useRef<AbortController | null>(null)
   const typed = useRef(false)
+  const alive = useRef(true)
+  useEffect(() => () => { alive.current = false }, [])
 
   // the number: a free one at random, or the one the visitor types
   const [free, setFree] = useState<number[] | null>(null)
@@ -216,6 +254,18 @@ export default function MintDialog({ onClose }: { onClose: () => void }) {
                 : `Mint for ${state ? eth(state.price) : '…'}`
 
   const setSlot = (slot: number, v: number) => setColours(c => { const n = [...c] as Colours; n[slot] = v; return n })
+  const [finding, setFinding] = useState(false)
+  const findFree = async () => {
+    setFinding(true)
+    setError('')
+    const from = colours.join('.')
+    try {
+      const c = await findFreeColours(colours)
+      if (!alive.current) return
+      if (c) setColours(now => (now.join('.') === from ? c : now))
+      else setError('No free combination found nearby. Change a colour by hand.')
+    } catch { if (alive.current) setNetError(true) } finally { if (alive.current) setFinding(false) }
+  }
   const carry = `#k1n0=${data.slice(2, 10)}`
   const shareText = encodeURIComponent(`My K1N0 #${minted} from THE K.LAB by @OsayKancuno: four colours that are mine, fully on-chain, and a look I can keep changing.`)
   const shareUrl = encodeURIComponent(`https://www.kancuno.com/klab/token?id=${minted}`)
@@ -248,49 +298,6 @@ export default function MintDialog({ onClose }: { onClose: () => void }) {
           ) : (
             <>
               <ol className="mint__steps">
-                <li data-ok={valid || undefined} data-bad={!valid || undefined}>
-                  <strong>Four colours</strong>
-                  <span>The X and four blocks of the head always stay black; these four colours are yours. <Zt>{start.exact ? 'From your design:' : 'Your design, in the K1N0 palette:'}</Zt></span>
-                  <div className="k1-slots">
-                    {SLOTS.map((name, slot) => (
-                      <div key={name} className="k1-slot" role="radiogroup" aria-label={`${name} colour`}
-                        onKeyDown={e => {
-                          // arrows move through the colours this slot can take (one tab stop per slot)
-                          const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0
-                          if (!step) return
-                          e.preventDefault()
-                          let i = colours[slot]
-                          do i = (i + step + 16) % 16; while (slot === 0 ? i === INK : i === colours[0])
-                          setSlot(slot, i)
-                          const btn = e.currentTarget.querySelectorAll('button')[i] as HTMLButtonElement | undefined
-                          btn?.focus()
-                        }}>
-                        <span className="k1-slot__name">{name}</span>
-                        <span className="k1-slot__swatches">
-                          {K1N0.map((hex, i) => {
-                            const off = slot === 0 ? i === INK : i === colours[0]
-                            return (
-                              <button
-                                key={hex} type="button" role="radio" aria-checked={colours[slot] === i} aria-label={NAMES[i]} title={NAMES[i]}
-                                tabIndex={colours[slot] === i ? 0 : -1}
-                                className="k1-sw" style={{ background: hex }} disabled={off || busy} onClick={() => setSlot(slot, i)}
-                              />
-                            )
-                          })}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                  {!valid && <span>The background cannot be black, and the coloured blocks need colours apart from the background.</span>}
-                </li>
-                <li data-ok={taken === false || undefined} data-bad={typeof taken === 'number' || undefined}>
-                  <strong>Yours alone</strong>
-                  {!valid ? <span>Checked once the colours work.</span>
-                    : !KLAB.live ? <span>When the mint opens, the Lab checks that nobody owns these four colours yet.</span>
-                      : taken === null ? <span>Checking these colours…</span>
-                        : taken === false ? <span>Free. Mint them and they are yours: nobody can mint these four colours again.</span>
-                          : <span>Already <Link href={`/klab/token?id=${taken}`} onClick={onClose}><Zt>{`K1N0 #${taken}`}</Zt></Link>. Change one colour to make your own.</span>}
-                </li>
                 <li data-ok={(numFree && !!free) || undefined} data-bad={(numValid && !numFree) || undefined}>
                   <strong>Your number</strong>
                   <span className="mint__num">
@@ -302,16 +309,61 @@ export default function MintDialog({ onClose }: { onClose: () => void }) {
                     <button type="button" className="lab-btn lab-btn--sm" onClick={() => { typed.current = true; random() }} disabled={busy}>Random</button>
                   </span>
                   <span id="mint-num-note">
-                    {!numValid ? `Pick a number from 1 to ${MAX_SUPPLY.toLocaleString('en')}.`
-                      : !free ? (KLAB.live ? 'Checking which numbers are free…' : 'Pick the number you like, or let Random choose.')
-                        : numFree ? `#${num} is free.` : `#${num} is taken. Try another, or press Random.`}
+                    {!numValid ? `Type any number from 1 to ${MAX_SUPPLY.toLocaleString('en')}.`
+                      : !free ? (KLAB.live ? 'Checking which numbers are free…' : 'Type the number you like, or let Random choose.')
+                        : numFree ? `#${num} is free. Type another number if you prefer.` : `#${num} is taken. Try another, or press Random.`}
                   </span>
                 </li>
-                <li>
-                  <strong>Title</strong>
-                  <input className="k1-title" value={rawTitle} maxLength={32} disabled={busy} aria-label="Title of your K1N0 (optional)"
-                    onChange={e => setRawTitle(e.target.value)} placeholder="Optional" aria-invalid={titleBad} />
-                  {titleBad && <span>This title is reserved. Pick another one.</span>}
+                <li data-bad={titleBad || undefined}>
+                  <strong>Title <em className="mint__opt">optional</em></strong>
+                  <input className="k1-title" value={rawTitle} maxLength={32} disabled={busy} aria-label="Title of your K1N0 (optional)" aria-describedby="mint-title-note"
+                    onChange={e => { const v = e.target.value; setRawTitle(v); set(x => ({ ...x, name: v }), 'name') }} placeholder="A name for your K1N0" aria-invalid={titleBad} />
+                  <span id="mint-title-note">{titleBad ? 'This title is reserved. Pick another one.' : "Written on-chain with your K1N0 and never changes. Letters, digits, spaces and - _ . ' ! #"}</span>
+                </li>
+                <li data-ok={(valid && taken === false) || undefined} data-bad={!valid || typeof taken === 'number' || undefined}>
+                  <strong>Four colours</strong>
+                  <span className="mint__swaps">
+                    {colours.map((c, i) => <span key={i} className="mint__swap"><i style={{ background: K1N0[c] }} />{SLOTS[i]}: {NAMES[c]}</span>)}
+                  </span>
+                  {!valid ? <span>The background cannot be black, and the coloured blocks need colours apart from the background.</span>
+                    : !KLAB.live ? <span>When the mint opens, the Lab checks that nobody owns these four colours yet.</span>
+                      : taken === null ? <span>Checking these colours…</span>
+                        : taken === false ? <span>Free. Once minted, nobody can mint these four colours again.</span>
+                          : <span>Already <Link href={`/klab/token?id=${taken}`} onClick={onClose}><Zt>{`K1N0 #${taken}`}</Zt></Link>. Change one colour, or <button type="button" className="tv-linkbtn" disabled={busy || finding} onClick={findFree}>{finding ? 'looking…' : 'find free colours'}</button>.</span>}
+                  <details className="mint__change" open={!start.exact || !valid || undefined}>
+                    <summary>Change the colours</summary>
+                    <span>The X and four blocks of the head always stay black.</span>
+                    <div className="k1-slots">
+                      {SLOTS.map((name, slot) => (
+                        <div key={name} className="k1-slot" role="radiogroup" aria-label={`${name} colour`}
+                          onKeyDown={e => {
+                            // arrows move through the colours this slot can take (one tab stop per slot)
+                            const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0
+                            if (!step) return
+                            e.preventDefault()
+                            let i = colours[slot]
+                            do i = (i + step + 16) % 16; while (slot === 0 ? i === INK : i === colours[0])
+                            setSlot(slot, i)
+                            const btn = e.currentTarget.querySelectorAll('button')[i] as HTMLButtonElement | undefined
+                            btn?.focus()
+                          }}>
+                          <span className="k1-slot__name">{name}</span>
+                          <span className="k1-slot__swatches">
+                            {K1N0.map((hex, i) => {
+                              const off = slot === 0 ? i === INK : i === colours[0]
+                              return (
+                                <button
+                                  key={hex} type="button" role="radio" aria-checked={colours[slot] === i} aria-label={NAMES[i]} title={NAMES[i]}
+                                  tabIndex={colours[slot] === i ? 0 : -1}
+                                  className="k1-sw" style={{ background: hex }} disabled={off || busy} onClick={() => setSlot(slot, i)}
+                                />
+                              )
+                            })}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </details>
                 </li>
                 <li>
                   <strong>Price</strong>
