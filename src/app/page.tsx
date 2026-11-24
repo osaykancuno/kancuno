@@ -38,9 +38,8 @@ export default function Home() {
         <p>
           Osay Kancuno is also a JPEG Frens holder who contributes to the community: he made{' '}
           <a href="https://kx499cjd.srstudio.dev/">The Frens Forge</a>, a burn-and-forge game on The Wall Arcade by SuperRare Studio,
-          and he creates FRENS AFTER DARK, a video mini-series for JPEG Frens on X, now in its second season:{' '}
-          <a href="https://x.com/OsayKancuno/status/2119116948881457640">Season 1, Episode 5, &quot;No Risk, No Sheet&quot;</a> (7 November 2026) and{' '}
-          <a href="https://x.com/OsayKancuno/status/2121274266490388930">Season 2, Episode 5, &quot;Mint Condition&quot;</a> (13 November 2026).
+          and he creates FRENS AFTER DARK, a video mini-series for JPEG Frens, now in its second season, on its own YouTube
+          channel: <a href="https://www.youtube.com/@FRENSAFTERDARK">FRENS AFTER DARK on YouTube</a>.
         </p>
         <p>
           At NFC, Osay Kancuno is a holder who contributes to the community, and one of the

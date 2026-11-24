@@ -99,13 +99,9 @@ export const WORKS: Work[] = [
     type: 'Video series',
     community: 'JPEG Frens',
     status: 'Seasons 1–2',
-    desc: 'A video mini-series for the JPEG Frens community, airing on X. Two seasons so far.',
-    url: 'https://x.com/OsayKancuno/status/2121274266490388930',
-    cta: 'Watch S2 Ep. 5',
-    extra: [
-      { label: 'S2 Ep. 5 “Mint Condition”', url: 'https://x.com/OsayKancuno/status/2121274266490388930' },
-      { label: 'S1 Ep. 5 “No Risk, No Sheet”', url: 'https://x.com/OsayKancuno/status/2119116948881457640' },
-    ],
+    desc: 'A video mini-series for the JPEG Frens community, on its own YouTube channel. Two seasons so far.',
+    url: 'https://www.youtube.com/@FRENSAFTERDARK',
+    cta: 'Watch on YouTube',
   },
   {
     name: 'We Are All Normies',
