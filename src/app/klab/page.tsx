@@ -232,7 +232,7 @@ export default function LabHome() {
         </ol>
         <div className="kl-cta">
           <Link href="/klab/editor" className="lab-btn lab-btn--primary">Enter the Lab <span aria-hidden="true">→</span></Link>
-          <a href="https://x.com/OsayKancuno" className="lab-btn" target="_blank" rel="noopener noreferrer">Follow on X<span className="lab-sr"> (opens in a new tab)</span></a>        </div>
+        </div>
       </section>
     </div>
   )

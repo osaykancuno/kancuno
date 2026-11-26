@@ -3,10 +3,11 @@
 import { useEffect, useRef } from 'react'
 import Image from 'next/image'
 import {
-  COMMUNITIES, EXPERIMENTS, LINKS, MY_NORMIE, ON_THE_WALL, PROFILE, type Community, type Work,
+  COMMUNITIES, EXPERIMENTS, MY_NORMIE, ON_THE_WALL, PROFILE, type Community, type Work,
 } from './content'
 import type { DrawerKey } from './Chapters'
 import Sentences from './Sentences'
+import MintWindow from './MintWindow'
 
 const TITLES: Record<Exclude<DrawerKey, 'works'>, string> = {
   profile: 'Profile',
@@ -58,8 +59,6 @@ function Body({ k, community }: { k: DrawerKey; community: Community }) {
             <a href={v.href} target="_blank" rel="noopener noreferrer" className="k-dlink">{v.label} <NewTab /></a>
           </div>
         ))}
-        <h3 className="k-dsection">Follow</h3>
-        <a href={LINKS.x} target="_blank" rel="noopener noreferrer" className="k-dlink">Twitter / X <NewTab /></a>
         <h3 className="k-dsection">On the wall</h3>
         <p className="k-dtext"><Sentences text={ON_THE_WALL.text} /></p>
         <a href={ON_THE_WALL.url} target="_blank" rel="noopener noreferrer" className="k-dlink">{ON_THE_WALL.cta} <span aria-hidden="true">↗</span><span className="sr-only"> (opens in a new tab)</span></a>
@@ -76,6 +75,7 @@ function Body({ k, community }: { k: DrawerKey; community: Community }) {
             </a>
             <p className="k-dmono">{e.code} · {e.kind} · {e.status}</p>
             <h3 className="k-dexp-name">{e.name}</h3>
+            {e.mint && <p className="k-dmint"><MintWindow mint={e.mint} /></p>}
             <p className="k-dtext"><Sentences text={`${e.tagline} ${e.desc}`} /></p>
             <ul className="k-dfeatures">
               {e.features.map(f => <li key={f}>{f}</li>)}
@@ -88,8 +88,7 @@ function Body({ k, community }: { k: DrawerKey; community: Community }) {
         ))}
         <div className="k-dsoon">
           <h3>Next experiments</h3>
-          <p>On-chain and off-chain.<br />In the works, stay tuned on X.</p>
-          <a href={LINKS.x} target="_blank" rel="noopener noreferrer" className="k-dlink">Follow @OsayKancuno <NewTab /></a>
+          <p>On-chain and off-chain.<br />In the works, stay tuned.</p>
         </div>
       </>
     )

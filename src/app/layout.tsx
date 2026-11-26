@@ -88,7 +88,7 @@ const JSON_LD = {
       ],
       brand: { '@id': `${SITE}/#8362coffee` },
       knowsAbout: ['On-chain art', 'Pixel art', 'On-chain building', 'Web3 community tools', 'Interactive 3D experiences'],
-      sameAs: ['https://x.com/OsayKancuno', 'https://t.me/kancuno', 'https://onthewall.nfcsummit.com/people/k4ncun0'],
+      sameAs: ['https://x.com/OsayKancuno', 'https://onthewall.nfcsummit.com/people/k4ncun0'],
       subjectOf: {
         '@type': 'WebPage',
         name: 'K4NCUN0 · People of the wall, NFC Summit 2027 (Lisbon)',
@@ -104,7 +104,7 @@ const JSON_LD = {
       description:
         'Nobody is fungible. A pixel-art party game with its own collection on Ethereum: run through six places in first person, ' +
         'pick the one who pulled the rug out of a crowd of look-alikes and mint them. Up to 10,000 Avatars, one per run on THE WALL ARCADE by SuperRare; ' +
-        'traits, picture and live show are entirely on-chain. Made for THE WALL ARCADE at NFC Summit 2027, a tribute to NFC Lisbon. ' +
+        'traits, picture and live show are entirely on-chain. Mint from 27 November 2026, 4 pm Lisbon time, to 24 December 2026. Made for THE WALL ARCADE at NFC Summit 2027, a tribute to NFC Lisbon. ' +
         'A side quest by Osay Kancuno, from a series of on-chain and off-chain experiments.',
       genre: ['Party game', 'Pixel art'],
       gamePlatform: 'Web browser',

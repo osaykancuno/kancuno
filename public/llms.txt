@@ -13,7 +13,7 @@
 ## Side quests (experiments)
 
 - On the home page this chapter is titled "Side quests"; it was called "The lab" before, not to be confused with THE K.LAB.
-- EXP. 001 · On-chain · Live: Not Fungible Avatars (https://notfungibleavatars.party/). "Nobody is fungible." A pixel-art party game with its own collection on Ethereum: somebody pulled the rug at the party; run through six places in first person, pick them out of a crowd of look-alikes and mint the one you caught. Six places, 16 roles, a Wall of Shame for the wrong people you bump into; four tiers from Common to Legendary. Up to 10,000 Avatars, one per run on THE WALL ARCADE by SuperRare, after a 30-second trial run; traits, picture and live show entirely on-chain (no server, no IPFS). Contract 0xf658cfa510d8daa57179347770f3b7901af1199d. Made for THE WALL ARCADE at NFC Summit 2027, a tribute to NFC Lisbon.
+- EXP. 001 · On-chain · Live: Not Fungible Avatars (https://notfungibleavatars.party/). "Nobody is fungible." A pixel-art party game with its own collection on Ethereum: somebody pulled the rug at the party; run through six places in first person, pick them out of a crowd of look-alikes and mint the one you caught. Six places, 16 roles, a Wall of Shame for the wrong people you bump into; four tiers from Common to Legendary. Up to 10,000 Avatars, one per run on THE WALL ARCADE by SuperRare, after a 30-second trial run; traits, picture and live show entirely on-chain (no server, no IPFS). Mint opens Friday 27 November 2026 at 4 pm Lisbon time (16:00 UTC) and closes on 24 December 2026. Contract 0xf658cfa510d8daa57179347770f3b7901af1199d. Made for THE WALL ARCADE at NFC Summit 2027, a tribute to NFC Lisbon.
 - EXP. 002 · Off-chain · Live: JAMVERSE (https://jamverse.kancuno.com/). A live music universe in 3D: make a full song alone or jam it with friends in real time. Every part (drums, bass, chords, melody, texture, voice) is a ring you can step into. Step sequencer, piano roll, song arranger and mixer; one tap turns a loop into a full song; export WAV, stems or MIDI; a new seed challenge every day. Free, in the browser.
 - More experiments, on-chain and off-chain, are in the works.
 
@@ -49,6 +49,5 @@
 - JAMVERSE: https://jamverse.kancuno.com/
 - THE K.LAB: https://www.kancuno.com/klab
 - X / Twitter: https://x.com/OsayKancuno
-- Telegram: https://t.me/kancuno
 - NFC 2027 "On the wall" profile: https://onthewall.nfcsummit.com/people/k4ncun0
 - NFC Summit: https://www.nfcsummit.com

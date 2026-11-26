@@ -503,6 +503,9 @@ ul { list-style: none; }
   transition: background 0.35s var(--ease-out), color 0.35s var(--ease-out), transform 0.35s var(--ease-out);
 }
 .k-handle:hover { background: #6f3c93; transform: translateY(-2px); }
+/* The hero name badge (not a link): no hover, so it never reads as a button */
+.k-handle--badge { cursor: default; }
+.k-handle--badge:hover { background: var(--k-ink); transform: none; }
 /* THE K.LAB under the handle: same height, type and width, so the two read as a pair,
    stacked in a column centred on the teaser box */
 .k-hero-ctas { display: flex; flex-direction: column; justify-content: center; gap: 10px; }
@@ -710,6 +713,17 @@ a:hover .k-arrow { transform: translate(2px, -2px); }
   letter-spacing: -0.02em;
 }
 .k-exp-desc { font-size: 15px; line-height: 1.5; color: var(--k-cream-70); }
+/* Mint window of the featured experiment: filled in the browser, worded for "now" */
+.k-exp-mint,
+.k-dmint {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--k-pink);
+}
+.k-dmint { font-size: 12px; margin: -2px 0 14px; }
 .k-exp-cta {
   align-self: flex-start;
   margin-top: 4px;

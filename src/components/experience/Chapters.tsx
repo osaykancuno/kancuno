@@ -1,5 +1,6 @@
 import BuildTeaser from '../BuildTeaser'
 import Sentences from './Sentences'
+import MintWindow from './MintWindow'
 import { useRef, useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
@@ -47,9 +48,8 @@ export function HeroChapter() {
       <div className="k-hero-meta k-reveal" style={{ ['--d' as string]: '0.45s' }}>
         {/* The handle and THE K.LAB stacked as a pair, as tall as the teaser beside them */}
         <div className="k-hero-ctas">
-          <a className="k-handle" href={LINKS.x} target="_blank" rel="noopener noreferrer">
-            K4NCUN0 <Arrow />
-          </a>
+          {/* The handle is a name badge, not a link: X is reached from Contact only */}
+          <span className="k-handle k-handle--badge">K4NCUN0</span>
           <Link className="k-handle k-neon k-hero-lab" href="/klab">
             THE K.LAB <span className="k-arrow" aria-hidden="true">→</span>
           </Link>
@@ -80,8 +80,7 @@ export function ProfileChapter({ onOpen }: ChapterProps) {
         ))}
       </ul>
       <div className="k-actions">
-        <a className="k-btn" href={LINKS.x} target="_blank" rel="noopener noreferrer">Twitter / X <Arrow /></a>
-        <button type="button" className="k-btn k-btn--ghost" onClick={() => onOpen('profile')}>Full profile</button>
+        <button type="button" className="k-btn" onClick={() => onOpen('profile')}>Full profile</button>
       </div>
     </div>
   )
@@ -106,6 +105,7 @@ export function ExperimentsChapter({ onOpen }: ChapterProps) {
         </span>
         <span className="k-exp-name">{exp.name}</span>
         <span className="k-exp-desc">{exp.tagline} <span className="k-hide-sm">{exp.desc.split('. ')[0]}.</span></span>
+        {exp.mint && <MintWindow mint={exp.mint} className="k-exp-mint" />}
         <span className="k-exp-cta">{exp.cta} <Arrow /></span>
       </a>
       <div className="k-actions k-exp-foot">
@@ -230,11 +230,6 @@ export function ContactChapter() {
         <a className="k-contact" href={LINKS.x} target="_blank" rel="noopener noreferrer">
           <span className="k-contact-name">Twitter / X</span>
           <span className="k-contact-sub">@OsayKancuno — follow me</span>
-          <Arrow />
-        </a>
-        <a className="k-contact" href={LINKS.telegram} target="_blank" rel="noopener noreferrer">
-          <span className="k-contact-name">Telegram</span>
-          <span className="k-contact-sub">@kancuno — message me</span>
           <Arrow />
         </a>
       </div>

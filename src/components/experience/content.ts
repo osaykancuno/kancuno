@@ -3,7 +3,6 @@
 
 export const LINKS = {
   x: 'https://x.com/OsayKancuno',
-  telegram: 'https://t.me/kancuno',
   normies: 'https://www.normies.art/',
   normifesto: 'https://normifesto.netlify.app/',
   yachtClub: 'https://normiesyachtclub.com/',
@@ -57,6 +56,8 @@ export interface Experiment {
   // focus = CSS object-position of the 6:1 banner crop on the card
   image: { src: string; width: number; height: number; alt: string; focus?: string }
   extra?: { label: string; url: string }[] // further links shown in the drawer
+  // A mint with an opening and a closing time (ISO, UTC): MintWindow picks the label for "now"
+  mint?: { opens: string; closes: string; label: Record<'soon' | 'open' | 'closed', string> }
 }
 
 // The card features EXPERIMENTS[0]; the series track lists every one in order
@@ -84,6 +85,16 @@ export const EXPERIMENTS: Experiment[] = [
       { label: 'How to mint', url: 'https://notfungibleavatars.party/mint/' },
       { label: 'Contract on Etherscan', url: 'https://etherscan.io/address/0xf658cfa510d8daa57179347770f3b7901af1199d' },
     ],
+    // Opens Friday 27 November, 4 pm in Lisbon (WET = UTC in winter); closes at the end of 24 December, Lisbon time
+    mint: {
+      opens: '2026-11-27T16:00:00Z',
+      closes: '2026-12-25T00:00:00Z',
+      label: {
+        soon: 'Mint opens Fri 27 Nov · 4 pm Lisbon · until 24 Dec',
+        open: 'Mint open · closes 24 Dec',
+        closed: 'Mint closed on 24 Dec',
+      },
+    },
   },
   {
     code: 'EXP. 002',

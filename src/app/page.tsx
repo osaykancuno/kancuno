@@ -26,6 +26,7 @@ export default function Home() {
           Side quest 001, on-chain, live: <a href="https://notfungibleavatars.party/">Not Fungible Avatars</a>, a pixel-art party game with its own collection on Ethereum.
           Somebody pulled the rug at the party: run through six places in first person, pick them out of a crowd of look-alikes and mint the one you caught.
           Up to 10,000 Avatars, one per run on THE WALL ARCADE by SuperRare; traits, picture and live show are entirely on-chain. Nobody is fungible.
+          The mint opens on Friday 27 November 2026 at 4 pm Lisbon time and closes on 24 December 2026.
         </p>
         <p>
           Side quest 002, off-chain, live: <a href="https://jamverse.kancuno.com/">JAMVERSE</a>, a live music universe in 3D.
@@ -56,7 +57,7 @@ export default function Home() {
         <p>
           Also founder of Normies Yacht Club (normiesyachtclub.com), pixel-art yachts that live entirely on Ethereum,
           each one born from a burned Normie, and creator of 8362 Coffee (8362coffee.com), a real-world coffee brand tied to Normie #8362.
-          Contact: X @OsayKancuno, Telegram @kancuno.
+          Contact: X @OsayKancuno.
         </p>
       </section>
       <Experience />
