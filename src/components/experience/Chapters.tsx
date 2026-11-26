@@ -98,7 +98,7 @@ export function ExperimentsChapter({ onOpen }: ChapterProps) {
       <a className="k-exp" href={exp.url} target="_blank" rel="noopener noreferrer">
         {/* Wordmark banner on tall screens; the plain name takes over when space is short */}
         <span className="k-exp-media">
-          <Image src={exp.image.src} alt="" width={exp.image.width} height={exp.image.height} sizes="520px" />
+          <Image src={exp.image.src} alt="" width={exp.image.width} height={exp.image.height} sizes="520px" style={exp.image.focus ? { objectPosition: exp.image.focus } : undefined} />
         </span>
         <span className="k-exp-meta">
           <span className="k-exp-live" aria-hidden="true" />
@@ -111,12 +111,19 @@ export function ExperimentsChapter({ onOpen }: ChapterProps) {
       <div className="k-actions k-exp-foot">
         <button type="button" className="k-btn k-btn--ghost" onClick={() => onOpen('experiments')}>Quest log</button>
         <ol className="k-track k-hide-sm" aria-label="The series">
-          {slots.map((e, i) => (
-            <li key={i} data-live={e ? '' : undefined}>
-              <span>{String(i + 1).padStart(3, '0')}</span>
-              {e ? e.name : 'Soon'}
-            </li>
-          ))}
+          {/* Live entries link straight to their experiment; the featured one is also the card above */}
+          {slots.map((e, i) => {
+            const n = <span>{String(i + 1).padStart(3, '0')}</span>
+            return (
+              <li key={i} data-live={e ? '' : undefined}>
+                {e ? (
+                  <a href={e.url} target="_blank" rel="noopener noreferrer" aria-label={`${e.code}: ${e.name} (opens in a new tab)`}>
+                    {n}{e.short ?? e.name}
+                  </a>
+                ) : <>{n}Soon</>}
+              </li>
+            )
+          })}
         </ol>
       </div>
     </div>

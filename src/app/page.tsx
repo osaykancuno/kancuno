@@ -22,7 +22,13 @@ export default function Home() {
         </p>
         <h2>Side quests</h2>
         <p>
-          Side quests, on-chain and off-chain. Side quest 001, off-chain, live: <a href="https://jamverse.kancuno.com/">JAMVERSE</a>, a live music universe in 3D.
+          Side quests, on-chain and off-chain.
+          Side quest 001, on-chain, live: <a href="https://notfungibleavatars.party/">Not Fungible Avatars</a>, a pixel-art party game with its own collection on Ethereum.
+          Somebody pulled the rug at the party: run through six places in first person, pick them out of a crowd of look-alikes and mint the one you caught.
+          Up to 10,000 Avatars, one per run on THE WALL ARCADE by SuperRare; traits, picture and live show are entirely on-chain. Nobody is fungible.
+        </p>
+        <p>
+          Side quest 002, off-chain, live: <a href="https://jamverse.kancuno.com/">JAMVERSE</a>, a live music universe in 3D.
           Make a full song alone or jam it with friends in real time: every part (drums, bass, chords, melody, texture, voice)
           is a ring you can step into. It includes a step sequencer, piano roll, song arranger and mixer, and exports WAV, stems or MIDI.
           Free, in the browser.

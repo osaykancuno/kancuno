@@ -11,6 +11,7 @@ export const LINKS = {
   nfcWall: 'https://onthewall.nfcsummit.com/people/k4ncun0',
   nfcSummit: 'https://www.nfcsummit.com',
   jamverse: 'https://jamverse.kancuno.com/',
+  notFungibleAvatars: 'https://notfungibleavatars.party/',
 }
 
 // Order matters: Osay first (profile, his own experiments), then the work he does for communities
@@ -40,24 +41,52 @@ export interface Work {
 }
 
 // ── Experiments: Osay's own series, on-chain and off-chain ────────────────
-export const EXPERIMENTS_LEAD = 'A long series of experiments, on-chain and off-chain. The first one is live.'
+export const EXPERIMENTS_LEAD = 'A long series of experiments, on-chain and off-chain. Two are live, more are on the way.'
 
 export interface Experiment {
   code: string
   name: string
+  short?: string // name on the series track, when the full one is too long for a pill
   kind: 'Off-chain' | 'On-chain'
   status: string
   tagline: string
-  desc: string
+  desc: string // the card shows the tagline and the first sentence
   features: string[]
   url: string
   cta: string
-  image: { src: string; width: number; height: number; alt: string }
+  // focus = CSS object-position of the 6:1 banner crop on the card
+  image: { src: string; width: number; height: number; alt: string; focus?: string }
+  extra?: { label: string; url: string }[] // further links shown in the drawer
 }
 
+// The card features EXPERIMENTS[0]; the series track lists every one in order
 export const EXPERIMENTS: Experiment[] = [
   {
     code: 'EXP. 001',
+    name: 'NOT FUNGIBLE AVATARS',
+    short: 'Not Fungible',
+    kind: 'On-chain',
+    status: 'Live',
+    tagline: 'Nobody is fungible.',
+    desc: 'A pixel-art party game with its own collection on Ethereum. Somebody pulled the rug at the party: run through six places in first person, pick them out of a crowd of look-alikes and mint the one you caught.',
+    features: [
+      'Six places and 16 roles: bump into the wrong people and they end up on the Wall of Shame.',
+      'The rooftop chase at the end is the person you mint, with its role, look, moment, expression, item and tier.',
+      'Four tiers, from Common to Legendary: Legendary needs all six levels with a full phone bar.',
+      'Traits, picture and live show are entirely on-chain, with no server and no IPFS behind them.',
+      'Up to 10,000 Avatars, one per run on THE WALL ARCADE by SuperRare, after a 30-second trial run.',
+      'Made for THE WALL ARCADE at NFC Summit 2027, a tribute to NFC Lisbon.',
+    ],
+    url: LINKS.notFungibleAvatars,
+    cta: 'Join the party',
+    image: { src: '/experiments/notfungibleavatars.png', width: 1200, height: 630, alt: 'Not Fungible Avatars: pixel people at a party in Lisbon, each one different', focus: '50% 18%' },
+    extra: [
+      { label: 'How to mint', url: 'https://notfungibleavatars.party/mint/' },
+      { label: 'Contract on Etherscan', url: 'https://etherscan.io/address/0xf658cfa510d8daa57179347770f3b7901af1199d' },
+    ],
+  },
+  {
+    code: 'EXP. 002',
     name: 'JAMVERSE',
     kind: 'Off-chain',
     status: 'Live',
@@ -70,7 +99,7 @@ export const EXPERIMENTS: Experiment[] = [
       'One tap turns a loop into a song, from intro to drop to outro.',
       'Export WAV, stems or MIDI, and play a new seed challenge every day.',
     ],
-    url: 'https://jamverse.kancuno.com/',
+    url: LINKS.jamverse,
     cta: 'Enter JAMVERSE',
     image: { src: '/experiments/jamverse.png', width: 1200, height: 630, alt: 'JAMVERSE: jam together in space' },
   },

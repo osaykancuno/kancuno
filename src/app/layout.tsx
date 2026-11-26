@@ -18,7 +18,7 @@ const SHARE_DESCRIPTION =
 const DESCRIPTION =
   'Osay Kancuno (K4NCUN0, @OsayKancuno) is an artist and builder on-chain. ' +
   'He made THE K.LAB, an open lab around K1N0, an open CC0 character anyone can remix, with an optional mint of 8,362 fully on-chain on Ethereum. ' +
-  'Also side quests like JAMVERSE, a live music universe in 3D, and games, tools and video for the communities he belongs to.'
+  'Also side quests like Not Fungible Avatars, a pixel-art party game with an on-chain collection, and JAMVERSE, a live music universe in 3D, plus games, tools and video for the communities he belongs to.'
 const IMAGE_ALT = 'Osay Kancuno (K4NCUN0), artist and builder on-chain, with the K4NCUN0 logo'
 
 export const metadata: Metadata = {
@@ -31,7 +31,7 @@ export const metadata: Metadata = {
   keywords: [
     'Osay Kancuno', 'K4NCUN0', 'Kancuno', '@OsayKancuno',
     'artist on-chain', 'on-chain artist', 'on-chain builder', 'on-chain art', 'pixel art',
-    'JAMVERSE', 'on-chain experiments', 'off-chain experiments', '3D music studio', 'jam online with friends',
+    'Not Fungible Avatars', 'Nobody is fungible', 'pixel-art party game', 'JAMVERSE', 'on-chain experiments', 'off-chain experiments', '3D music studio', 'jam online with friends',
     'THE K.LAB', 'K1N0', 'K1N0 NFT', 'on-chain NFT', 'K1N0 remix', 'pixel art editor', 'CC0 character', 'creative framework',
     // secondary context
     'Normies Yacht Club', '8362 Coffee', 'The Normies', 'THE100', 'Normie #8362',
@@ -96,10 +96,28 @@ const JSON_LD = {
       },
     },
     {
+      '@type': 'VideoGame',
+      '@id': `${SITE}/#notfungibleavatars`,
+      name: 'Not Fungible Avatars',
+      alternateName: 'Side quest 001',
+      url: 'https://notfungibleavatars.party/',
+      description:
+        'Nobody is fungible. A pixel-art party game with its own collection on Ethereum: run through six places in first person, ' +
+        'pick the one who pulled the rug out of a crowd of look-alikes and mint them. Up to 10,000 Avatars, one per run on THE WALL ARCADE by SuperRare; ' +
+        'traits, picture and live show are entirely on-chain. Made for THE WALL ARCADE at NFC Summit 2027, a tribute to NFC Lisbon. ' +
+        'A side quest by Osay Kancuno, from a series of on-chain and off-chain experiments.',
+      genre: ['Party game', 'Pixel art'],
+      gamePlatform: 'Web browser',
+      applicationCategory: 'GameApplication',
+      operatingSystem: 'Web browser',
+      image: 'https://notfungibleavatars.party/assets/og-1200x630.png',
+      author: { '@id': PERSON_ID },
+    },
+    {
       '@type': 'WebApplication',
       '@id': `${SITE}/#jamverse`,
       name: 'JAMVERSE',
-      alternateName: 'Side quest 001',
+      alternateName: 'Side quest 002',
       url: 'https://jamverse.kancuno.com/',
       description:
         'A live music universe in 3D: make a full song alone or jam it with friends in real time. ' +

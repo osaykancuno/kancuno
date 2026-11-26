@@ -81,6 +81,9 @@ function Body({ k, community }: { k: DrawerKey; community: Community }) {
               {e.features.map(f => <li key={f}>{f}</li>)}
             </ul>
             <a href={e.url} target="_blank" rel="noopener noreferrer" className="k-dlink">{e.cta} <NewTab /></a>
+            {e.extra?.map(x => (
+              <a key={x.url} href={x.url} target="_blank" rel="noopener noreferrer" className="k-dlink">{x.label} <NewTab /></a>
+            ))}
           </article>
         ))}
         <div className="k-dsoon">
