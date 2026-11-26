@@ -148,6 +148,8 @@ a.lab-label:hover { color: var(--lab-text); }
 .lab-btn:hover { border-color: var(--lab-text); }
 .lab-btn:active { transform: translateY(1px); }
 .lab-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+/* The mint while it is paused: a clear "Coming soon", readable, not a broken button */
+.lab-btn.lab-btn--soon:disabled { opacity: 0.72; cursor: default; }
 .lab-btn--primary { background: var(--k-yellow); color: var(--k-ink); border-color: var(--k-yellow); }
 .lab-btn--primary:hover { background: #ffd43a; border-color: #ffd43a; }
 .lab-btn--ghost { background: transparent; }

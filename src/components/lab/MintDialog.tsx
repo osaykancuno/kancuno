@@ -15,6 +15,7 @@ import {
 } from '@/lib/lab/chain'
 import { useLab } from '@/lib/lab/store'
 import K1N0Piece from './K1N0Piece'
+import { useMintOpen } from './MintSoon'
 
 type Phase = 'check' | 'pick' | 'connecting' | 'signing' | 'pending' | 'done'
 
@@ -37,6 +38,9 @@ async function findFreeColours(c: Colours): Promise<Colours | null> {
 
 export function MintButton({ className = 'lab-btn lab-btn--primary' }: { className?: string }) {
   const [open, setOpen] = useState(false)
+  const mintOpen = useMintOpen()
+  // Mint paused on the contract: the button says so and opens nothing
+  if (!mintOpen) return <button type="button" className={`${className} lab-btn--soon`} disabled><span>Mint · Coming soon</span></button>
   return (
     <>
       <button type="button" className={className} onClick={() => setOpen(true)}><span><Zt>Mint this K1N0</Zt></span></button>
@@ -57,6 +61,7 @@ export function MintPanel({ note }: { note?: string }) {
   const [finding, setFinding] = useState(false)
   const [findError, setFindError] = useState('')
   const key = check.colours.join('.')
+  const mintOpen = useMintOpen()
   const findFree = async () => {
     setFinding(true)
     setFindError('')
@@ -114,7 +119,9 @@ export function MintPanel({ note }: { note?: string }) {
       )}
       <div className="lab-row">
         <MintButton />
-        <span className="lab-note">{note ?? `Optional · ${MINT_PRICE_ETH} ETH · ${design.look ? 'its look comes with it' : 'the 3D view comes with it'}`}<br />Next: choose your number (1–{MAX_SUPPLY.toLocaleString('en')}) and a title.</span>
+        {mintOpen
+          ? <span className="lab-note">{note ?? `Optional · ${MINT_PRICE_ETH} ETH · ${design.look ? 'its look comes with it' : 'the 3D view comes with it'}`}<br />Next: choose your number (1–{MAX_SUPPLY.toLocaleString('en')}) and a title.</span>
+          : <span className="lab-note">The mint date is coming soon.<br />Until then, create, remix and export: no wallet needed.</span>}
       </div>
     </div>
   )
