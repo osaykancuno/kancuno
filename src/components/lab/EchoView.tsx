@@ -298,7 +298,7 @@ export default function EchoView() {
           {target.kind === 'token' ? (
             <>
               {look
-                ? <Link className="lab-btn lab-btn--primary" href={`/klab/token?id=${target.id}&look=${encodeLook(look)}`}><Zt>{`Save it on K1N0 #${target.id}`}</Zt></Link>
+                ? <Link className="lab-btn lab-btn--primary" href={`/klab/token?id=${target.id}&look=${encodeLook(look)}&from=echo`}><Zt>{`Save it on K1N0 #${target.id}`}</Zt></Link>
                 : <button type="button" className="lab-btn lab-btn--primary" disabled><Zt>{`Save it on K1N0 #${target.id}`}</Zt></button>}
               <p className="lab-note">Opens its Look studio with the echo ready: you confirm and save it on-chain, for the gas only. It joins its story of looks.</p>
             </>

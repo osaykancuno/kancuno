@@ -25,6 +25,7 @@ const parse = (id: number, hex: string): Piece => {
 const CAN = [
   { name: 'Effects', text: 'Give each of its four colours an effect: glow, pulse, blink, float, shimmer, neon, metal, glitch. The background has its own.' },
   { name: 'Speed and view', text: 'Set how fast it moves and the 3D view it shows: turn, height, zoom.' },
+  { name: 'Echo', text: 'Let it echo up to three collections you carry: each lights a block of its head. It is saved like any look.' },
   { name: 'On-chain', text: 'Saving a look costs only gas. The image, the 3D piece and OpenSea show it right away.' },
   { name: 'Its story', text: 'Every look stays on-chain with who set it and when. When it changes hands, the story goes on.' },
 ]
@@ -169,6 +170,7 @@ export default function HoldersView() {
                 {CAN.map(c => <div key={c.name}><dt>{c.name}</dt><dd>{c.text}</dd></div>)}
               </dl>
               <p className="lab-note">Anyone can open a K1N0 and try looks; only its holder, or an app they chose, can save one.</p>
+              <Link className="lab-btn lab-btn--sm" href="/klab/echo">Give it an echo <span aria-hidden="true">→</span></Link>
               <a className="lab-btn lab-btn--sm" href={collectionUrl()} target="_blank" rel="noopener noreferrer"><span><Zt>Every K1N0 on OpenSea</Zt></span> ↗<span className="lab-sr"> (opens in a new tab)</span></a>
             </section>
             <form className="lab-row" onSubmit={e => { e.preventDefault(); const n = Math.floor(Number(goto)); if (goto !== '' && n >= 0 && n <= MAX_SUPPLY) router.push(`/klab/token?id=${n}`) }}>

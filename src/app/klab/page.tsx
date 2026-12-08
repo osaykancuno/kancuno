@@ -93,7 +93,7 @@ export default function LabHome() {
             <p>The figure stays the same; every version tells a new story.</p>
             <p>Keep it recognisable, then make it yours.</p>
             <p>It lives in 3D and in a flat version for vector files.</p>
-            <p>Every tool runs in your browser. Nothing is uploaded.</p>
+            <p>Every tool runs in your browser. Your pictures and files are never uploaded.</p>
             <p>Creation is off-chain and needs no wallet. Minting is an option, never a requirement.</p>
           </div>
           <dl className="kl-model" aria-label="How the Lab works, off-chain and on-chain">
@@ -207,7 +207,7 @@ export default function LabHome() {
           <li><span className="kl-steps__n">01</span><strong>Create</strong><span><Zt>Make your K1N0 in any tool of the Lab. No wallet needed.</Zt></span></li>
           <li><span className="kl-steps__n">02</span><strong>Four colours</strong><span>The background, the centre block and the two front blocks, from the 16 below; the X and four blocks stay black. Each combination can be minted once.</span></li>
           <li><span className="kl-steps__n">03</span><strong><Zt>Mint this K1N0</Zt></strong><span>Pick your number or press Random. The Lab checks the rules while you design, so you know before paying that it can be minted and its colours are still available.</span></li>
-          <li><span className="kl-steps__n">04</span><strong>Give it a look</strong><span>An effect for each colour, the speed, the view; the colours stay as minted. Gas only, as often as you like. Anyone can propose a look with a link; only the holder saves it. Every look stays in its story. The next holder adds theirs.</span></li>
+          <li><span className="kl-steps__n">04</span><strong>Give it a look</strong><span>An effect for each colour, the speed, the view; the colours stay as minted. Gas only, as often as you like. Or let it echo up to three collections you carry. Anyone can propose a look with a link; only the holder saves it. Every look stays in its story. The next holder adds theirs.</span></li>
         </ol>
         <div className="kl-palette" aria-label="The K1N0 palette: 16 colours">
           {K1N0.map(c => <i key={c} style={{ background: c }} title={c} />)}
@@ -230,7 +230,7 @@ export default function LabHome() {
           <li><span className="kl-steps__n">02</span><strong>Pick a start</strong><span><Zt>The original K1N0, a preset or a remix.</Zt></span></li>
           <li><span className="kl-steps__n">03</span><strong>Remix</strong><span>Colours, patterns, effects, motion.</span></li>
           <li><span className="kl-steps__n">04</span><strong>Export</strong><span>PNG, GLB, SVG, GIF, video or JSON to reload later.</span></li>
-          <li><span className="kl-steps__n">05</span><strong>Share</strong><span>Post it on X and tag @OsayKancuno.</span></li>
+          <li><span className="kl-steps__n">05</span><strong>Share</strong><span>Post it on X and tag @OsayKancuno, or wear it next to your PFP with <Link href="/klab/aura">Aura</Link>.</span></li>
         </ol>
         <div className="kl-cta">
           <Link href="/klab/editor" className="lab-btn lab-btn--primary">Enter the Lab <span aria-hidden="true">→</span></Link>

@@ -67,6 +67,7 @@ export default function TokenView() {
   const has = raw !== null && /^\d{1,6}$/.test(raw) // #0 is a real K1N0 too
   const id = has ? Number(raw) : -1
   const shared = params.get('look')
+  const fromEcho = params.get('from') === 'echo' // the look was made in T.07 Echo
   const [data, setData] = useState<Loaded | null>(null)
   const [error, setError] = useState('')
   const [goto, setGoto] = useState('')
@@ -236,7 +237,7 @@ export default function TokenView() {
               {data && shown
                 ? <K1N0Piece data={shown} label={`K1N0 #${id} in 3D: drag to turn it`} />
                 : <p className="lab-note" style={{ padding: 24 }}><Zt>{error || (has ? 'Reading Ethereum…' : 'Choose a K1N0 above.')}</Zt></p>}
-              {draft && <span className="tv-badge">{fromLink ? 'Shared look · preview' : 'New look · preview'}</span>}
+              {draft && <span className="tv-badge">{fromLink ? (fromEcho ? 'Echo · preview' : 'Shared look · preview') : 'New look · preview'}</span>}
             </div>
             {data && (
               <>
@@ -303,6 +304,7 @@ export default function TokenView() {
                   <div className="lab-row">
                     <button type="button" className="lab-btn lab-btn--sm" onClick={() => { setDraft(surprise()); setFromLink(false) }}>Surprise me</button>
                     <button type="button" className="lab-btn lab-btn--sm" onClick={() => edit({ yaw: 0, pitch: 74, zoom: 100 })}>Front view</button>
+                    <Link className="lab-btn lab-btn--sm" href="/klab/echo">Echo</Link>
                     {draft && <button type="button" className="lab-btn lab-btn--sm lab-btn--ghost" onClick={() => { setDraft(null); setFromLink(false) }} disabled={!!saving}>Back to the saved look</button>}
                   </div>
 
