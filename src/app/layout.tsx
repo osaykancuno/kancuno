@@ -215,7 +215,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         {children}
         <Analytics />
-        <Script id="clarity" strategy="afterInteractive">{`
+        {/* the id must not be "clarity": an element id becomes window.clarity, the tag then skips
+            defining its queue and Clarity fails with "a[c] is not a function" */}
+        <Script id="ms-clarity-tag" strategy="afterInteractive">{`
           (function(c,l,a,r,i,t,y){
             c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
             t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
