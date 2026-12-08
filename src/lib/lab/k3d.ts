@@ -18,7 +18,7 @@ import { CANVAS } from './base'
 import type { Fill, KDesign, PartId } from './design'
 import { CAM_DEFAULT, type Cam } from './orbit'
 import { composeImage, loadedImage, loadImage, type KImage } from './image'
-import { BAR_ANGLE, BAR_SIZE, BAR_Y, BODY_BOX3D, CUBE_SIZE, FIG_BOX3D, FLAT_CENTER, HEAD3D as HEAD, HEAD_BOX3D, LEVEL, S } from './layout3d'
+import { BAR_ANGLE, BAR_SIZE, BAR_Y, BODY_BOX3D, CUBE_SIZE, FIG_BOX3D, FLAT_CENTER, HEAD3D as HEAD, HEAD_BOX3D, isBaseCube, LEVEL, S } from './layout3d'
 import { isHex } from './validate'
 
 // Camera: the home hero's view (0, 12.4, 3.65) -> (0, 0, 0.1), expressed as an orbit
@@ -342,8 +342,9 @@ export class KRenderer {
     const figBox = { x: 28, y: 18, w: 44, h: 64 }
     const headBox = { x: 28, y: 18, w: 44, h: 34 }
 
-    // Image Wrap: the picture on the targeted parts (vector form). Print = one picture across
-    // the K seen from above (its region is the targeted parts' footprint); tile = on every block.
+    // Image Wrap: the picture dresses the black base only (the X and the four black head blocks);
+    // the three coloured blocks keep their colours. Print = one picture across the K seen from
+    // above (its region is the targeted parts' footprint); tile = on every block.
     const im = d.form === 'vector' && d.img ? d.img : null
     const pic = im ? loadedImage(im.src) : null
     if (im && !pic) loadImage(im.src).then(() => this.onAsset?.(), () => undefined)
@@ -431,7 +432,7 @@ export class KRenderer {
           this.o.scale.set(1, 1, 1)
           this.o.updateMatrix()
           const colour = d.head.useFill ? null : d.head.cubes[i]
-          const pictured = wants('head')
+          const pictured = wants('head') && isBaseCube(i) // the coloured blocks keep their colours
           const { mat, textured } = pictured
             ? { mat: imageMaterial('head', colour ?? (d.head.fill.kind === 'solid' ? d.head.fill.a : '#0f0d0a')), textured: im!.mode === 'print' }
             : this.partMaterial(d.head.fill, colour, d.head.line, glow, headBox)

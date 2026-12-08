@@ -1,4 +1,5 @@
-// Image Wrap: a picture of the visitor's choice printed on the 3D K.
+// Image Wrap: a picture of the visitor's choice dressing the black base of the 3D K (the X and the
+// four black head blocks); the three coloured blocks keep their colours.
 // Everything happens in this browser: the file is decoded, scaled down and kept in the
 // design as a data URL (never uploaded). No three.js here: the renderer and the tool share it.
 import { BRAND } from './base'
@@ -25,7 +26,7 @@ export interface KImage {
 }
 
 export const IMAGE_DEFAULT: Omit<KImage, 'src' | 'w' | 'h'> = {
-  target: 'head', mode: 'print', fit: 'cover', zoom: 1, x: 0, y: 0, rot: 0, bright: 0, contrast: 0, sat: 1, palette: 'off',
+  target: 'all', mode: 'print', fit: 'cover', zoom: 1, x: 0, y: 0, rot: 0, bright: 0, contrast: 0, sat: 1, palette: 'off',
 }
 
 export const IMAGE_MAX_SIDE = 1024

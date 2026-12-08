@@ -4,7 +4,7 @@ import './wrap.css'
 
 export const metadata: Metadata = {
   title: 'Image Wrap',
-  description: 'Choose a picture and put it on K1N0 in 3D: print it across the figure or on every block, frame it, map it to the original colours. Stays in your browser.',
+  description: 'Dress the black base of K1N0 in your picture: the X and the black blocks, while its colours stay. Print it across or on every block, frame it, map it to the Lab colours. Stays in your browser.',
   alternates: { canonical: '/klab/wrap' },
 }
 
