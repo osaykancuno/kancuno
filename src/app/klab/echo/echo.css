@@ -1,0 +1,23 @@
+/* T.07 Echo */
+.ec-stage { position: relative; aspect-ratio: 1; }
+.ec-stage .k1-piece { height: 100%; }
+.ec-on { text-align: center; }
+.ec-parts { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.ec-parts li { display: grid; grid-template-columns: 96px 84px 1fr; gap: 8px; align-items: baseline; font-size: 13px; color: var(--lab-dim); }
+.ec-parts span { font-family: var(--font-mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+.ec-parts strong { color: var(--k-yellow); font-weight: 600; }
+.ec-parts em { font-style: normal; color: var(--lab-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ec-picked { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.ec-picked li { display: grid; grid-template-columns: 92px 1fr auto; gap: 8px; align-items: center; padding: 6px 8px; border: 1px solid var(--lab-line); border-radius: var(--lab-r); background: var(--lab-panel-2); }
+.ec-picked__slot { font-family: var(--font-mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--lab-dim); }
+.ec-picked__name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ec-picked__ctl { display: inline-flex; gap: 4px; }
+.ec-picked__ctl .lab-btn--icon { width: 30px; min-height: 30px; }
+.ec-input { flex: 1; min-width: 0; }
+.ec-list { display: flex; flex-wrap: wrap; gap: 6px; max-height: 260px; overflow-y: auto; padding: 2px; }
+.ec-chip { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 6px 10px; border: 1px solid var(--lab-line-2); border-radius: 999px; background: var(--lab-panel-2); color: var(--lab-text); font: inherit; font-size: 13px; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ec-chip:hover, .ec-chip:focus-visible { border-color: var(--k-yellow); }
+.ec-chip:focus-visible { outline: 2px solid var(--k-yellow); outline-offset: 2px; }
+.ec-chip[aria-pressed='true'] { border-color: var(--k-yellow); background: rgba(251, 197, 0, .14); }
+.ec-chip__n { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--k-yellow); color: var(--k-ink); font-family: var(--font-mono); font-size: 11px; font-weight: 700; flex-shrink: 0; }
+@media (max-width: 520px) { .ec-parts li { grid-template-columns: 96px 64px 1fr; } }

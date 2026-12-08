@@ -1,0 +1,10 @@
+/* T.08 Aura */
+.au-stage { position: relative; background-image: conic-gradient(#1c1914 25%, #24201a 0 50%, #1c1914 0 75%, #24201a 0); background-size: 24px 24px; }
+.au-canvas { display: block; width: 100%; height: 100%; }
+.au-empty {
+  position: absolute; inset: 18% 18%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  border: 1px dashed var(--lab-line-2); border-radius: 50%; background: rgba(15, 13, 10, .72); color: var(--lab-text); font: inherit; text-align: center; cursor: pointer; padding: 16px;
+}
+.au-empty:hover, .au-empty:focus-visible { border-color: var(--k-yellow); }
+.au-sw--field { outline: 1px dashed var(--lab-line-2); outline-offset: 2px; }
+.au-sw[aria-pressed='true'] { box-shadow: 0 0 0 2px var(--k-ink), 0 0 0 4px var(--k-yellow); }

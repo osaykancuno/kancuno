@@ -16,10 +16,12 @@ const TOOLS = [
   { code: 'T.04', name: 'SVG Suite', href: '/klab/svg', live: true, desc: 'Render, clean and optimise the flat K1N0 as SVG. Download the base files of the framework.' },
   { code: 'T.05', name: 'Touch Field', href: '/klab/touch', live: true, desc: 'Move your pointer over K1N0 and the blocks make way. Tune it, record it.' },
   { code: 'T.06', name: 'Image Wrap', href: '/klab/wrap', live: true, desc: 'Choose a picture and K1N0 wears it in 3D: across the figure or on every block, framed by you, in its own colours or the original ones.' },
-  { code: 'T.07', name: 'Prompt Lab', live: false, desc: 'Describe a K1N0 in words and get a design that follows the framework. Feed it your own JSON.' },
-  { code: 'T.08', name: 'Gallery Wall', live: false, desc: 'A public wall of every K1N0 made in the Lab, with likes, downloads and sharing on X.' },
-  { code: 'T.09', name: 'Template Vault', href: '#framework', live: true, desc: 'Base files, wireframe, pixel grid and starter designs to build from.' },
-  { code: 'T.10', name: 'K Arcade', live: false, desc: 'Small games and experiments starring K1N0.' },
+  { code: 'T.07', name: 'Echo', href: '/klab/echo', live: true, desc: 'K1N0 echoes the collections you carry: pick up to three, each lights a block of its head. From a wallet, read only, or by hand. Save the echo on your K1N0 for the gas only.' },
+  { code: 'T.08', name: 'Aura', href: '/klab/aura', live: true, desc: 'Keep your PFP: K1N0 stands next to it. A badge on a corner, a ring, a soft halo. PNG and SVG with a transparent background, made in your browser.' },
+  { code: 'T.09', name: 'Prompt Lab', live: false, desc: 'Describe a K1N0 in words and get a design that follows the framework. Feed it your own JSON.' },
+  { code: 'T.10', name: 'Gallery Wall', live: false, desc: 'A public wall of every K1N0 made in the Lab, with likes, downloads and sharing on X.' },
+  { code: 'T.11', name: 'Template Vault', href: '#framework', live: true, desc: 'Base files, wireframe, pixel grid and starter designs to build from.' },
+  { code: 'T.12', name: 'K Arcade', live: false, desc: 'Small games and experiments starring K1N0.' },
 ] as const
 
 const MODEL = [

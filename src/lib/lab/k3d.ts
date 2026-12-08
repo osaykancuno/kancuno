@@ -704,7 +704,10 @@ export class KRenderer {
     this.hemi.groundColor.copy(bgc)
     this.fog.color.copy(bgc)
     scene.fog = d.bg.visible ? this.fog : null // a transparent canvas has no horizon to fade into
-    this.catcher.material.color.copy(bgc).multiplyScalar(0.28)
+    // on a transparent canvas the shadow is plain black: a tinted shadow at low alpha comes out as a
+    // yellow glow once the canvas is read back (premultiplied alpha)
+    if (d.bg.visible) this.catcher.material.color.copy(bgc).multiplyScalar(0.28)
+    else this.catcher.material.color.setHex(0x000000)
     this.catcher.material.opacity = 0.22 + d.fx.depth * 0.38
 
     // Motion of the whole figure

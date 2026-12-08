@@ -11,6 +11,8 @@ export const LAB_TOOLS = [
   { href: '/klab/svg', code: 'T.04', name: 'SVG Suite' },
   { href: '/klab/touch', code: 'T.05', name: 'Touch Field' },
   { href: '/klab/wrap', code: 'T.06', name: 'Image Wrap' },
+  { href: '/klab/echo', code: 'T.07', name: 'Echo' },
+  { href: '/klab/aura', code: 'T.08', name: 'Aura' },
 ] as const
 
 export default function LabHeader() {
