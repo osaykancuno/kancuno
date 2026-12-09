@@ -1,26 +1,63 @@
-/* THE K.LAB landing (/klab). Shared kit in lab.css. */
-.kl { --kl-max: 1240px; }
-.kl > section { max-width: var(--kl-max); margin: 0 auto; padding-left: var(--pad); padding-right: var(--pad); }
+/* THE K.LAB landing (/klab): one 3D world behind the page (LabStage, lib/lab/stage.ts).
+   Every section is a station of that world: its panel sits on one side, K1N0 on the other,
+   alternating left and right. Shared kit in lab.css. */
+.kl { --kl-max: 1320px; --kl-panel: min(600px, 47vw); position: relative; }
 
-/* ── Hero ── */
-.kl-hero {
-  display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
-  gap: clamp(24px, 5vw, 72px);
+/* the world: fixed behind everything, fades in once it has drawn */
+.kl-stage { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100lvh; z-index: 0; display: block; opacity: 0; transition: opacity 1.2s var(--ease-out); pointer-events: none; }
+.kl-stage[data-ready] { opacity: 1; }
+.lab:has(.kl-stage) .lab-head,
+.lab:has(.kl-stage) .lab-foot { position: relative; z-index: 3; }
+.lab:has(.kl-stage) .lab-head { position: sticky; }
+.lab:has(.kl-stage) .lab-foot { background: var(--lab-bg); padding-bottom: 76px; } /* room for the motion button */
+.kl-motion[aria-pressed='true'] { border-color: var(--k-yellow); color: var(--k-yellow); }
+.kl-motion { position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: max(16px, env(safe-area-inset-bottom, 0px)); z-index: 4; background: rgba(15, 13, 10, 0.82); }
+
+/* stations */
+.kl-st {
+  position: relative;
+  z-index: 1;
+  max-width: var(--kl-max);
+  margin: 0 auto;
+  padding: clamp(72px, 16vh, 180px) var(--pad);
+  min-height: 100vh;
+  display: flex;
   align-items: center;
-  min-height: calc(100vh - 62px);
-  padding-top: clamp(32px, 6vh, 72px);
-  padding-bottom: clamp(32px, 6vh, 72px);
 }
+.kl-st--r { justify-content: flex-end; }
+.kl-panel {
+  width: var(--kl-panel);
+  padding: clamp(22px, 2.6vw, 36px);
+  background: rgba(15, 13, 10, 0.92);
+  border: 1px solid var(--lab-line);
+  border-radius: 6px;
+  box-shadow: 0 40px 120px -40px rgba(0, 0, 0, 0.9);
+}
+/* a soft shade on the text side, so K1N0 stays bright on the other */
+.kl-st::before {
+  content: '';
+  position: absolute;
+  inset: 0 -50vw;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgba(15, 13, 10, 0.7), rgba(15, 13, 10, 0) 55%);
+}
+.kl-st--r::before { background: linear-gradient(270deg, rgba(15, 13, 10, 0.7), rgba(15, 13, 10, 0) 55%); }
+
+/* ── Hero: no panel, the title over the world ── */
+.kl-hero::before { background: linear-gradient(90deg, rgba(15, 13, 10, 0.94) 0, rgba(15, 13, 10, 0.86) 38%, rgba(15, 13, 10, 0) 62%); }
+.kl-hero { flex-direction: column; align-items: flex-start; justify-content: center; min-height: calc(100vh - 62px); padding-top: clamp(40px, 8vh, 96px); padding-bottom: clamp(80px, 14vh, 140px); }
+.kl-hero__copy { width: min(640px, 52vw); }
 .kl-eyebrow { color: var(--k-yellow); }
 .kl-hero__title {
   margin-top: 18px;
-  font-size: clamp(44px, 7.2vw, 104px);
+  font-size: clamp(46px, 7vw, 112px);
   line-height: 0.92;
   font-weight: 900;
   font-stretch: 118%;
   letter-spacing: -0.025em;
   text-wrap: balance;
+  text-shadow: 0 6px 40px rgba(15, 13, 10, 0.8);
 }
 .kl-hero__title span { display: block; }
 .kl-hero__title span + span { color: var(--k-yellow); }
@@ -29,25 +66,54 @@
   max-width: 34em;
   font-size: clamp(16px, 1.35vw, 19px);
   line-height: 1.55;
-  color: var(--lab-dim);
+  color: var(--lab-text);
+  text-shadow: 0 2px 18px rgba(15, 13, 10, 0.9);
 }
 .kl-cta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
 .kl-prompt { margin-top: 30px; color: var(--lab-faint); }
+.kl-hint { position: absolute; right: var(--pad); bottom: clamp(28px, 6vh, 64px); max-width: 22em; text-align: right; font-size: 14px; line-height: 1.5; color: var(--lab-text); padding: 10px 14px; background: rgba(15, 13, 10, 0.86); border-radius: 4px; }
+.kl-down { position: absolute; left: var(--pad); bottom: clamp(28px, 6vh, 64px); color: var(--lab-dim); text-decoration: none; }
+.kl-down:hover { color: var(--k-yellow); }
+html[data-kl-nogl] .kl-hero { background: url(/klab/k1n0-mark.png) no-repeat right var(--pad) center / min(44vw, 520px); }
 
-.kl-hero__art { width: 100%; max-width: 560px; justify-self: end; }
-.kl-hero__frame {
-  aspect-ratio: 1;
-  border: 1px solid var(--lab-line);
-  border-radius: var(--lab-r);
-  overflow: hidden;
-  box-shadow: 0 0 0 8px var(--lab-panel), 0 40px 80px -30px rgba(251, 197, 0, 0.25);
-}
-.kl-hero__cap { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 14px; }
+/* the panels hold less width than the old page: their grids get fewer columns */
+.kl-panel .kl-two,
+.kl-panel .kl-fw { grid-template-columns: 1fr; }
+.kl-panel .kl-tools { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.kl-panel .kl-tool { min-height: 0; }
+.kl-panel .kl-wall { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.kl-panel .kl-steps--four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.kl-panel .kl-steps--five { grid-template-columns: 1fr; }
+.kl-panel .kl-steps--five li { display: grid; grid-template-columns: 34px 120px 1fr; align-items: baseline; gap: 12px; padding: 14px 16px; }
+.kl-panel .kl-process__sheets { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.kl-panel .kl-manifesto { grid-template-columns: 1fr; align-items: start; }
+.kl-panel .kl-sec__head { margin-bottom: 24px; }
 
-@media (max-width: 860px) {
-  .kl-hero { grid-template-columns: 1fr; min-height: 0; }
-  .kl-hero__art { justify-self: center; max-width: min(440px, 76vw); order: -1; }
+/* the card of the tool K1N0 is showing right now */
+.kl-tool[data-demo] { border-color: var(--k-yellow); box-shadow: inset 0 0 0 1px var(--k-yellow); background: var(--lab-panel-2); }
+.kl-tool[data-demo] .kl-tool__go { color: var(--k-pink); }
+.kl-model__row { transition: background 0.2s; }
+.kl-model__row:hover { background: #2a241b; }
+
+/* phones and narrow windows: the world shows in a window above each panel */
+@media (max-width: 900px) {
+  .kl { --kl-panel: 100%; }
+  .kl-st { min-height: 0; display: block; padding-top: 46vh; padding-bottom: 24px; }
+  .kl-st::before { background: linear-gradient(180deg, rgba(15, 13, 10, 0) 30%, rgba(15, 13, 10, 0.75) 60%); }
+  .kl-st--r::before { background: linear-gradient(180deg, rgba(15, 13, 10, 0) 30%, rgba(15, 13, 10, 0.75) 60%); }
+  .kl-hero::before { background: linear-gradient(180deg, rgba(15, 13, 10, 0) 18%, rgba(15, 13, 10, 0.9) 48%); }
+  .kl-hero { padding-top: 34vh; min-height: 100svh; display: flex; justify-content: flex-end; padding-bottom: 32px; }
+  .kl-hero__copy { width: 100%; }
+  .kl-hint, .kl-down { position: static; text-align: left; margin-top: 20px; }
+  .kl-panel .kl-steps--five li { grid-template-columns: 30px 1fr; }
+  .kl-panel .kl-steps--five li > span:last-child { grid-column: 2; }
 }
+@media (max-width: 560px) {
+  .kl-panel .kl-tools, .kl-panel .kl-steps--four { grid-template-columns: 1fr; }
+  .kl-panel .kl-wall { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kl-panel .kl-process__sheets { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) { .kl-stage { transition: none; } }
 
 /* ── Sections ── */
 .kl-sec { padding-top: clamp(56px, 9vh, 110px); padding-bottom: 8px; }
@@ -171,7 +237,6 @@ a.kl-tool:hover { border-color: var(--k-yellow); background: var(--lab-panel-2);
 .kl-steps__n { font-family: var(--font-mono); font-size: 12px; color: var(--k-yellow); }
 .kl-steps strong { font-size: 18px; font-weight: 800; }
 .kl-steps li > span:last-child { font-size: 14px; line-height: 1.5; color: var(--lab-dim); }
-#how { padding-bottom: clamp(56px, 9vh, 110px); }
 
 @media (max-width: 1000px) { .kl-steps--five, .kl-steps--four { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 700px) { .kl-steps, .kl-steps--five, .kl-steps--four { grid-template-columns: 1fr; } }
