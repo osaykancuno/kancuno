@@ -185,7 +185,7 @@ float f=smoothstep(fog.x,fog.y,distance(vw,eye));gl_FragColor=vec4(mix(k,bg,f),1
       h += `<p class="s">Speed</p><div class="sp">${SPEED.map((n, i) => `<button type="button" data-a="v" data-v="${i}" aria-pressed="${SPD === i}">${n}</button>`).join('')}</div>`
     }
     h += `<p class="vw"><button type="button" data-a="w" data-v="0">Front view</button><button type="button" data-a="w" data-v="1">Back to the on-chain look</button></p>`
-    h += `<button type="button" class="sv" data-a="k" data-v="0">Keep this look ↗</button><input class="u" hidden aria-hidden="true" readonly tabindex="-1" aria-label="Link to this look on k1n0.art" spellcheck="false"><p class="n" aria-live="polite"></p>`
+    h += `<div class="ft"><button type="button" class="sv" data-a="k" data-v="0">Keep this look ↗</button><input class="u" hidden aria-hidden="true" readonly tabindex="-1" aria-label="Link to this look on k1n0.art" spellcheck="false"><p class="n" aria-live="polite"></p></div>`
     G.innerHTML = h
     K.querySelectorAll('[data-a="s"]').forEach(x => x.setAttribute('aria-pressed', open && sel === +x.dataset.v))
     measure(); link()
@@ -290,7 +290,7 @@ float f=smoothstep(fog.x,fog.y,distance(vw,eye));gl_FragColor=vec4(mix(k,bg,f),1
     const cw = C.clientWidth, ch = C.clientHeight
     const fw = open && !dock ? (cw - tw - 24) / cw : 1, fh = open && dock ? (ch - th - 8) / ch : 1
     sx += ((open && !dock ? (tw + 24) / cw : 0) - sx) * .15; sy += ((open && dock ? (th + 8) / ch : 0) - sy) * .15
-    sk += (Math.max(.5, Math.min(1, fw * 1.15, fh * 1.15)) - sk) * .15
+    sk += (Math.max(.3, Math.min(1, fw * 1.15, fh * 1.15)) - sk) * .15
     const pm = per4(FOV, w / h, .1, 100); pm[0] *= sk; pm[5] *= sk; pm[8] = sx; pm[9] = -sy
     gl.uniformMatrix4fv(U('vp'), false, mul(pm, look(eye)))
     gl.uniform4fv(U('fx'), FX); gl.uniform1f(U('t'), t); gl.uniform3fv(U('ld'), LD); gl.uniform3fv(U('bg'), BG); gl.uniform3fv(U('eye'), eye)

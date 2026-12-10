@@ -17,7 +17,9 @@ const { minify } = require('../../node_modules/next/dist/compiled/terser')
     // the specimen tag
     '#g{position:fixed;left:0;top:0;width:252px;max-height:calc(100% - 20px);overflow:auto;box-sizing:border-box;padding:12px 14px 12px 34px;border-radius:5px 14px 14px 5px;background:#fff6dc;box-shadow:0 3px 0 rgba(15,13,10,.9),0 14px 30px rgba(15,13,10,.25);will-change:transform}',
     '#g .o{position:absolute;left:9px;top:calc(50% - 5px);width:10px;height:10px;border-radius:50%;background:rgba(15,13,10,.18);box-shadow:inset 0 0 0 1.5px #0f0d0a}',
-    '#g.d{width:auto;right:8px;max-height:58%;padding:24px 14px 12px;border-radius:14px}#g.d .o{left:calc(50% - 5px);top:7px}',
+    '#g.d{width:auto;right:8px;max-height:66%;padding:22px 14px 12px;border-radius:14px}#g.d .o{left:calc(50% - 5px);top:7px}',
+    '#g .ft{position:sticky;bottom:-12px;margin:0 0 -12px;padding:0 0 12px;background:#fff6dc}',
+    '#g.d .hd{margin-bottom:4px}#g.d .hd+.s{display:none}#g.d .s{margin:8px 0 4px}#g.d .cs{display:flex;overflow-x:auto;scrollbar-width:none;margin:0 -6px;padding:4px 6px}#g.d .cs::-webkit-scrollbar{display:none}#g.d .c{flex:1 0 46px;min-height:50px}#g.d .sp button{min-height:28px}#g.d .vw{margin-top:2px}#g.d .vw button{padding:4px 0}#g.d .sv{margin-top:4px;padding:9px}',
     '#g .hd{display:flex;align-items:center;gap:7px;margin:0 0 10px;font-size:14px}#g .hd i{width:14px;height:14px;border-radius:3px;box-shadow:inset 0 0 0 1.5px rgba(15,13,10,.35)}#g .hd strong{font-weight:800}',
     '#g .s{margin:10px 0 6px;font-size:11px;font-weight:700;opacity:.7}',
     '#g .cs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 2px}',
