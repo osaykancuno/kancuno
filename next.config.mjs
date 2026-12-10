@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 // every old address (kancuno.com/klab/…, kancuno.com/lab/… written by the first renderer, the
 // /klab/… form on k1n0.art itself) redirects for good to the short one. The query string carries over.
 const LAB = 'https://k1n0.art'
-const SLUGS = 'editor|pixel|animate|svg|touch|wrap|echo|aura|manifesto|mine|token'
+const SLUGS = 'editor|pixel|animate|svg|touch|wrap|echo|aura|canvas|manifesto|mine|token'
 const onLab = [{ type: 'host', value: String.raw`(?:www\.)?k1n0\.art` }]
 const onKancuno = [{ type: 'host', value: String.raw`(?:www\.)?kancuno\.com` }]
 

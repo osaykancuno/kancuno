@@ -13,6 +13,7 @@ export const LAB_TOOLS = [
   { href: '/wrap', code: 'T.06', name: 'Image Wrap' },
   { href: '/echo', code: 'T.07', name: 'Echo' },
   { href: '/aura', code: 'T.08', name: 'Aura' },
+  { href: '/canvas', code: 'T.09', name: 'K Canvas' },
 ] as const
 
 export default function LabHeader() {

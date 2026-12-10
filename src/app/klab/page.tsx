@@ -19,10 +19,11 @@ const TOOLS = [
   { code: 'T.06', trick: 'wrap', name: 'Image Wrap', href: '/wrap', live: true, desc: 'Dress the black base of K1N0 in your picture, the X and the black blocks, like a design object. Its colours stay. Framed by you, in 3D.' },
   { code: 'T.07', trick: 'echo', name: 'Echo', href: '/echo', live: true, desc: 'K1N0 echoes the collections you carry: pick up to three, each lights a block of its head. From a wallet, read only, or by hand. Save the echo on your K1N0 for the gas only.' },
   { code: 'T.08', trick: 'aura', name: 'Aura', href: '/aura', live: true, desc: 'Keep your PFP: K1N0 stands next to it. A badge on a corner, a ring, a soft halo. PNG and SVG with a transparent background, made in your browser.' },
-  { code: 'T.09', name: 'Prompt Lab', live: false, desc: 'Describe a K1N0 in words and get a design that follows the framework. Feed it your own JSON.' },
-  { code: 'T.10', name: 'Gallery Wall', live: false, desc: 'A public wall of every K1N0 made in the Lab, with likes, downloads and sharing on X.' },
-  { code: 'T.11', name: 'Template Vault', href: '#framework', live: true, desc: 'Base files, wireframe, pixel grid and starter designs to build from.' },
-  { code: 'T.12', name: 'K Arcade', live: false, desc: 'Small games and experiments starring K1N0.' },
+  { code: 'T.09', name: 'K Canvas', href: '/canvas', live: true, desc: 'Here the black base turns white: K1N0 in 3D becomes your canvas. Turn it, zoom on a part, paint right on it. Pressure-sensitive brushes, layers, blend modes, symmetry.' },
+  { code: 'T.10', name: 'Prompt Lab', live: false, desc: 'Describe a K1N0 in words and get a design that follows the framework. Feed it your own JSON.' },
+  { code: 'T.11', name: 'Gallery Wall', live: false, desc: 'A public wall of every K1N0 made in the Lab, with likes, downloads and sharing on X.' },
+  { code: 'T.12', name: 'Template Vault', href: '#framework', live: true, desc: 'Base files, wireframe, pixel grid and starter designs to build from.' },
+  { code: 'T.13', name: 'K Arcade', live: false, desc: 'Small games and experiments starring K1N0.' },
 ] as const
 
 // phase = where K1N0 stands on its way from sketch to chain while the row is hovered (stage.ts)

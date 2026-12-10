@@ -1,0 +1,74 @@
+// K Canvas keeps the artwork in this browser (IndexedDB): nothing is uploaded. A project file
+// (.k1n0art) carries the layers to another device or browser.
+import type { SavedDoc } from './engine'
+
+const DB = 'klab-canvas'
+const STORE = 'docs'
+const KEY = 'current'
+
+function open(): Promise<IDBDatabase> {
+  return new Promise((ok, no) => {
+    const r = indexedDB.open(DB, 1)
+    r.onupgradeneeded = () => r.result.createObjectStore(STORE)
+    r.onsuccess = () => ok(r.result)
+    r.onerror = () => no(r.error)
+  })
+}
+
+export async function saveLocal(doc: SavedDoc & { extra?: unknown }) {
+  const db = await open()
+  await new Promise<void>((ok, no) => {
+    const t = db.transaction(STORE, 'readwrite')
+    t.objectStore(STORE).put(doc, KEY)
+    t.oncomplete = () => ok()
+    t.onerror = () => no(t.error)
+  })
+  db.close()
+}
+
+export async function loadLocal(): Promise<(SavedDoc & { extra?: unknown }) | null> {
+  try {
+    const db = await open()
+    const v = await new Promise<unknown>((ok, no) => {
+      const r = db.transaction(STORE, 'readonly').objectStore(STORE).get(KEY)
+      r.onsuccess = () => ok(r.result)
+      r.onerror = () => no(r.error)
+    })
+    db.close()
+    return (v as SavedDoc) ?? null
+  } catch {
+    return null
+  }
+}
+
+// ── Project file: JSON with each layer as a PNG data URL ──────────────────────
+const blobToDataUrl = (b: Blob) => new Promise<string>((ok, no) => {
+  const r = new FileReader()
+  r.onload = () => ok(String(r.result))
+  r.onerror = () => no(r.error)
+  r.readAsDataURL(b)
+})
+
+export async function toProjectFile(doc: SavedDoc, extra: unknown): Promise<Blob> {
+  const layers = await Promise.all(doc.layers.map(async l => ({ ...l, png: await blobToDataUrl(l.png) })))
+  return new Blob([JSON.stringify({ kind: 'k1n0-canvas', ...doc, layers, extra })], { type: 'application/json' })
+}
+
+export async function fromProjectFile(file: Blob): Promise<SavedDoc & { extra?: unknown }> {
+  if (file.size > 200 * 1024 * 1024) throw new Error('This file is too large for a K Canvas project.')
+  let j: { kind?: string; v?: number; w?: number; h?: number; active?: number; layers?: { png?: unknown }[]; extra?: unknown }
+  try {
+    j = JSON.parse(await file.text())
+  } catch {
+    throw new Error('This is not a K Canvas project (.k1n0art).')
+  }
+  if (j.kind !== 'k1n0-canvas' || j.v !== 2 || !Array.isArray(j.layers)) throw new Error('This is not a K Canvas project (.k1n0art).')
+  const layers = await Promise.all(j.layers.map(async (l: { png?: unknown }) => {
+    if (typeof l.png !== 'string' || !/^data:image\/png;base64,[A-Za-z0-9+/]+=*$/.test(l.png)) throw new Error('A layer of this project could not be read.')
+    const bin = atob(l.png.slice(l.png.indexOf(',') + 1))
+    const bytes = new Uint8Array(bin.length)
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
+    return { ...(l as object), png: new Blob([bytes], { type: 'image/png' }) }
+  }))
+  return { ...(j as SavedDoc), layers: layers as SavedDoc['layers'], extra: j.extra }
+}

@@ -1,0 +1,673 @@
+'use client'
+// T.09 K Canvas: a drawing studio on K1N0 in 3D. Here only, the black base (the X and the four black
+// head blocks) turns white and becomes the artist's surface; the three coloured blocks keep their
+// colours. Turn it, zoom on the part to work on, paint right on the clay: pressure-sensitive
+// brushes, layers with blend modes, symmetry, fill, eyedropper, history, gestures for tablets.
+// Off-chain: the art stays in this browser (and in project files).
+import Link from 'next/link'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useLab } from '@/lib/lab/store'
+import { downloadBlob, slug } from '@/lib/lab/export'
+import { K1N0_PALETTE } from '@/lib/lab/base'
+import type { KDesign } from '@/lib/lab/design'
+import { BRUSHES, brushById, drawDab, stampOf, type Brush } from '@/lib/lab/paint/brushes'
+import { BLENDS, MAX_LAYERS, PaintDoc, type Blend } from '@/lib/lab/paint/engine'
+import { fromProjectFile, loadLocal, saveLocal, toProjectFile } from '@/lib/lab/paint/save'
+import type { KPaintView } from '@/lib/lab/paint/k3paint'
+import { Range, Section } from './controls'
+import ColorWheel from './ColorWheel'
+
+type Tool = 'brush' | 'eraser' | 'fill' | 'pick' | 'orbit'
+const TOOLS: { id: Tool; name: string; key: string; icon: string }[] = [
+  { id: 'brush', name: 'Brush', key: 'B', icon: 'M4 20c3 0 5-2 5-4.5S7.5 12 6 13s-2 4-2 7zm4.5-6.5L19 3l2 2L10.5 15.5' },
+  { id: 'eraser', name: 'Eraser', key: 'E', icon: 'M8 20h12M4.5 14.5l8-8 6 6-6.5 6.5H8.5zM9 10l6 6' },
+  { id: 'fill', name: 'Fill', key: 'G', icon: 'M5 11l6-6 8 8-6 6zM19 15s2 2.3 2 3.5a2 2 0 01-4 0c0-1.2 2-3.5 2-3.5zM11 5L8 2' },
+  { id: 'pick', name: 'Eyedropper', key: 'I', icon: 'M14 4l6 6-2 2-6-6zM13 7l-8 8v4h4l8-8' },
+  { id: 'orbit', name: 'Turn K1N0', key: 'H', icon: 'M12 4a8 8 0 018 8M12 20a8 8 0 01-8-8M20 12l-2.5-2.5M20 12l2-3M4 12l2.5 2.5M4 12l-2 3M12 9a3 3 0 100 6 3 3 0 000-6z' },
+]
+const PANELS = [
+  { value: 'brush', label: 'Brush' },
+  { value: 'colour', label: 'Colour' },
+  { value: 'layers', label: 'Layers' },
+  { value: 'k1n0', label: 'K1N0' },
+] as const
+type Panel = (typeof PANELS)[number]['value']
+type BrushSettings = Pick<Brush, 'size' | 'opacity' | 'flow' | 'hardness'>
+const HEX = /^#[0-9a-f]{6}$/i
+
+function blockColours(d: KDesign): string[] {
+  return d.head.cubes.map(c => (d.head.useFill && d.head.fill.kind === 'solid' ? d.head.fill.a : c))
+}
+
+export default function KCanvas() {
+  const { design: d, set } = useLab()
+  const boxRef = useRef<HTMLDivElement>(null)
+  const viewRef = useRef<HTMLCanvasElement>(null)
+  const ringRef = useRef<HTMLDivElement>(null)
+  const rootRef = useRef<HTMLDivElement>(null)
+  const projRef = useRef<HTMLInputElement>(null)
+  const view3 = useRef<KPaintView | null>(null)
+  const [doc, setDoc] = useState<PaintDoc | null>(null)
+  const [, setTick] = useState(0)
+  const [ready, setReady] = useState(false)
+  const [glError, setGlError] = useState('')
+  const [tool, setTool] = useState<Tool>('brush')
+  const [brushId, setBrushId] = useState('ink')
+  const [tweaks, setTweaks] = useState<Record<string, BrushSettings>>({})
+  const [streamline, setStreamline] = useState(0.3)
+  const [colour, setColour] = useState('#0f0d0a')
+  const [second, setSecond] = useState('#fbc500')
+  const [recent, setRecent] = useState<string[]>([])
+  const [tolerance, setTolerance] = useState(0.12)
+  const [panel, setPanel] = useState<Panel>('brush')
+  const [status, setStatus] = useState('')
+  const [error, setError] = useState('')
+  const [confirmNew, setConfirmNew] = useState(false)
+  const [full, setFull] = useState(false)
+  const [penOnly, setPenOnly] = useState(false)
+  const [symmetry, setSymmetry] = useState(false)
+  const [busy, setBusy] = useState(false)
+
+  const base = brushById(brushId)
+  const brush: Brush = useMemo(() => ({ ...base, ...tweaks[brushId] }), [base, tweaks, brushId])
+  const tweak = (o: Partial<BrushSettings>) => setTweaks(t => ({ ...t, [brushId]: { size: brush.size, opacity: brush.opacity, flow: brush.flow, hardness: brush.hardness, ...o } }))
+  const remember = useCallback((c: string) => setRecent(r => [c, ...r.filter(x => x !== c)].slice(0, 12)), [])
+
+  // the pointer handlers read the latest settings without re-binding
+  const live = useRef({ tool, brush, colour, second, streamline, tolerance, penOnly })
+  live.current = { tool, brush, colour, second, streamline, tolerance, penOnly }
+
+  // ── Mount: the document, the 3D view, the last artwork ─────────────────────
+  useEffect(() => { setDoc(new PaintDoc()) }, [])
+
+  useEffect(() => {
+    if (!doc) return
+    let alive = true
+    let raf = 0
+    let ro: ResizeObserver | null = null
+    doc.onChange = () => setTick(t => t + 1)
+    import('@/lib/lab/paint/k3paint').then(async ({ KPaintView }) => {
+      if (!alive) return
+      let v: KPaintView
+      try {
+        v = new KPaintView(viewRef.current!, doc)
+      } catch (err) {
+        console.error('K Canvas: 3D could not start', err)
+        setGlError('This browser could not start 3D (WebGL). Try another browser or turn on hardware acceleration.')
+        return
+      }
+      view3.current = v
+      const box = boxRef.current!
+      let fitted = false
+      const size = () => {
+        const r = box.getBoundingClientRect()
+        if (r.width < 10 || r.height < 10) return
+        v.resize(r.width, r.height, Math.min(2, window.devicePixelRatio || 1))
+        if (!fitted) { v.fit(); fitted = true }
+      }
+      ro = new ResizeObserver(size)
+      ro.observe(box)
+      size()
+      const loop = () => {
+        v.render()
+        raf = requestAnimationFrame(loop)
+      }
+      raf = requestAnimationFrame(loop)
+      const saved = await loadLocal()
+      if (saved && alive) {
+        try {
+          await doc.load(saved)
+          const x = saved.extra as { colour?: string; second?: string; recent?: string[]; cam?: { yaw: number; pitch: number; dist: number; target: number[] } } | undefined
+          if (x?.colour && HEX.test(x.colour)) setColour(x.colour)
+          if (x?.second && HEX.test(x.second)) setSecond(x.second)
+          if (Array.isArray(x?.recent)) setRecent(x.recent.filter(c => typeof c === 'string' && HEX.test(c)).slice(0, 12))
+          setStatus('Your last artwork is back. It is kept in this browser only.')
+        } catch { /* an older or damaged save: start fresh */ }
+      }
+      if (alive) setReady(true)
+    })
+    return () => {
+      alive = false
+      cancelAnimationFrame(raf)
+      ro?.disconnect()
+      view3.current?.dispose()
+      view3.current = null
+    }
+  }, [doc])
+
+  // the coloured blocks follow the K1N0 of the Lab
+  const colours = blockColours(d)
+  useEffect(() => { view3.current?.setColours(colours) }, [colours.join(), ready]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (view3.current) view3.current.symmetry = symmetry }, [symmetry, ready])
+
+  // ── Autosave, quietly, after each change ──────────────────────────────────
+  const rev = doc ? doc.layers.map(l => `${l.id}:${l.rev}:${l.visible}:${l.opacity}:${l.blend}:${l.alphaLock}:${l.name}`).join('|') + doc.active : ''
+  useEffect(() => {
+    if (!ready || !doc) return
+    const t = setTimeout(async () => {
+      try { await saveLocal({ ...(await doc.serialize()), extra: { colour, second, recent } }) } catch { /* private mode or full storage */ }
+    }, 1500)
+    return () => clearTimeout(t)
+  }, [rev, ready, doc, colour, second, recent])
+
+  // ── Pointer input: pen, mouse, touch, gestures ─────────────────────────────
+  useEffect(() => {
+    if (!doc || !ready) return
+    const c = viewRef.current!
+    const ring = ringRef.current!
+    const pointers = new Map<number, { x: number; y: number; type: string }>()
+    type Mode = 'none' | 'draw' | 'orbit' | 'pan' | 'gesture'
+    let mode: Mode = 'none'
+    let drawId = -1
+    let lastXY: [number, number] = [0, 0]
+    let smooth: { x: number; y: number; p: number } | null = null
+    let gesture: { d: number; a: number; cx: number; cy: number; t: number; n: number; moved: number } | null = null
+    let penSeen = false
+    let space = false
+
+    const local = (e: { clientX: number; clientY: number }): [number, number] => {
+      const r = c.getBoundingClientRect()
+      return [e.clientX - r.left, e.clientY - r.top]
+    }
+    const pressureOf = (e: PointerEvent) => (e.pointerType === 'pen' ? (e.pressure > 0 ? e.pressure : 0.5) : 1)
+    const showRing = (x: number, y: number, on: boolean) => {
+      const L = live.current
+      if (!on || (L.tool !== 'brush' && L.tool !== 'eraser')) { ring.style.display = 'none'; return }
+      const s = L.brush.size
+      ring.style.display = 'block'
+      ring.style.width = ring.style.height = `${s}px`
+      ring.style.transform = `translate(${x - s / 2}px, ${y - s / 2}px)`
+    }
+    const centroid = () => {
+      const ps = [...pointers.values()]
+      const [a, b] = ps
+      return { d: Math.hypot(b.x - a.x, b.y - a.y), a: Math.atan2(b.y - a.y, b.x - a.x), cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 }
+    }
+
+    const down = (e: PointerEvent) => {
+      const v = view3.current
+      if (!v) return
+      c.focus({ preventScroll: true })
+      const [x, y] = local(e)
+      pointers.set(e.pointerId, { x, y, type: e.pointerType })
+      try { c.setPointerCapture(e.pointerId) } catch { /* a pointer the browser no longer tracks */ }
+      if (e.pointerType === 'pen') penSeen = true
+      const L = live.current
+      lastXY = [x, y]
+      // fingers: two or more are gestures; with a pen in use (or "pen only") one finger turns K1N0
+      if (e.pointerType === 'touch') {
+        if (pointers.size >= 2) {
+          if (mode === 'draw') doc.cancelStroke()
+          mode = 'gesture'
+          gesture = { ...centroid(), t: gesture?.t ?? performance.now(), n: Math.max(gesture?.n ?? 0, pointers.size), moved: gesture?.moved ?? 0 }
+          return
+        }
+        if (penSeen || L.penOnly || L.tool === 'orbit') { mode = 'orbit'; gesture = { d: 0, a: 0, cx: x, cy: y, t: performance.now(), n: 1, moved: 0 }; return }
+      }
+      if (mode !== 'none') return
+      const right = e.button === 2 || (e.pointerType === 'pen' && (e.buttons & 2) === 2)
+      if (e.button === 1 || (right && e.shiftKey) || (space && e.shiftKey)) { mode = 'pan'; return }
+      if (right || space || L.tool === 'orbit') { mode = 'orbit'; return }
+      if (e.button !== 0 && e.pointerType === 'mouse') return
+      if (L.tool === 'pick') {
+        const h = v.hit(x, y)
+        const got = h ? (h.base && h.uv ? doc.pick(...h.uv) : colours[h.cube] ?? null) : null
+        if (got && HEX.test(got)) { setColour(got); remember(got) }
+        return
+      }
+      if (L.tool === 'fill') {
+        const h = v.hit(x, y)
+        if (h?.base && h.uv && doc.fill(h.uv[0], h.uv[1], L.colour, L.tolerance)) remember(L.colour)
+        return
+      }
+      mode = 'draw'
+      drawId = e.pointerId
+      smooth = { x, y, p: pressureOf(e) }
+      doc.beginStroke(L.brush, L.colour, L.tool === 'eraser')
+      v.begin()
+      v.strokeAt(x, y, smooth.p, L.brush)
+      if (L.tool === 'brush') remember(L.colour)
+    }
+
+    const move = (e: PointerEvent) => {
+      const v = view3.current
+      if (!v) return
+      const [x, y] = local(e)
+      if (pointers.has(e.pointerId)) pointers.set(e.pointerId, { x, y, type: e.pointerType })
+      showRing(x, y, e.pointerType !== 'touch' && mode !== 'orbit' && mode !== 'pan')
+      const L = live.current
+      if (mode === 'gesture' && gesture && pointers.size >= 2) {
+        const g = centroid()
+        if (gesture.d > 0) {
+          v.pan(g.cx - gesture.cx, g.cy - gesture.cy)
+          v.zoom(g.d / gesture.d, g.cx, g.cy)
+          v.turn(((g.a - gesture.a) * 180) / Math.PI)
+          gesture.moved += Math.abs(g.cx - gesture.cx) + Math.abs(g.cy - gesture.cy) + Math.abs(g.d - gesture.d)
+        }
+        gesture = { ...gesture, ...g }
+        return
+      }
+      if (mode === 'orbit' || mode === 'pan') {
+        const dx = x - lastXY[0], dy = y - lastXY[1]
+        lastXY = [x, y]
+        if (gesture) gesture.moved += Math.abs(dx) + Math.abs(dy)
+        if (mode === 'orbit') v.orbit(dx, dy)
+        else v.pan(dx, dy)
+        return
+      }
+      if (mode !== 'draw' || e.pointerId !== drawId || !smooth) return
+      const evs = typeof e.getCoalescedEvents === 'function' ? e.getCoalescedEvents() : []
+      const k = 1 - Math.min(0.9, L.streamline * 0.9)
+      for (const ev of evs.length ? evs : [e]) {
+        const [px, py] = local(ev)
+        smooth = { x: smooth.x + (px - smooth.x) * k, y: smooth.y + (py - smooth.y) * k, p: smooth.p + (pressureOf(ev) - smooth.p) * Math.max(k, 0.5) }
+        v.strokeAt(smooth.x, smooth.y, smooth.p, L.brush)
+      }
+    }
+
+    const up = (e: PointerEvent) => {
+      const v = view3.current
+      const was = pointers.get(e.pointerId)
+      pointers.delete(e.pointerId)
+      if (mode === 'gesture' || (mode === 'orbit' && was?.type === 'touch')) {
+        if (pointers.size === 0) {
+          // quick taps: two fingers undo, three redo
+          if (gesture && gesture.n >= 2 && performance.now() - gesture.t < 320 && gesture.moved < 24) {
+            if (gesture.n === 2) doc.undo()
+            else doc.redo()
+          }
+          gesture = null
+          mode = 'none'
+        } else if (pointers.size >= 2) gesture = gesture ? { ...gesture, ...centroid() } : null
+        else { mode = 'orbit'; const p = [...pointers.values()][0]; lastXY = [p.x, p.y] }
+        return
+      }
+      if (mode === 'orbit' || mode === 'pan') { if (pointers.size === 0) mode = 'none'; return }
+      if (e.pointerId !== drawId) return
+      if (mode === 'draw' && smooth && v) {
+        if (e.type === 'pointercancel') doc.cancelStroke()
+        else {
+          const [px, py] = local(e)
+          v.strokeAt(px, py, smooth.p, live.current.brush)
+          doc.endStroke()
+        }
+      }
+      mode = 'none'
+      drawId = -1
+      smooth = null
+    }
+
+    const leave = () => { ring.style.display = 'none' }
+
+    const wheel = (e: WheelEvent) => {
+      e.preventDefault()
+      const v = view3.current
+      if (!v) return
+      const [x, y] = local(e)
+      // a mouse wheel and a pinch (ctrl) zoom; a trackpad's two fingers turn K1N0
+      const mouseWheel = e.deltaMode === 1 || (Math.abs(e.deltaY) >= 50 && e.deltaX === 0 && Number.isInteger(e.deltaY))
+      if (e.ctrlKey || e.metaKey || mouseWheel) v.zoom(Math.exp(-e.deltaY * (e.ctrlKey ? 0.012 : 0.0015)), x, y)
+      else if (e.shiftKey) v.pan(-e.deltaX, -e.deltaY)
+      else v.orbit(-e.deltaX * 0.6, -e.deltaY * 0.6)
+    }
+
+    const keys = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)) return
+      if (e.type === 'keyup') { if (e.code === 'Space') space = false; return }
+      const v = view3.current
+      const mod = e.ctrlKey || e.metaKey
+      const k = e.key.toLowerCase()
+      if (mod && k === 'z') { e.preventDefault(); if (e.shiftKey) doc.redo(); else doc.undo(); return }
+      if (mod && k === 'y') { e.preventDefault(); doc.redo(); return }
+      if (mod) return
+      if (e.code === 'Space') { space = true; if (document.activeElement === c) e.preventDefault(); return }
+      if (document.activeElement === c && v && e.key.startsWith('Arrow')) {
+        e.preventDefault()
+        if (e.key === 'ArrowLeft') v.orbit(-20, 0)
+        if (e.key === 'ArrowRight') v.orbit(20, 0)
+        if (e.key === 'ArrowUp') v.orbit(0, -20)
+        if (e.key === 'ArrowDown') v.orbit(0, 20)
+        return
+      }
+      if (k === '0' && v) { v.fit(); return }
+      if ((k === '=' || k === '+') && v) { v.zoom(1.25); return }
+      if (k === '-' && v) { v.zoom(0.8); return }
+      const t = TOOLS.find(x => x.key.toLowerCase() === k)
+      if (t) { setTool(t.id); return }
+      if (k === 'x') { setColour(live.current.second); setSecond(live.current.colour); return }
+      if (k === 'd') { setColour('#0f0d0a'); setSecond('#ffffff'); return }
+      if (k === 'm') { setSymmetry(s => !s); return }
+      if (k === '[' || k === ']') {
+        const b = live.current.brush
+        const next = Math.max(1, Math.min(400, Math.round(k === ']' ? b.size * 1.15 + 1 : b.size / 1.15 - 1)))
+        setTweaks(tw => ({ ...tw, [b.id]: { size: next, opacity: b.opacity, flow: b.flow, hardness: b.hardness } }))
+      }
+    }
+
+    const noMenu = (e: Event) => e.preventDefault()
+    const noTouch = (e: TouchEvent) => e.preventDefault()
+    c.addEventListener('pointerdown', down)
+    c.addEventListener('pointermove', move)
+    c.addEventListener('pointerup', up)
+    c.addEventListener('pointercancel', up)
+    c.addEventListener('pointerleave', leave)
+    c.addEventListener('wheel', wheel, { passive: false })
+    c.addEventListener('contextmenu', noMenu)
+    c.addEventListener('touchstart', noTouch, { passive: false })
+    window.addEventListener('keydown', keys)
+    window.addEventListener('keyup', keys)
+    return () => {
+      c.removeEventListener('pointerdown', down)
+      c.removeEventListener('pointermove', move)
+      c.removeEventListener('pointerup', up)
+      c.removeEventListener('pointercancel', up)
+      c.removeEventListener('pointerleave', leave)
+      c.removeEventListener('wheel', wheel)
+      c.removeEventListener('contextmenu', noMenu)
+      c.removeEventListener('touchstart', noTouch)
+      window.removeEventListener('keydown', keys)
+      window.removeEventListener('keyup', keys)
+    }
+    // colours: read for the eyedropper on the coloured blocks
+  }, [doc, ready, colours.join(), remember]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ── Focus mode (fullscreen) ────────────────────────────────────────────────
+  useEffect(() => {
+    const on = () => setFull(!!document.fullscreenElement)
+    document.addEventListener('fullscreenchange', on)
+    return () => document.removeEventListener('fullscreenchange', on)
+  }, [])
+  const toggleFull = async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen()
+      else if (rootRef.current?.requestFullscreen) await rootRef.current.requestFullscreen()
+      else setFull(f => !f)
+    } catch { setFull(f => !f) }
+  }
+
+  // ── Actions ───────────────────────────────────────────────────────────────
+  const guard = async (label: string, run: () => Promise<void>) => {
+    if (busy) return
+    setBusy(true)
+    setError('')
+    setStatus(`${label}…`)
+    try { await run() } catch (e) { setError(e instanceof Error ? e.message : 'Something went wrong.'); setStatus('') } finally { setBusy(false) }
+  }
+  const name = slug(d.name || 'k1n0')
+  const v3 = () => view3.current
+
+  const snapshot = (size: number) => guard('Rendering', async () => {
+    const v = v3()
+    if (!v) return
+    downloadBlob(await v.snapshot(size), `${name}-canvas.png`)
+    setStatus(`PNG saved, ${size} × ${size} px, as K1N0 is turned now. Turn it first for another angle.`)
+  })
+  const glb = () => guard('Building the 3D model', async () => {
+    const v = v3()
+    if (!v) return
+    downloadBlob(await v.glb(), `${name}-canvas.glb`)
+    setStatus('GLB saved: K1N0 with your artwork as its texture, for any 3D app.')
+  })
+  const saveProject = () => guard('Saving the project', async () => {
+    if (!doc) return
+    downloadBlob(await toProjectFile(await doc.serialize(), { colour, second, recent }), `${name}.k1n0art`)
+    setStatus('Project saved: open it here later to keep working, layers and all.')
+  })
+  const openProject = (f: File | undefined) => f && guard('Opening the project', async () => {
+    if (!doc) return
+    await doc.load(await fromProjectFile(f))
+    setStatus('Project open.')
+  })
+
+  const layers = doc?.info() ?? []
+  const active = doc?.active ?? 0
+  const activeLayer = layers[active]
+
+  return (
+    <div ref={rootRef} className="kc" data-full={full || undefined}>
+      <header className="kc-head">
+        <span className="lab-label">T.09</span>
+        <h1 className="lab-tool__title">K Canvas</h1>
+        <p className="lab-note">Here the black base turns white: K1N0 is your canvas. Turn it, zoom on a part and paint right on it. Its colours stay.</p>
+      </header>
+
+      <div className="kc-work">
+        <div className="kc-tools" role="toolbar" aria-label="Drawing tools">
+          {TOOLS.map(t => (
+            <button key={t.id} type="button" className="kc-tool" aria-pressed={tool === t.id} title={`${t.name} (${t.key})`} aria-label={`${t.name}, key ${t.key}`} onClick={() => setTool(t.id)}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d={t.icon} /></svg>
+            </button>
+          ))}
+          <span className="kc-tools__sep" aria-hidden="true" />
+          <button type="button" className="kc-tool" aria-pressed={symmetry} title="Mirror (M)" aria-label="Mirror: paint both sides of K1N0 at once, key M" onClick={() => setSymmetry(s => !s)}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M9 7L4 12l5 5zM15 7l5 5-5 5z" /></svg>
+          </button>
+          <button type="button" className="kc-swatch" title="Swap colours (X)" aria-label={`Colour ${colour}, second colour ${second}: swap`} onClick={() => { setColour(second); setSecond(colour) }}>
+            <span style={{ background: second }} className="kc-swatch__b" />
+            <span style={{ background: colour }} className="kc-swatch__a" />
+          </button>
+        </div>
+
+        <div className="kc-stage">
+          <div className="kc-topbar">
+            <button type="button" className="lab-btn lab-btn--sm" onClick={() => doc?.undo()} disabled={!doc?.canUndo} title="Undo (Ctrl+Z, two-finger tap)">Undo</button>
+            <button type="button" className="lab-btn lab-btn--sm" onClick={() => doc?.redo()} disabled={!doc?.canRedo} title="Redo (Ctrl+Shift+Z, three-finger tap)">Redo</button>
+            <span className="kc-topbar__sep" aria-hidden="true" />
+            <button type="button" className="lab-btn lab-btn--sm lab-btn--ghost" onClick={() => v3()?.zoom(1.3)} aria-label="Zoom in">+</button>
+            <button type="button" className="lab-btn lab-btn--sm lab-btn--ghost" onClick={() => v3()?.zoom(1 / 1.3)} aria-label="Zoom out">−</button>
+            <button type="button" className="lab-btn lab-btn--sm lab-btn--ghost" onClick={() => v3()?.turn(-45)} aria-label="Turn left">⟲</button>
+            <button type="button" className="lab-btn lab-btn--sm lab-btn--ghost" onClick={() => v3()?.turn(45)} aria-label="Turn right">⟳</button>
+            <button type="button" className="lab-btn lab-btn--sm lab-btn--ghost" onClick={() => v3()?.fit()} title="Whole K1N0 (0)">Fit</button>
+            <button type="button" className="lab-btn lab-btn--sm lab-btn--ghost" aria-pressed={full} onClick={toggleFull}>{full ? 'Exit focus' : 'Focus'}</button>
+          </div>
+          <div ref={boxRef} className="kc-view" data-tool={tool}>
+            <canvas
+              ref={viewRef}
+              className="kc-canvas"
+              tabIndex={0}
+              role="img"
+              aria-label="K1N0 in 3D, its black base white and ready to paint. Paint with a pen, a mouse or a finger. Right-drag or two fingers turn it, the wheel or a pinch zooms, a two-finger tap undoes. Arrow keys turn it."
+            />
+            <div ref={ringRef} className="kc-ring" aria-hidden="true" />
+            {!ready && !glError && <p className="kc-loading">Shaping K1N0…</p>}
+            {glError && <p className="kc-loading lab-error" role="alert">{glError}</p>}
+          </div>
+          <p className="lab-note kc-hint">
+            Paint with the left button, a pen or a finger. Turn: right-drag, Space-drag, one finger with a pen in use, or the Turn tool (H). Zoom: wheel or pinch, towards the point under the pointer. Pan: middle button or Shift + right-drag. Pen pressure sets size and flow.
+          </p>
+        </div>
+
+        <div className="kc-panel">
+          <div className="lab-seg kc-tabs" role="tablist" aria-label="Panels">
+            {PANELS.map(p => (
+              <button key={p.value} type="button" role="tab" aria-selected={panel === p.value} onClick={() => setPanel(p.value)}>{p.label}</button>
+            ))}
+          </div>
+
+          {panel === 'brush' && (
+            <Section title={tool === 'fill' ? 'Fill' : tool === 'eraser' ? 'Eraser' : 'Brush'}>
+              {tool === 'fill' ? (
+                <>
+                  <Range label="Tolerance" min={0} max={0.6} step={0.01} value={tolerance} format={v => `${Math.round(v * 100)}%`} onChange={setTolerance} />
+                  <p className="lab-note">Tap a face: it fills up to the lines you drew. Each face of each block fills on its own. For the whole base at once, use Base coat in Layers.</p>
+                </>
+              ) : (
+                <>
+                  <div className="kc-brushes" role="radiogroup" aria-label="Brush">
+                    {BRUSHES.map(b => (
+                      <button key={b.id} type="button" role="radio" aria-checked={brushId === b.id} className="kc-brush" onClick={() => { setBrushId(b.id); if (tool !== 'eraser') setTool('brush') }}>
+                        <BrushSample b={{ ...b, ...tweaks[b.id] }} />
+                        <span>{b.name}</span>
+                      </button>
+                    ))}
+                  </div>
+                  <Range label="Size" min={1} max={400} step={1} value={brush.size} format={v => `${Math.round(v)} px`} onChange={size => tweak({ size })} />
+                  <Range label="Opacity" min={0.02} max={1} step={0.01} value={brush.opacity} format={v => `${Math.round(v * 100)}%`} onChange={opacity => tweak({ opacity })} />
+                  <Range label="Flow" min={0.02} max={1} step={0.01} value={brush.flow} format={v => `${Math.round(v * 100)}%`} onChange={flow => tweak({ flow })} />
+                  {(brush.shape === 'round' || brush.shape === 'grain') && (
+                    <Range label="Hardness" min={0} max={1} step={0.01} value={brush.hardness} format={v => `${Math.round(v * 100)}%`} onChange={hardness => tweak({ hardness })} />
+                  )}
+                  <Range label="Streamline" min={0} max={1} step={0.01} value={streamline} format={v => `${Math.round(v * 100)}%`} onChange={setStreamline} />
+                  <div className="lab-row kc-layerbar">
+                    <button type="button" className="lab-btn lab-btn--sm lab-btn--ghost" onClick={() => setTweaks(t => { const n = { ...t }; delete n[brushId]; return n })}>Reset brush</button>
+                    <label className="kc-check"><input type="checkbox" checked={penOnly} onChange={e => setPenOnly(e.target.checked)} /> Paint with the pen only</label>
+                  </div>
+                  <p className="lab-note">The size is on screen: zoom in for fine lines, out for broad strokes. Near an edge the brush wraps onto the next face. [ and ] change the size.</p>
+                </>
+              )}
+            </Section>
+          )}
+
+          {panel === 'colour' && (
+            <Section title="Colour">
+              <ColorWheel value={colour} onChange={setColour} />
+              <span className="lab-label">K1N0 palette</span>
+              <div className="kc-swatches">
+                {[...K1N0_PALETTE, '#ffffff'].map(c => (
+                  <button key={c} type="button" className="kc-sw" style={{ background: c }} aria-label={`Use ${c}`} aria-pressed={colour === c} onClick={() => { setColour(c); remember(c) }} />
+                ))}
+              </div>
+              {recent.length > 0 && (
+                <>
+                  <span className="lab-label">Recent</span>
+                  <div className="kc-swatches">
+                    {recent.map(c => <button key={c} type="button" className="kc-sw" style={{ background: c }} aria-label={`Use ${c}`} aria-pressed={colour === c} onClick={() => setColour(c)} />)}
+                  </div>
+                </>
+              )}
+              <p className="lab-note">The eyedropper (I) picks any colour on K1N0, its coloured blocks too. X swaps the two colours, D resets them.</p>
+            </Section>
+          )}
+
+          {panel === 'layers' && doc && (
+            <Section title="Layers" aside={<span className="lab-label">{layers.length}/{MAX_LAYERS}</span>}>
+              <div className="lab-row kc-layerbar">
+                <button type="button" className="lab-btn lab-btn--sm" onClick={() => doc.addLayer()} disabled={layers.length >= MAX_LAYERS}>New</button>
+                <button type="button" className="lab-btn lab-btn--sm" onClick={() => doc.duplicate()} disabled={layers.length >= MAX_LAYERS}>Duplicate</button>
+                <button type="button" className="lab-btn lab-btn--sm" onClick={() => doc.mergeDown()} disabled={active === 0}>Merge down</button>
+                <button type="button" className="lab-btn lab-btn--sm" onClick={() => { doc.fillLayer(colour); remember(colour) }} title="Cover the whole base in the colour">Base coat</button>
+              </div>
+              <ol className="kc-layers" aria-label="Layers, top first">
+                {layers.map((l, i) => ({ l, i })).reverse().map(({ l, i }) => (
+                  <li key={l.id} className="kc-layer" data-active={i === active || undefined}>
+                    <button type="button" className="kc-layer__eye" aria-pressed={l.visible} aria-label={`${l.visible ? 'Hide' : 'Show'} ${l.name}`} onClick={() => doc.setLayer(i, { visible: !l.visible })}>
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d={l.visible ? 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 100-6 3 3 0 000 6z' : 'M3 3l18 18M10.6 5.1A10 10 0 0112 5c6 0 10 7 10 7a17 17 0 01-3 3.7M6.6 6.6A17 17 0 002 12s4 7 10 7a9.6 9.6 0 005.4-1.6'} /></svg>
+                    </button>
+                    <button type="button" className="kc-layer__main" aria-current={i === active || undefined} onClick={() => doc.select(i)}>
+                      <LayerThumb doc={doc} index={i} rev={l.rev} />
+                      <span className="kc-layer__name">{l.name}</span>
+                      {l.alphaLock && <span className="lab-label" title="Transparency locked">α</span>}
+                      {l.blend !== 'source-over' && <span className="lab-label">{BLENDS.find(b => b.value === l.blend)?.label}</span>}
+                    </button>
+                  </li>
+                ))}
+              </ol>
+              {activeLayer && (
+                <>
+                  <label className="kc-field">
+                    <span className="lab-label">Name</span>
+                    <input value={activeLayer.name} maxLength={40} onChange={e => doc.setLayer(active, { name: e.target.value }, true)} />
+                  </label>
+                  <Range label="Layer opacity" min={0} max={1} step={0.01} value={activeLayer.opacity} format={v => `${Math.round(v * 100)}%`} onChange={opacity => doc.setLayer(active, { opacity }, true)} />
+                  <label className="kc-field">
+                    <span className="lab-label">Blend</span>
+                    <select value={activeLayer.blend} onChange={e => doc.setLayer(active, { blend: e.target.value as Blend })}>
+                      {BLENDS.map(b => <option key={b.value} value={b.value}>{b.label}</option>)}
+                    </select>
+                  </label>
+                  <label className="kc-check"><input type="checkbox" checked={activeLayer.alphaLock} onChange={e => doc.setLayer(active, { alphaLock: e.target.checked })} /> Lock transparency</label>
+                  <div className="lab-row kc-layerbar">
+                    <button type="button" className="lab-btn lab-btn--sm" onClick={() => doc.moveLayer(1)} disabled={active >= layers.length - 1}>Up</button>
+                    <button type="button" className="lab-btn lab-btn--sm" onClick={() => doc.moveLayer(-1)} disabled={active === 0}>Down</button>
+                    <button type="button" className="lab-btn lab-btn--sm" onClick={() => doc.clearLayer()}>Clear</button>
+                    <button type="button" className="lab-btn lab-btn--sm" onClick={() => doc.remove()}>Delete</button>
+                  </div>
+                </>
+              )}
+              <p className="lab-note">Lock transparency paints only where the layer already has paint. Every change can be undone.</p>
+            </Section>
+          )}
+
+          {panel === 'k1n0' && (
+            <Section title="K1N0">
+              <p className="lab-note">The three coloured blocks keep their colours on your artwork. They follow your K1N0 in the Lab:</p>
+              <div className="kc-blocks">
+                {([[3, 'Centre'], [5, 'Front left'], [6, 'Front right']] as const).map(([i, label]) => (
+                  <label key={i} className="kc-block">
+                    <input type="color" value={HEX.test(colours[i]) ? colours[i] : '#0f0d0a'} aria-label={`${label} block colour`} onChange={e => set(x => ({ ...x, head: { ...x.head, useFill: false, cubes: x.head.cubes.map((c, k) => (k === i ? e.target.value : c)) } }), `kc-cube-${i}`)} />
+                    <span className="lab-label">{label}</span>
+                  </label>
+                ))}
+              </div>
+              <p className="lab-note">Or set them in the <Link href="/editor">K Editor</Link>.</p>
+            </Section>
+          )}
+
+          <Section title="Export">
+            <div className="lab-row kc-layerbar">
+              <button type="button" className="lab-btn lab-btn--primary" aria-disabled={busy || undefined} onClick={() => snapshot(2048)}>PNG 2048</button>
+              <button type="button" className="lab-btn" aria-disabled={busy || undefined} onClick={() => snapshot(4096)}>PNG 4096</button>
+              <button type="button" className="lab-btn" aria-disabled={busy || undefined} onClick={glb}>GLB</button>
+            </div>
+            <div className="lab-row kc-layerbar">
+              <button type="button" className="lab-btn lab-btn--sm" aria-disabled={busy || undefined} onClick={saveProject}>Save project</button>
+              <button type="button" className="lab-btn lab-btn--sm" onClick={() => projRef.current?.click()}>Open project</button>
+              {confirmNew ? (
+                <>
+                  <button type="button" className="lab-btn lab-btn--sm" onClick={() => { doc?.reset(); setConfirmNew(false); setStatus('New canvas. The last one is gone unless you saved the project.') }}>Yes, start over</button>
+                  <button type="button" className="lab-btn lab-btn--sm lab-btn--ghost" onClick={() => setConfirmNew(false)}>Keep it</button>
+                </>
+              ) : (
+                <button type="button" className="lab-btn lab-btn--sm lab-btn--ghost" onClick={() => setConfirmNew(true)}>New canvas</button>
+              )}
+            </div>
+            <p className="lab-note">PNG pictures K1N0 as you turned it, on a transparent background. GLB is the painted 3D model. A project (.k1n0art) keeps every layer to keep working later. Your artwork stays in this browser: nothing is uploaded, nothing goes on-chain.</p>
+            <p className="lab-status" role="status">{status}</p>
+            {error && <p className="lab-error" role="alert">{error}</p>}
+          </Section>
+        </div>
+      </div>
+
+      <input ref={projRef} type="file" accept=".k1n0art,application/json" hidden onChange={e => { openProject(e.target.files?.[0]); e.target.value = '' }} />
+    </div>
+  )
+}
+
+// A small picture of each layer (the flat skin), redrawn when it changes
+function LayerThumb({ doc, index, rev }: { doc: PaintDoc; index: number; rev: number }) {
+  const ref = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    const c = ref.current
+    const l = doc.layers[index]
+    if (!c || !l) return
+    const g = c.getContext('2d')!
+    g.clearRect(0, 0, c.width, c.height)
+    g.globalAlpha = 0.25
+    g.drawImage(doc.mask, 0, 0, c.width, c.height)
+    g.globalAlpha = 1
+    g.drawImage(l.canvas, 0, 0, c.width, c.height)
+  }, [doc, index, rev])
+  return <canvas ref={ref} className="kc-layer__thumb" width={44} height={Math.max(8, Math.round((44 * doc.h) / doc.w))} aria-hidden="true" />
+}
+
+// A stroke of each brush, as its preview
+function BrushSample({ b }: { b: Brush }) {
+  const ref = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    const c = ref.current
+    if (!c) return
+    const g = c.getContext('2d')!
+    g.clearRect(0, 0, c.width, c.height)
+    const stamp = stampOf(b, '#fff6dc')
+    const size = Math.min(16, Math.max(3, b.size * 0.4))
+    for (let i = 0; i <= 60; i++) {
+      const t = i / 60
+      const p = Math.sin(t * Math.PI)
+      drawDab(g, b, stamp, { x: 8 + t * 84, y: 14 + Math.sin(t * Math.PI * 2) * 6, size: size * (b.minSize + (1 - b.minSize) * p), alpha: Math.min(1, b.flow * 2.5) * (b.minFlow + (1 - b.minFlow) * p), rot: b.shape === 'grain' || b.shape === 'spray' ? i : 0 })
+    }
+    g.globalAlpha = 1
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [b.id, b.size, b.flow, b.hardness])
+  return <canvas ref={ref} className="kc-brush__sample" width={100} height={28} aria-hidden="true" />
+}

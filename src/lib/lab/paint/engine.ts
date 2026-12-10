@@ -1,0 +1,501 @@
+// K Canvas engine: layers, strokes, fill, picking and history on K1N0's skin (the atlas of the
+// black base's faces, atlas.ts), on plain 2D canvases. The 3D view (k3paint.ts) turns pointer
+// positions into dabs here and shows `comp` as the texture of the clay K.
+import { drawDab, stampOf, type Brush } from './brushes'
+import { ATLAS_H as H, ATLAS_W as W, makeAtlasMask } from './atlas'
+
+export type Blend = 'source-over' | 'multiply' | 'screen' | 'overlay' | 'darken' | 'lighten' | 'color-dodge' | 'color-burn' | 'hard-light' | 'soft-light' | 'difference' | 'hue' | 'color' | 'luminosity'
+export const BLENDS: { value: Blend; label: string }[] = [
+  { value: 'source-over', label: 'Normal' }, { value: 'multiply', label: 'Multiply' }, { value: 'screen', label: 'Screen' },
+  { value: 'overlay', label: 'Overlay' }, { value: 'soft-light', label: 'Soft light' }, { value: 'hard-light', label: 'Hard light' },
+  { value: 'darken', label: 'Darken' }, { value: 'lighten', label: 'Lighten' }, { value: 'color-dodge', label: 'Colour dodge' },
+  { value: 'color-burn', label: 'Colour burn' }, { value: 'difference', label: 'Difference' }, { value: 'hue', label: 'Hue' },
+  { value: 'color', label: 'Colour' }, { value: 'luminosity', label: 'Luminosity' },
+]
+
+export const MAX_LAYERS = 8
+
+export interface Layer {
+  id: string
+  name: string
+  canvas: HTMLCanvasElement
+  visible: boolean
+  opacity: number
+  blend: Blend
+  alphaLock: boolean
+  rev: number // bumps when its pixels change (thumbnails)
+}
+export type LayerInfo = Omit<Layer, 'canvas'>
+
+interface Pixels { layer: string; x: number; y: number; before: ImageData; after: ImageData }
+interface LayerSnap { id: string; name: string; visible: boolean; opacity: number; blend: Blend; alphaLock: boolean; data: HTMLCanvasElement }
+type Step =
+  | { kind: 'pixels'; px: Pixels }
+  | { kind: 'layers'; before: LayerSnap[]; beforeActive: number; after: LayerSnap[]; afterActive: number; prop?: string }
+
+const HISTORY_STEPS = 60
+const HISTORY_BYTES = 180 * 1024 * 1024
+
+let uid = 0
+const newId = () => `l${Date.now().toString(36)}${(uid++).toString(36)}`
+function makeCanvas(w = W, h = H) {
+  const c = document.createElement('canvas')
+  c.width = w
+  c.height = h
+  return c
+}
+const ctx = (c: HTMLCanvasElement) => c.getContext('2d')!
+export type Rect = [number, number, number, number] // x0, y0, x1, y1
+
+export class PaintDoc {
+  readonly w = W
+  readonly h = H
+  layers: Layer[] = []
+  active = 0
+  readonly mask = makeAtlasMask()
+  /** What the 3D view shows: paper and every visible layer, with the stroke in progress */
+  readonly comp = makeCanvas()
+  private temp = makeCanvas()
+  private buffer = makeCanvas()
+  private live = makeCanvas()
+  private past: Step[] = []
+  private future: Step[] = []
+  private bytes = 0
+  /** Region of `comp` to redraw and upload; 'all' after structural changes */
+  damage: Rect | 'all' | null = 'all'
+  onChange: () => void = () => {}
+
+  private stroke: { brush: Brush; colour: string; erase: boolean; box: Rect; stamp: HTMLCanvasElement } | null = null
+
+  constructor() {
+    this.addLayer('Layer 1', false)
+  }
+
+  // ── Layers ────────────────────────────────────────────────────────────────
+  get layer(): Layer { return this.layers[this.active] }
+  info(): LayerInfo[] { return this.layers.map(l => ({ id: l.id, name: l.name, visible: l.visible, opacity: l.opacity, blend: l.blend, alphaLock: l.alphaLock, rev: l.rev })) }
+
+  private snaps(): LayerSnap[] {
+    return this.layers.map(l => ({ id: l.id, name: l.name, visible: l.visible, opacity: l.opacity, blend: l.blend, alphaLock: l.alphaLock, data: l.canvas }))
+  }
+
+  private structural(run: () => void, prop?: string) {
+    const before = this.snaps()
+    const beforeActive = this.active
+    run()
+    this.push({ kind: 'layers', before, beforeActive, after: this.snaps(), afterActive: this.active, prop })
+    this.changed()
+  }
+
+  private restore(snaps: LayerSnap[], active: number) {
+    this.layers = snaps.map(s => {
+      const live = this.layers.find(l => l.id === s.id)
+      return { id: s.id, name: s.name, visible: s.visible, opacity: s.opacity, blend: s.blend, alphaLock: s.alphaLock, canvas: s.data, rev: (live?.rev ?? 0) + 1 }
+    })
+    this.active = Math.max(0, Math.min(this.layers.length - 1, active))
+  }
+
+  addLayer(name?: string, undoable = true) {
+    if (this.layers.length >= MAX_LAYERS) return false
+    const make = () => {
+      const l: Layer = { id: newId(), name: name ?? `Layer ${this.layers.length + 1}`, canvas: makeCanvas(), visible: true, opacity: 1, blend: 'source-over', alphaLock: false, rev: 0 }
+      this.layers.splice(this.active + 1, 0, l)
+      this.active = this.layers.indexOf(l)
+    }
+    if (undoable) this.structural(make)
+    else { make(); this.changed() }
+    return true
+  }
+
+  duplicate() {
+    if (this.layers.length >= MAX_LAYERS) return false
+    this.structural(() => {
+      const src = this.layer
+      const c = makeCanvas()
+      ctx(c).drawImage(src.canvas, 0, 0)
+      this.layers.splice(this.active + 1, 0, { ...src, id: newId(), name: `${src.name} copy`.slice(0, 40), canvas: c, rev: 0 })
+      this.active++
+    })
+    return true
+  }
+
+  remove() {
+    this.structural(() => {
+      if (this.layers.length === 1) {
+        this.layers[0] = { ...this.layers[0], canvas: makeCanvas(), rev: this.layers[0].rev + 1 }
+        return
+      }
+      this.layers.splice(this.active, 1)
+      this.active = Math.max(0, this.active - 1)
+    })
+  }
+
+  mergeDown() {
+    if (this.active === 0) return
+    this.structural(() => {
+      const top = this.layers[this.active]
+      const under = this.layers[this.active - 1]
+      const c = makeCanvas()
+      const g = ctx(c)
+      g.drawImage(under.canvas, 0, 0)
+      if (top.visible) {
+        g.globalAlpha = top.opacity
+        g.globalCompositeOperation = under.alphaLock ? 'source-atop' : top.blend
+        g.drawImage(top.canvas, 0, 0)
+      }
+      this.layers.splice(this.active - 1, 2, { ...under, canvas: c, rev: under.rev + 1 })
+      this.active--
+    })
+  }
+
+  clearLayer() {
+    this.structural(() => { this.layers[this.active] = { ...this.layer, canvas: makeCanvas(), rev: this.layer.rev + 1 } })
+  }
+
+  /** Cover the whole skin on this layer in one colour (a base coat) */
+  fillLayer(colour: string) {
+    this.structural(() => {
+      const c = makeCanvas()
+      const g = ctx(c)
+      g.drawImage(this.mask, 0, 0)
+      g.globalCompositeOperation = 'source-in'
+      g.fillStyle = colour
+      g.fillRect(0, 0, W, H)
+      this.layers[this.active] = { ...this.layer, canvas: c, rev: this.layer.rev + 1 }
+    })
+  }
+
+  moveLayer(dir: 1 | -1) {
+    const to = this.active + dir
+    if (to < 0 || to >= this.layers.length) return
+    this.structural(() => {
+      const [l] = this.layers.splice(this.active, 1)
+      this.layers.splice(to, 0, l)
+      this.active = to
+    })
+  }
+
+  select(i: number) {
+    this.active = Math.max(0, Math.min(this.layers.length - 1, i))
+    this.onChange()
+  }
+
+  /** Layer settings; `merge` folds a slider drag or typing into one undo step */
+  setLayer(i: number, patch: Partial<Pick<Layer, 'name' | 'visible' | 'opacity' | 'blend' | 'alphaLock'>>, merge = false) {
+    const prop = `${this.layers[i].id}:${Object.keys(patch).join()}`
+    const last = this.past[this.past.length - 1]
+    if (merge && !this.future.length && last?.kind === 'layers' && last.prop === prop) {
+      this.layers[i] = { ...this.layers[i], ...patch }
+      last.after = this.snaps()
+      this.changed()
+      return
+    }
+    this.structural(() => { this.layers[i] = { ...this.layers[i], ...patch } }, prop)
+  }
+
+  // ── History ───────────────────────────────────────────────────────────────
+  get canUndo() { return this.past.length > 0 }
+  get canRedo() { return this.future.length > 0 }
+
+  private sizeOf(s: Step) {
+    if (s.kind === 'pixels') return s.px.before.data.length * 2
+    return s.before.filter(b => !s.after.some(a => a.data === b.data)).length * W * H * 4
+  }
+
+  private push(s: Step) {
+    for (const f of this.future) this.bytes -= this.sizeOf(f)
+    this.future = []
+    this.past.push(s)
+    this.bytes += this.sizeOf(s)
+    while (this.past.length > HISTORY_STEPS || (this.bytes > HISTORY_BYTES && this.past.length > 1)) this.bytes -= this.sizeOf(this.past.shift()!)
+  }
+
+  undo() {
+    const s = this.past.pop()
+    if (!s) return
+    this.future.unshift(s)
+    if (s.kind === 'pixels') this.putPixels(s.px.layer, s.px.x, s.px.y, s.px.before)
+    else this.restore(s.before, s.beforeActive)
+    this.changed()
+  }
+
+  redo() {
+    const s = this.future.shift()
+    if (!s) return
+    this.past.push(s)
+    if (s.kind === 'pixels') this.putPixels(s.px.layer, s.px.x, s.px.y, s.px.after)
+    else this.restore(s.after, s.afterActive)
+    this.changed()
+  }
+
+  private putPixels(id: string, x: number, y: number, data: ImageData) {
+    const l = this.layers.find(v => v.id === id)
+    if (!l) return
+    ctx(l.canvas).putImageData(data, x, y)
+    l.rev++
+  }
+
+  private pixelsStep(l: Layer, r: Rect, draw: (g: CanvasRenderingContext2D) => void) {
+    const [x, y, x1, y1] = r
+    const w = x1 - x
+    const h = y1 - y
+    if (w <= 0 || h <= 0) return
+    const g = l.canvas.getContext('2d', { willReadFrequently: true })!
+    const before = g.getImageData(x, y, w, h)
+    draw(g)
+    const after = g.getImageData(x, y, w, h)
+    l.rev++
+    this.push({ kind: 'pixels', px: { layer: l.id, x, y, before, after } })
+    this.changed()
+  }
+
+  private changed() {
+    this.damage = 'all'
+    this.onChange()
+  }
+
+  private hurt(r: Rect) {
+    if (this.damage === 'all') return
+    this.damage = this.damage ? [Math.min(this.damage[0], r[0]), Math.min(this.damage[1], r[1]), Math.max(this.damage[2], r[2]), Math.max(this.damage[3], r[3])] : r
+  }
+
+  // ── Strokes: the 3D view lays dabs (atlas px) ─────────────────────────────
+  beginStroke(brush: Brush, colour: string, erase: boolean) {
+    this.stroke = { brush, colour, erase, box: [Infinity, Infinity, -Infinity, -Infinity], stamp: stampOf(brush, colour) }
+    const g = ctx(this.buffer)
+    g.setTransform(1, 0, 0, 1, 0, 0)
+    g.globalAlpha = 1
+    g.globalCompositeOperation = 'source-over'
+    g.clearRect(0, 0, W, H)
+    g.imageSmoothingEnabled = brush.shape !== 'square'
+  }
+
+  get stroking() { return !!this.stroke }
+
+  dab(x: number, y: number, size: number, alpha: number, rot = 0) {
+    const s = this.stroke
+    if (!s) return
+    drawDab(ctx(this.buffer), s.brush, s.stamp, { x, y, size, alpha, rot })
+    const r = size / 2 + 2
+    const box: Rect = [x - r, y - r, x + r, y + r]
+    s.box = [Math.min(s.box[0], box[0]), Math.min(s.box[1], box[1]), Math.max(s.box[2], box[2]), Math.max(s.box[3], box[3])]
+    this.hurt(box)
+  }
+
+  /** The stroke buffer, clipped to the skin, joined to a layer canvas (within a region) */
+  private applyStroke(g: CanvasRenderingContext2D, l: Layer, r: Rect) {
+    const s = this.stroke!
+    const [x, y, w, h] = [r[0], r[1], r[2] - r[0], r[3] - r[1]]
+    const tg = ctx(this.temp)
+    tg.save()
+    tg.setTransform(1, 0, 0, 1, 0, 0)
+    tg.globalAlpha = 1
+    tg.globalCompositeOperation = 'copy'
+    tg.drawImage(this.buffer, x, y, w, h, x, y, w, h)
+    tg.globalCompositeOperation = 'destination-in'
+    tg.drawImage(this.mask, x, y, w, h, x, y, w, h)
+    tg.restore()
+    g.save()
+    g.setTransform(1, 0, 0, 1, 0, 0)
+    g.globalAlpha = s.brush.opacity
+    g.globalCompositeOperation = s.erase ? 'destination-out' : l.alphaLock ? 'source-atop' : 'source-over'
+    g.drawImage(this.temp, x, y, w, h, x, y, w, h)
+    g.restore()
+  }
+
+  endStroke() {
+    const s = this.stroke
+    if (!s) return
+    const box = clampRect(s.box)
+    if (box) {
+      const l = this.layer
+      this.pixelsStep(l, box, g => this.applyStroke(g, l, box))
+    }
+    this.stroke = null
+    this.damage = 'all'
+  }
+
+  cancelStroke() {
+    if (!this.stroke) return
+    this.stroke = null
+    this.damage = 'all'
+  }
+
+  // ── Fill and pick (atlas px) ──────────────────────────────────────────────
+  /** Flood fill on the active layer, bounded by what shows on every visible layer and by the
+   *  edges of the face (each face of each block fills on its own) */
+  fill(x: number, y: number, colour: string, tolerance: number) {
+    x = Math.floor(x)
+    y = Math.floor(y)
+    if (x < 0 || y < 0 || x >= W || y >= H) return false
+    this.composite('all', false)
+    const ref = this.comp.getContext('2d', { willReadFrequently: true })!.getImageData(0, 0, W, H).data
+    const mk = this.mask.getContext('2d', { willReadFrequently: true })!.getImageData(0, 0, W, H).data
+    const at = (y * W + x) * 4
+    if (mk[at + 3] < 128) return false
+    const [r0, g0, b0, a0] = [ref[at], ref[at + 1], ref[at + 2], ref[at + 3]]
+    const tol = tolerance * tolerance * 4 * 255 * 255
+    const near = (i: number) => {
+      const p = i * 4
+      if (mk[p + 3] < 128) return false
+      const dr = ref[p] - r0, dg = ref[p + 1] - g0, db = ref[p + 2] - b0, da = ref[p + 3] - a0
+      return dr * dr + dg * dg + db * db + da * da <= tol
+    }
+    const hit = new Uint8Array(W * H)
+    const stack = [y * W + x]
+    let minX = x, minY = y, maxX = x, maxY = y
+    while (stack.length) {
+      const i = stack.pop()!
+      if (hit[i]) continue
+      const yy = (i / W) | 0
+      let l = i
+      while (l % W > 0 && !hit[l - 1] && near(l - 1)) l--
+      let r = i
+      while (r % W < W - 1 && !hit[r + 1] && near(r + 1)) r++
+      for (let k = l; k <= r; k++) {
+        hit[k] = 1
+        if (yy > 0 && !hit[k - W] && near(k - W)) stack.push(k - W)
+        if (yy < H - 1 && !hit[k + W] && near(k + W)) stack.push(k + W)
+      }
+      minX = Math.min(minX, l % W); maxX = Math.max(maxX, r % W)
+      minY = Math.min(minY, yy); maxY = Math.max(maxY, yy)
+    }
+    const x0 = Math.max(0, minX - 1), y0 = Math.max(0, minY - 1)
+    const x1 = Math.min(W, maxX + 2), y1 = Math.min(H, maxY + 2)
+    const w = x1 - x0, h = y1 - y0
+    const n = parseInt(colour.slice(1), 16)
+    const [cr, cg, cb] = [(n >> 16) & 255, (n >> 8) & 255, n & 255]
+    const l = this.layer
+    this.pixelsStep(l, [x0, y0, x1, y1], g => {
+      const t = makeCanvas(w, h)
+      const tg = t.getContext('2d')!
+      const im = tg.createImageData(w, h)
+      for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) {
+        const gx = x0 + xx, gy = y0 + yy, i = gy * W + gx
+        // grow one pixel so anti-aliased edges leave no halo
+        let on = hit[i] === 1
+        if (!on && mk[i * 4 + 3] >= 128) on = (gx > 0 && hit[i - 1] === 1) || (gx < W - 1 && hit[i + 1] === 1) || (gy > 0 && hit[i - W] === 1) || (gy < H - 1 && hit[i + W] === 1)
+        if (!on) continue
+        const p = (yy * w + xx) * 4
+        im.data[p] = cr; im.data[p + 1] = cg; im.data[p + 2] = cb; im.data[p + 3] = 255
+      }
+      tg.putImageData(im, 0, 0)
+      g.save()
+      g.globalCompositeOperation = l.alphaLock ? 'source-atop' : 'source-over'
+      g.drawImage(t, x0, y0)
+      g.restore()
+    })
+    return true
+  }
+
+  /** The colour of the skin at an atlas point, as it shows */
+  pick(x: number, y: number): string | null {
+    if (x < 0 || y < 0 || x >= W || y >= H) return null
+    this.composite('all', false)
+    const d = this.comp.getContext('2d', { willReadFrequently: true })!.getImageData(Math.floor(x), Math.floor(y), 1, 1).data
+    const hex = (v: number) => v.toString(16).padStart(2, '0')
+    return `#${hex(d[0])}${hex(d[1])}${hex(d[2])}`
+  }
+
+  // ── Composite ─────────────────────────────────────────────────────────────
+  /** Redraw `comp` (or a region of it): white paper, the layers, the stroke in progress */
+  composite(region: Rect | 'all' = 'all', withStroke = true) {
+    const r: Rect | null = region === 'all' ? [0, 0, W, H] : clampRect(region)
+    if (!r) return
+    const [x, y, w, h] = [r[0], r[1], r[2] - r[0], r[3] - r[1]]
+    const g = ctx(this.comp)
+    g.save()
+    g.setTransform(1, 0, 0, 1, 0, 0)
+    g.globalAlpha = 1
+    g.globalCompositeOperation = 'copy'
+    g.drawImage(this.mask, x, y, w, h, x, y, w, h)
+    g.globalCompositeOperation = 'source-over'
+    this.layers.forEach((l, i) => {
+      if (!l.visible) return
+      let src = l.canvas
+      if (withStroke && this.stroke && i === this.active) {
+        const lg = ctx(this.live)
+        lg.save()
+        lg.setTransform(1, 0, 0, 1, 0, 0)
+        lg.globalAlpha = 1
+        lg.globalCompositeOperation = 'copy'
+        lg.drawImage(l.canvas, x, y, w, h, x, y, w, h)
+        lg.restore()
+        this.applyStroke(lg, l, r)
+        src = this.live
+      }
+      g.globalAlpha = l.opacity
+      g.globalCompositeOperation = l.blend
+      g.drawImage(src, x, y, w, h, x, y, w, h)
+    })
+    // the skin's shape: nothing outside it
+    g.globalAlpha = 1
+    g.globalCompositeOperation = 'destination-in'
+    g.drawImage(this.mask, x, y, w, h, x, y, w, h)
+    g.restore()
+  }
+
+  // ── Save and open ─────────────────────────────────────────────────────────
+  async serialize(): Promise<SavedDoc> {
+    const layers = await Promise.all(this.layers.map(async l => ({
+      id: l.id, name: l.name, visible: l.visible, opacity: l.opacity, blend: l.blend, alphaLock: l.alphaLock,
+      png: await new Promise<Blob>((ok, no) => l.canvas.toBlob(b => (b ? ok(b) : no(new Error('Could not save the layer.'))), 'image/png')),
+    })))
+    return { v: 2, w: W, h: H, active: this.active, layers }
+  }
+
+  async load(s: SavedDoc) {
+    if (s.v !== 2 || s.w !== W || s.h !== H || !Array.isArray(s.layers) || !s.layers.length) throw new Error('This is not a K Canvas project for this K1N0.')
+    const layers: Layer[] = []
+    for (const sl of s.layers.slice(0, MAX_LAYERS)) {
+      const c = makeCanvas()
+      const bmp = await createImageBitmap(sl.png)
+      const g = ctx(c)
+      g.drawImage(bmp, 0, 0, W, H)
+      bmp.close()
+      g.globalCompositeOperation = 'destination-in'
+      g.drawImage(this.mask, 0, 0)
+      g.globalCompositeOperation = 'source-over'
+      layers.push({
+        id: typeof sl.id === 'string' ? sl.id : newId(),
+        name: String(sl.name || 'Layer').slice(0, 40),
+        visible: sl.visible !== false,
+        opacity: Math.max(0, Math.min(1, Number(sl.opacity))) || 0,
+        blend: BLENDS.some(b => b.value === sl.blend) ? sl.blend : 'source-over',
+        alphaLock: !!sl.alphaLock,
+        canvas: c,
+        rev: 1,
+      })
+    }
+    this.layers = layers
+    this.active = Math.max(0, Math.min(layers.length - 1, Number(s.active) || 0))
+    this.past = []
+    this.future = []
+    this.bytes = 0
+    this.changed()
+  }
+
+  reset() {
+    this.layers = []
+    this.active = 0
+    this.addLayer('Layer 1', false)
+    this.past = []
+    this.future = []
+    this.bytes = 0
+    this.changed()
+  }
+}
+
+export interface SavedDoc {
+  v: 2
+  w: number
+  h: number
+  active: number
+  layers: { id: string; name: string; visible: boolean; opacity: number; blend: Blend; alphaLock: boolean; png: Blob }[]
+}
+
+function clampRect(r: Rect): Rect | null {
+  const x0 = Math.max(0, Math.floor(r[0])), y0 = Math.max(0, Math.floor(r[1]))
+  const x1 = Math.min(W, Math.ceil(r[2])), y1 = Math.min(H, Math.ceil(r[3]))
+  return x1 > x0 && y1 > y0 ? [x0, y0, x1, y1] : null
+}
