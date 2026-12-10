@@ -1,0 +1,23 @@
+// The live tools of THE K.LAB, in one place: the header's menu and the landing's suite read this.
+// trick = what K1N0 does in the landing's 3D world while the tool is pointed at (stage.ts).
+export const LAB_TOOLS = [
+  { href: '/editor', code: 'T.01', name: 'K Editor', trick: 'editor', desc: 'Change any part of K1N0 in 3D: colours, patterns, neon, glitch. PNG, GLB, SVG.' },
+  { href: '/pixel', code: 'T.02', name: 'Pixel Forge', trick: 'pixel', desc: 'Draw K1N0 pixel by pixel, see it as 3D voxels.' },
+  { href: '/animate', code: 'T.03', name: 'Animation Bench', trick: 'animate', desc: 'Loops for K1N0, exported as GIF or video.' },
+  { href: '/svg', code: 'T.04', name: 'SVG Suite', trick: 'svg', desc: 'The flat K1N0 as clean SVG, plus the base files.' },
+  { href: '/touch', code: 'T.05', name: 'Touch Field', trick: 'touch', desc: 'Move your pointer: the blocks make way. Record it.' },
+  { href: '/wrap', code: 'T.06', name: 'Image Wrap', trick: 'wrap', desc: 'Dress the whole K1N0 in your picture, in 3D.' },
+  { href: '/echo', code: 'T.07', name: 'Echo', trick: 'echo', desc: 'Up to three collections you carry light its head.' },
+  { href: '/aura', code: 'T.08', name: 'Aura', trick: 'aura', desc: 'K1N0 next to your PFP: badge, ring or halo.' },
+  { href: '/canvas', code: 'T.09', name: 'K Canvas', trick: 'canvas', desc: 'The black base turns white: paint right on K1N0 in 3D.' },
+] as const
+
+export const LAB_NEXT = ['Prompt Lab', 'Gallery Wall', 'K Arcade']
+
+// The stations of the landing a visitor can jump to from the header
+export const LAB_SECTIONS = [
+  { id: 'manifesto', name: 'Manifesto' },
+  { id: 'framework', name: 'Base form' },
+  { id: 'gallery', name: 'Gallery' },
+  { id: 'mint', name: 'Mint' },
+] as const

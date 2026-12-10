@@ -19,8 +19,8 @@
   z-index: 1;
   max-width: var(--kl-max);
   margin: 0 auto;
-  padding: clamp(72px, 16vh, 180px) var(--pad);
-  min-height: 100vh;
+  padding: clamp(40px, 8vh, 96px) var(--pad);
+  min-height: 88vh;
   display: flex;
   align-items: center;
 }
@@ -47,7 +47,7 @@
 /* ── Hero: no panel, the title over the world ── */
 .kl-hero::before { background: linear-gradient(90deg, rgba(15, 13, 10, 0.94) 0, rgba(15, 13, 10, 0.86) 38%, rgba(15, 13, 10, 0) 62%); }
 .kl-hero { flex-direction: column; align-items: flex-start; justify-content: center; min-height: calc(100vh - 62px); padding-top: clamp(40px, 8vh, 96px); padding-bottom: clamp(80px, 14vh, 140px); }
-.kl-hero__copy { width: min(640px, 52vw); }
+.kl-hero__copy { width: min(760px, 58vw); }
 .kl-eyebrow { color: var(--k-yellow); }
 .kl-hero__title {
   margin-top: 18px;
@@ -80,8 +80,10 @@ html[data-kl-nogl] .kl-hero { background: url(/klab/k1n0-mark.png) no-repeat rig
 .kl-panel .kl-two,
 .kl-panel .kl-fw { grid-template-columns: 1fr; }
 .kl-panel .kl-tools { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.kl-panel .kl-tool { min-height: 0; }
-.kl-panel .kl-wall { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.kl-panel .kl-tool { min-height: 0; padding: 14px 16px; gap: 6px; }
+.kl-panel .kl-tool__name { font-size: 18px; }
+.kl-next { margin-top: 14px; }
+.kl-panel .kl-wall { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .kl-panel .kl-steps--four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .kl-panel .kl-steps--five { grid-template-columns: 1fr; }
 .kl-panel .kl-steps--five li { display: grid; grid-template-columns: 34px 120px 1fr; align-items: baseline; gap: 12px; padding: 14px 16px; }
@@ -98,7 +100,7 @@ html[data-kl-nogl] .kl-hero { background: url(/klab/k1n0-mark.png) no-repeat rig
 /* phones and narrow windows: the world shows in a window above each panel */
 @media (max-width: 900px) {
   .kl { --kl-panel: 100%; }
-  .kl-st { min-height: 0; display: block; padding-top: 46vh; padding-bottom: 24px; }
+  .kl-st { min-height: 0; display: block; padding-top: 34vh; padding-bottom: 16px; }
   .kl-st::before { background: linear-gradient(180deg, rgba(15, 13, 10, 0) 30%, rgba(15, 13, 10, 0.75) 60%); }
   .kl-st--r::before { background: linear-gradient(180deg, rgba(15, 13, 10, 0) 30%, rgba(15, 13, 10, 0.75) 60%); }
   .kl-hero::before { background: linear-gradient(180deg, rgba(15, 13, 10, 0) 18%, rgba(15, 13, 10, 0.9) 48%); }
@@ -110,7 +112,7 @@ html[data-kl-nogl] .kl-hero { background: url(/klab/k1n0-mark.png) no-repeat rig
 }
 @media (max-width: 560px) {
   .kl-panel .kl-tools, .kl-panel .kl-steps--four { grid-template-columns: 1fr; }
-  .kl-panel .kl-wall { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kl-panel .kl-wall { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .kl-panel .kl-process__sheets { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { .kl-stage { transition: none; } }
@@ -272,3 +274,154 @@ a.kl-tool:hover { border-color: var(--k-yellow); background: var(--lab-panel-2);
 .km-object { margin: 28px 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .km-object img { display: block; width: 100%; height: auto; border-radius: var(--lab-r); }
 .km-object figcaption { grid-column: 1 / -1; color: var(--lab-faint); }
+
+/* ── Effects on top of the 3D world (LandingFx.tsx, BlockTitle.tsx) ───── */
+/* the page never scrolls sideways, whatever leans out of it (the band) */
+.kl { overflow-x: clip; }
+
+/* panels: a light under the pointer, a giant index number drifting in depth */
+.kl-panel { position: relative; isolation: isolate; overflow: hidden; }
+.kl-panel::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(520px circle at var(--mx, 50%) var(--my, -40%), rgba(251, 197, 0, 0.07), transparent 60%);
+}
+.kl-panel[data-n]::after {
+  content: attr(data-n);
+  position: absolute;
+  right: -0.06em;
+  top: -0.16em;
+  z-index: -1;
+  font-size: clamp(120px, 15vw, 230px);
+  font-weight: 900;
+  font-stretch: 125%;
+  line-height: 1;
+  letter-spacing: -0.06em;
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(255, 246, 220, 0.09);
+  transform: translateY(calc(var(--sp, 0) * 90px));
+  pointer-events: none;
+}
+/* the edge of a panel catches the light where the pointer is */
+.kl-panel { background: radial-gradient(400px circle at var(--mx, 50%) var(--my, -40%), rgba(251, 197, 0, 0.05), transparent 65%), rgba(15, 13, 10, 0.92); }
+
+/* entrances: the content of a panel rises in a stagger (only when JS runs, see LandingFx) */
+html[data-fx] .kl-panel > * { transition: opacity 0.7s var(--ease-out), transform 0.9s var(--ease-out); }
+html[data-fx] .kl-panel:not([data-in]) > * { opacity: 0; transform: translateY(26px); }
+html[data-fx] .kl-panel > *:nth-child(2) { transition-delay: 0.08s; }
+html[data-fx] .kl-panel > *:nth-child(3) { transition-delay: 0.16s; }
+html[data-fx] .kl-panel > *:nth-child(n + 4) { transition-delay: 0.22s; }
+html[data-fx] .kl-panel { transition: clip-path 1s var(--ease-out); }
+html[data-fx] .kl-panel:not([data-in]) { clip-path: inset(0 0 100% 0 round 6px); }
+html[data-fx] .kl-panel[data-in] { clip-path: inset(0 0 0 0 round 6px); }
+/* the cards of the suite and the steps arrive one by one */
+html[data-fx] .kl-tools li, html[data-fx] .kl-steps li, html[data-fx] .kl-wall li { transition: opacity 0.6s var(--ease-out), transform 0.7s var(--ease-out); }
+html[data-fx] .kl-panel:not([data-in]) :is(.kl-tools, .kl-steps, .kl-wall) li { opacity: 0; transform: translateY(18px) scale(0.98); }
+html[data-fx] :is(.kl-tools, .kl-steps, .kl-wall) li:nth-child(1) { transition-delay: 0.18s; }
+html[data-fx] :is(.kl-tools, .kl-steps, .kl-wall) li:nth-child(2) { transition-delay: 0.23s; }
+html[data-fx] :is(.kl-tools, .kl-steps, .kl-wall) li:nth-child(3) { transition-delay: 0.28s; }
+html[data-fx] :is(.kl-tools, .kl-steps, .kl-wall) li:nth-child(4) { transition-delay: 0.33s; }
+html[data-fx] :is(.kl-tools, .kl-steps, .kl-wall) li:nth-child(5) { transition-delay: 0.38s; }
+html[data-fx] :is(.kl-tools, .kl-steps, .kl-wall) li:nth-child(6) { transition-delay: 0.43s; }
+html[data-fx] :is(.kl-tools, .kl-steps, .kl-wall) li:nth-child(7) { transition-delay: 0.48s; }
+html[data-fx] :is(.kl-tools, .kl-steps, .kl-wall) li:nth-child(8) { transition-delay: 0.53s; }
+html[data-fx] :is(.kl-tools, .kl-steps, .kl-wall) li:nth-child(9) { transition-delay: 0.58s; }
+
+/* tool cards: a light under the pointer and a slight tilt towards it */
+.kl-tool {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  transform: perspective(700px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: border-color 0.2s, background 0.2s, transform 0.35s var(--ease-out);
+}
+a.kl-tool:hover { transform: perspective(700px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-3px); }
+.kl-tool::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0;
+  background: radial-gradient(220px circle at var(--mx, 50%) var(--my, 50%), rgba(251, 197, 0, 0.18), transparent 70%);
+  transition: opacity 0.3s;
+}
+.kl-tool:hover::before, .kl-tool[data-demo]::before { opacity: 1; }
+.kl-tool__go { margin-top: 0; opacity: 0.55; transition: opacity 0.2s, transform 0.3s var(--ease-out); }
+a.kl-tool:hover .kl-tool__go { opacity: 1; transform: translateX(3px); }
+.kl-wall__item { position: relative; overflow: hidden; }
+.kl-wall__item::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(160px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 246, 220, 0.16), transparent 70%); transition: opacity 0.3s; }
+.kl-wall__item:hover::after { opacity: 1; }
+
+/* buttons in the calls to action lean towards the pointer */
+.kl-cta .lab-btn { transform: translate(var(--tx, 0), var(--ty, 0)); transition: transform 0.35s var(--ease-out), background 0.2s, border-color 0.2s, color 0.2s; }
+
+/* the band: the words of the Lab, running with the scroll */
+.kl-band {
+  position: relative;
+  z-index: 2;
+  margin: 0 -3vw;
+  padding: 14px 0;
+  overflow: hidden;
+  background: var(--k-yellow);
+  color: var(--k-ink);
+  transform: rotate(-2deg) skewX(var(--skew, 0deg));
+  box-shadow: 0 24px 60px -30px rgba(0, 0, 0, 0.9);
+  transition: transform 0.4s var(--ease-out);
+}
+.kl-band__track { display: flex; width: max-content; transform: translateX(var(--shift, 0)); will-change: transform; }
+.kl-band__run { display: flex; flex-shrink: 0; }
+.kl-band__run > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 22px;
+  padding-right: 22px;
+  font-size: clamp(22px, 3.2vw, 42px);
+  font-weight: 900;
+  font-stretch: 118%;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.kl-band__dot { display: inline-block; width: 0.5em; height: 0.42em; border-radius: 0.08em; background: var(--k-ink); box-shadow: 0.62em 0 0 #fc98ca, 0.31em 0.5em 0 #c8f04a; margin-right: 0.4em; }
+html:not([data-fx]) .kl-band__track { animation: kl-run 40s linear infinite; }
+@keyframes kl-run { to { transform: translateX(-33.333%); } }
+
+@media (max-width: 900px) {
+  .kl-panel[data-n]::after { font-size: 120px; }
+  .kl-band { transform: rotate(-2deg); margin: 8px -3vw; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-fx]) .kl-band__track { animation: none; }
+  .kl-tool, a.kl-tool:hover { transform: none; }
+}
+
+/* phones: shorter scroll. The suite in two columns, the pencil sheets as a strip to swipe,
+   a little less of the world above each panel */
+@media (max-width: 900px) {
+  .kl-st { padding-top: 26vh; }
+  .kl-panel .kl-process__sheets {
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+    margin: 0 calc(-1 * clamp(22px, 2.6vw, 36px));
+    padding: 0 clamp(22px, 2.6vw, 36px) 6px;
+    scrollbar-width: none;
+  }
+  .kl-panel .kl-process__sheets::-webkit-scrollbar { display: none; }
+  .kl-panel .kl-process__sheets li { flex: 0 0 78%; scroll-snap-align: center; }
+}
+@media (max-width: 560px) {
+  .kl-panel .kl-tools { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .kl-panel .kl-tool { padding: 12px; }
+  .kl-panel .kl-tool__name { font-size: 15px; }
+  .kl-panel .kl-tool__desc { font-size: 12.5px; line-height: 1.4; }
+  .kl-panel .kl-steps--four { grid-template-columns: 1fr; }
+}
+/* phones never tilt cards (touch) and keep the band calm */
+@media (hover: none) { .kl-tool, a.kl-tool:hover { transform: none; } }
+html[data-lab-sheet] .kl-motion { visibility: hidden; }

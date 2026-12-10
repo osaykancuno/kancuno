@@ -20,7 +20,7 @@ import { K1N0, MAX_SUPPLY } from './onchain'
 
 export const STATIONS = ['hero', 'manifesto', 'what', 'tools', 'framework', 'gallery', 'mint', 'how'] as const
 export type Station = (typeof STATIONS)[number]
-export const TRICKS = ['editor', 'pixel', 'animate', 'svg', 'touch', 'wrap', 'echo', 'aura'] as const
+export const TRICKS = ['editor', 'pixel', 'animate', 'svg', 'touch', 'wrap', 'echo', 'aura', 'canvas'] as const
 export type Trick = (typeof TRICKS)[number]
 
 const INK = 1
@@ -264,7 +264,7 @@ export class LabStage {
       scene.add(ring)
     })
 
-    // Tools: eight pads on the floor around K1N0, one per live tool
+    // Tools: pads on the floor around K1N0, one per live tool
     TRICKS.forEach((_, i) => {
       const a = (i / TRICKS.length) * Math.PI * 2 + Math.PI / 8
       const pad = new Mesh(this.keep(new RingGeometry(0.34, 0.46, 40)), this.keep(new MeshBasicMaterial({ color: 0xfbc500, transparent: true, opacity: 0, depthWrite: false })))
@@ -524,6 +524,8 @@ export class LabStage {
       this.mats.ink.needsUpdate = true
     }
     if (wrapped) this.stripeTex.offset.x = live ? -t * 0.25 : 0
+    // K Canvas: the black base turns white, ready to paint
+    else this.mats.ink.color.set(K1N0[INK]).lerp(this._c.set(0xf6efe0), tr.canvas)
 
     if (live && (cur.cycle > 0.5 || tr.editor > 0.5) && t - this.cycleAt > (tr.editor > 0.5 ? 0.7 : 1.5)) {
       this.cycleAt = t
@@ -536,6 +538,9 @@ export class LabStage {
     ;[this.mats.centre, this.mats.f1, this.mats.f2].forEach((m, i) => {
       this.shown[i + 1].lerp(this._c.set(K1N0[this.colours[i + 1]]), live ? fast : 1)
       m.color.copy(this.shown[i + 1])
+      // Image Wrap dresses the whole K1N0, its coloured blocks too
+      if ((m.map !== null) !== wrapped) { m.map = wrapped ? this.stripeTex : null; m.needsUpdate = true }
+      if (wrapped) m.color.set(0xffffff)
     })
     // echo: the three coloured blocks light one after another
     ;[this.mats.centre, this.mats.f1, this.mats.f2].forEach((m, i) => {

@@ -15,7 +15,7 @@ export default function Home() {
         <h2>THE K.LAB</h2>
         <p>
           <a href="https://k1n0.art">THE K.LAB</a> (k1n0.art) is an open creative lab around K1N0, an open character with no owner, public domain under CC0: one symbol, infinite variations.
-          Tools in the browser (K Editor, Pixel Forge, Animation Bench, SVG Suite, Touch Field, Image Wrap, Echo, Aura) to create, remix and animate your own K1N0,
+          Tools in the browser (K Editor, Pixel Forge, Animation Bench, SVG Suite, Touch Field, Image Wrap, Echo, Aura, K Canvas) to create, remix and animate your own K1N0,
           let it echo the collections you carry or wear it next to your PFP, with no wallet needed. Optional mint: 8,362 K1N0 fully on-chain on Ethereum. Each has four colours of its own that never change,
           and a look its holder keeps changing for the gas only, kept on-chain with its story.
           The collection is on OpenSea: <a href="https://opensea.io/collection/the-klab">opensea.io/collection/the-klab</a>.

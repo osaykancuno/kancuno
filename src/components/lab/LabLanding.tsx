@@ -72,7 +72,7 @@ function seeded(seed: number) {
 const WALL: KDesign[] = [
   ...PRESETS,
   ...Array.from({ length: 4 }, (_, i) => remix(defaultDesign(), seeded(8362 + i * 101))),
-]
+].slice(0, 8) // two rows: a taste, not a catalogue
 
 export function SampleWall() {
   const { set } = useLab()
