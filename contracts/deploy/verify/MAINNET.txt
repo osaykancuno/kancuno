@@ -86,3 +86,22 @@ standard-input.json (renderer3/). KLab now uses:
    Its page is the code of 0x4b6e4630c74d4ad6f66ebba248bed882eb4d9188.
 
 Sourcify: 8 and 9 verified as exact_match on 2026-12-10. 6 and 7 (the first try-a-look version) are no longer in use.
+
+Update 3 (2026-12-10): THE K.LAB moves to k1n0.art. Site set to https://k1n0.art (setSite), "Keep this look"
+copies the link only, and the piece fits a phone-sized frame (the tag docks under 460 px). Same sources,
+renderer3/standard-input.json rebuilt with the new viewer. KLab now uses:
+
+10. KLabRenderer3 (update 3)
+   https://etherscan.io/verifyContract?a=0xcaf59c09356c3b7d5268b1566d170564d277c6b4
+   Contract: src/KLabRenderer3.sol:KLabRenderer3
+   Constructor arguments:
+   000000000000000000000000c2483e18d84d3e991a53f297385b011d5c4bd871
+
+11. KLabViewer2 (update 3, created by 10)
+   https://etherscan.io/verifyContract?a=0xe8f9b1d9dd7846d0c5bb0050a33463abfcdc949c
+   Contract: src/KLabViewer2.sol:KLabViewer2
+   Constructor arguments: none
+   Its page is the code of 0x49242164691592349b6aec6d4c46ba33ce818219.
+
+Sourcify: 10 and 11 verified as exact_match on 2026-12-10. Checked the same day: token #1's animation_url
+is byte-identical to the local build except for the token's own data. 8 and 9 (update 2) are no longer in use.
