@@ -115,6 +115,12 @@ export default function PixelForge() {
   const focusedRef = useRef(false)
 
   const isPixel = design.form === 'pixel'
+
+  // Leaving Pixel Forge: the other tools get the clay K1N0 back. The grid stays saved
+  // ("Edit my saved grid" brings it back here).
+  const leave = useRef({ set, isPixel })
+  leave.current = { set, isPixel }
+  useEffect(() => () => { if (leave.current.isPixel) leave.current.set(d => ({ ...d, form: 'vector' })) }, [])
   const size = design.grid.size
 
   // The SVG shows bg and effects; the canvas on top draws the pixels live.

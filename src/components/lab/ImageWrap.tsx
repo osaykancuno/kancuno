@@ -1,12 +1,11 @@
 'use client'
-// T.06 Image Wrap: choose a picture and dress the black base of the 3D K with it: the X and the
-// four black head blocks. The three coloured blocks keep their colours, like a design object.
-// The file stays in this browser (decoded, scaled to 1024 px and kept in the design).
+// T.06 Image Wrap: choose a picture and wear it on the 3D K. The file stays in this browser
+// (decoded, scaled to 1024 px and kept in the design), so every tool and export sees it.
 import { useEffect, useRef, useState } from 'react'
 import { useLab } from '@/lib/lab/store'
 import { canvasToBlob, downloadBlob, exportGlb, exportJson, renderFrame, slug } from '@/lib/lab/export'
 import { composeImage, IMAGE_ACCEPT, IMAGE_DEFAULT, importImage, loadImage, type KImage } from '@/lib/lab/image'
-import { BAR_POLYS, BODY_BOX3D, FIG_BOX3D, HEAD_BOX3D, HEAD_POLYS, isBaseCube, type Box, type Pt } from '@/lib/lab/layout3d'
+import { BAR_POLYS, BODY_BOX3D, FIG_BOX3D, HEAD_BOX3D, HEAD_POLYS, type Box, type Pt } from '@/lib/lab/layout3d'
 import { CAM_DEFAULT, isDefaultCam } from '@/lib/lab/orbit'
 import type { KDesign } from '@/lib/lab/design'
 import { KPreview } from './KArt'
@@ -14,9 +13,9 @@ import { Range, Section, Seg } from './controls'
 import { MintPanel } from './MintDialog'
 
 const TARGETS = [
-  { value: 'all', label: 'Whole base' },
+  { value: 'all', label: 'Whole K1N0' },
+  { value: 'head', label: 'Head' },
   { value: 'body', label: 'The X' },
-  { value: 'head', label: 'Head blocks' },
 ] as const
 const MODES = [
   { value: 'print', label: 'Print' },
@@ -95,7 +94,7 @@ export default function ImageWrap() {
       <header className="lab-tool__head">
         <span className="lab-label">T.06</span>
         <h1 className="lab-tool__title">Image Wrap</h1>
-        <p className="lab-note">Your picture dresses the black base. Its colours stay.</p>
+        <p className="lab-note">Your picture, worn by K1N0.</p>
       </header>
 
       <div className="lab-tool__stagewrap">
@@ -106,8 +105,8 @@ export default function ImageWrap() {
           onDragLeave={() => setOver(false)}
           onDrop={e => { e.preventDefault(); setOver(false); take(e.dataTransfer.files[0], e.dataTransfer.files[0]?.name) }}
         >
-          <KPreview design={pictured} uid="iw" animate onCam={c => set(x => ({ ...x, cam: c }), 'cam')} label={img ? `${d.name}: the black base dressed in your image` : `${d.name}: add an image`} />
-          {over && <div className="iw-drop" aria-hidden="true">Drop to dress K1N0</div>}
+          <KPreview design={pictured} uid="iw" animate onCam={c => set(x => ({ ...x, cam: c }), 'cam')} label={img ? `${d.name} wearing your image` : `${d.name}: add an image`} />
+          {over && <div className="iw-drop" aria-hidden="true">Drop to wrap K1N0</div>}
         </div>
         <div className="lab-bar">
           <button type="button" className="lab-btn lab-btn--sm lab-btn--primary" onClick={() => file.current?.click()} aria-disabled={busy || undefined}>
@@ -139,7 +138,6 @@ export default function ImageWrap() {
               <span>Choose an image</span>
               <span className="lab-note">PNG, JPG, WebP, GIF or AVIF. Or drop it on K1N0, or paste it (Ctrl+V).</span>
             </button>
-            <p className="lab-note">It dresses the black base of K1N0: the X and the four black blocks of the head. The centre and the two front blocks keep their colours.</p>
             <p className="lab-note">The image stays in this browser: nothing is uploaded. Use pictures you own or may use.</p>
             <p className="lab-status" role="status">{status}</p>
             {error && <p className="lab-error" role="alert">{error}</p>}
@@ -147,7 +145,7 @@ export default function ImageWrap() {
         ) : (
           <>
             <Section title="Placement" aside={<button type="button" className="lab-btn lab-btn--sm lab-btn--ghost" onClick={() => set(x => ({ ...x, img: null }))}>Remove</button>}>
-              <Framing img={img} colours={HEAD_POLYS.map((_, i) => (d.head.useFill ? d.head.fill.a : d.head.cubes[i] ?? '#0f0d0a'))} onPan={(x, y) => patch({ x, y }, 'img-pan')} onZoom={zoom => patch({ zoom }, 'img-zoom')} />
+              <Framing img={img} onPan={(x, y) => patch({ x, y }, 'img-pan')} onZoom={zoom => patch({ zoom }, 'img-zoom')} />
               <Seg label="On" value={img.target} options={TARGETS} onChange={target => patch({ target })} />
               <Seg label="Mapping" value={img.mode} options={MODES} onChange={mode => patch({ mode })} />
               <Seg label="Frame" value={img.fit} options={FITS} onChange={fit => patch({ fit })} />
@@ -161,9 +159,8 @@ export default function ImageWrap() {
               </div>
               <p className="lab-note">
                 {img.mode === 'print'
-                  ? 'Print lays one picture across the black base seen from above, like a decal. Drag the frame above to place it.'
-                  : img.target === 'head' ? 'Each black block of the head wears the whole picture on every face.' : img.target === 'body' ? 'Both bars of the X wear the whole picture on every face.' : 'Every black block and both bars of the X wear the whole picture on every face.'}
-                {' '}The centre and the two front blocks always keep their colours.
+                  ? 'Print lays one picture across K1N0 seen from above, like a decal. Drag the frame above to place it.'
+                  : 'Every block wears the whole picture on each face.'}
               </p>
             </Section>
 
@@ -206,7 +203,7 @@ function keepPlacement(o: KImage): Partial<KImage> {
 }
 
 // The print region seen from above, with the K's blocks outlined: drag to move, wheel to zoom
-function Framing({ img, colours, onPan, onZoom }: { img: KImage; colours: string[]; onPan: (x: number, y: number) => void; onZoom: (z: number) => void }) {
+function Framing({ img, onPan, onZoom }: { img: KImage; onPan: (x: number, y: number) => void; onZoom: (z: number) => void }) {
   const ref = useRef<HTMLCanvasElement>(null)
   const drag = useRef<{ x: number; y: number; ox: number; oy: number } | null>(null)
   const latest = useRef(img)
@@ -228,10 +225,9 @@ function Framing({ img, colours, onPan, onZoom }: { img: KImage; colours: string
       g.setTransform(dpr, 0, 0, dpr, 0, 0)
       g.drawImage(composeImage(pic, img, W, H, '#17140f'), 0, 0, W, H)
       if (img.mode !== 'print') return
-      // a veil over what falls outside the base, the blocks that wear the picture outlined,
-      // the three coloured blocks drawn in their own colours (the picture never goes there)
+      // a veil over what falls outside the K, the blocks that wear the picture outlined
       const map = (p: Pt): Pt => [((p[0] - box.x) / box.w) * W, ((p[1] - box.y) / box.h) * H]
-      const polys = [...(img.target !== 'body' ? HEAD_POLYS.filter((_, i) => isBaseCube(i)) : []), ...(img.target !== 'head' ? BAR_POLYS : [])]
+      const polys = [...(img.target !== 'body' ? HEAD_POLYS : []), ...(img.target !== 'head' ? BAR_POLYS : [])]
       const blocks = new Path2D()
       for (const poly of polys) {
         poly.map(map).forEach(([x, y], i) => (i ? blocks.lineTo(x, y) : blocks.moveTo(x, y)))
@@ -252,18 +248,10 @@ function Framing({ img, colours, onPan, onZoom }: { img: KImage; colours: string
       g.strokeStyle = '#fbc500'
       g.lineWidth = 1.5
       g.stroke(blocks)
-      HEAD_POLYS.forEach((poly, i) => {
-        if (isBaseCube(i)) return
-        const p = new Path2D()
-        poly.map(map).forEach(([x, y], k) => (k ? p.lineTo(x, y) : p.moveTo(x, y)))
-        p.closePath()
-        g.fillStyle = /^#[0-9a-f]{6}$/i.test(colours[i] ?? '') ? colours[i] : '#0f0d0a'
-        g.fill(p)
-      })
     }, () => undefined)
     return () => { alive = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [img, W, H, colours.join()])
+  }, [img, W, H])
 
   // wheel zoom needs a non-passive listener, or the page scrolls too
   const zoomRef = useRef(onZoom)

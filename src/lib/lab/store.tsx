@@ -57,7 +57,12 @@ export function LabProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     try {
       const raw = localStorage.getItem(KEY)
-      if (raw) dispatch({ type: 'hydrate', design: parseDesign(JSON.parse(raw)) })
+      if (raw) {
+        // the pixel form lives only inside Pixel Forge: every other tool opens on the clay K1N0
+        // (the painted grid stays saved, Pixel Forge picks it up again)
+        const saved = parseDesign(JSON.parse(raw))
+        dispatch({ type: 'hydrate', design: window.location.pathname.endsWith('/pixel') ? saved : { ...saved, form: 'vector' } })
+      }
     } catch { /* storage blocked or old data: start from the original K */ }
     // K1N0 colours carried in the link (a wallet app opening the Lab in its own browser): #k1n0=<4 bytes>
     const m = /[#&]k1n0=([0-9a-f]{8})/i.exec(window.location.hash)

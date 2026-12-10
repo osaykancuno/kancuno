@@ -1,5 +1,4 @@
-// Image Wrap: a picture of the visitor's choice dressing the black base of the 3D K (the X and the
-// four black head blocks); the three coloured blocks keep their colours.
+// Image Wrap: a picture of the visitor's choice printed on the 3D K.
 // Everything happens in this browser: the file is decoded, scaled down and kept in the
 // design as a data URL (never uploaded). No three.js here: the renderer and the tool share it.
 import { BRAND } from './base'

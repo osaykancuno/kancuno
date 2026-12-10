@@ -16,7 +16,7 @@ const TOOLS = [
   { code: 'T.03', trick: 'animate', name: 'Animation Bench', href: '/animate', live: true, desc: 'Loops for K1N0: glow, bounce, head wave, blink, a full turn, pixel rain. Export GIF or video.' },
   { code: 'T.04', trick: 'svg', name: 'SVG Suite', href: '/svg', live: true, desc: 'Render, clean and optimise the flat K1N0 as SVG. Download the base files of the framework.' },
   { code: 'T.05', trick: 'touch', name: 'Touch Field', href: '/touch', live: true, desc: 'Move your pointer over K1N0 and the blocks make way. Tune it, record it.' },
-  { code: 'T.06', trick: 'wrap', name: 'Image Wrap', href: '/wrap', live: true, desc: 'Dress the black base of K1N0 in your picture, the X and the black blocks, like a design object. Its colours stay. Framed by you, in 3D.' },
+  { code: 'T.06', trick: 'wrap', name: 'Image Wrap', href: '/wrap', live: true, desc: 'Dress the whole K1N0 in your picture: the X and every block of the head. Print it across or on every block, framed by you, in 3D.' },
   { code: 'T.07', trick: 'echo', name: 'Echo', href: '/echo', live: true, desc: 'K1N0 echoes the collections you carry: pick up to three, each lights a block of its head. From a wallet, read only, or by hand. Save the echo on your K1N0 for the gas only.' },
   { code: 'T.08', trick: 'aura', name: 'Aura', href: '/aura', live: true, desc: 'Keep your PFP: K1N0 stands next to it. A badge on a corner, a ring, a soft halo. PNG and SVG with a transparent background, made in your browser.' },
   { code: 'T.09', name: 'K Canvas', href: '/canvas', live: true, desc: 'Here the black base turns white: K1N0 in 3D becomes your canvas. Turn it, zoom on a part, paint right on it. Pressure-sensitive brushes, layers, blend modes, symmetry.' },
