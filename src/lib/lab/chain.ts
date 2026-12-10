@@ -233,7 +233,7 @@ const rank = (w: WalletInfo) => (w.id === 'walletconnect' ? 9 : /rabby/i.test(w.
 
 /** WalletConnect's project id (Reown Cloud). It is public by design (it ships in every page that uses
  *  it); Reown only accepts it from the domains allowed in the project. An env var can override it. */
-const WC_PROJECT_ID = process.env.NEXT_PUBLIC_WC_PROJECT_ID || '82db0c8408bdc54d6b20f2d19597af03'
+const WC_PROJECT_ID = process.env.NEXT_PUBLIC_WC_PROJECT_ID || 'c085bed085b98c624c9a5ef64c33832f'
 export const hasWalletConnect = /^[0-9a-f]{32}$/i.test(WC_PROJECT_ID)
 
 // WalletConnect, loaded only when chosen (it is a large library): an EIP-1193 provider like the others
