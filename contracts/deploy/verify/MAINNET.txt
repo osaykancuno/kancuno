@@ -68,3 +68,21 @@ File: renderer3/standard-input.json (same compiler and settings).
 
 Sourcify: 6 and 7 verified as exact_match on 2026-12-10. Etherscan's automatic submission was refused that day
 (daily limit); use the form above with renderer3/standard-input.json.
+
+Update 2 of the try-a-look piece (2026-12-10, same day): opens closed as THE K.LAB mark, the × hides the
+controls again, "Keep this look" copies the link where the marketplace blocks new tabs. Same sources, same
+standard-input.json (renderer3/). KLab now uses:
+
+8. KLabRenderer3 (update 2)
+   https://etherscan.io/verifyContract?a=0x3d11d34bd856580551b689dcde76855cdf0e63ba
+   Contract: src/KLabRenderer3.sol:KLabRenderer3
+   Constructor arguments:
+   000000000000000000000000c2483e18d84d3e991a53f297385b011d5c4bd871
+
+9. KLabViewer2 (update 2, created by 8)
+   https://etherscan.io/verifyContract?a=0xeda46803e19903453190c54f6e05b6127442bc37
+   Contract: src/KLabViewer2.sol:KLabViewer2
+   Constructor arguments: none
+   Its page is the code of 0x4b6e4630c74d4ad6f66ebba248bed882eb4d9188.
+
+Sourcify: 8 and 9 verified as exact_match on 2026-12-10. 6 and 7 (the first try-a-look version) are no longer in use.

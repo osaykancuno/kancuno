@@ -152,15 +152,30 @@ float f=smoothstep(fog.x,fog.y,distance(vw,eye));gl_FragColor=vec4(mix(k,bg,f),1
     return [...FX, SPD, y & 255, Math.round(Math.max(20, Math.min(89, pitch))), Math.round(Math.max(60, Math.min(190, zoom * 100)))]
   }
   const chip = (a, v, label, on, cls, c) => `<button type="button" class="c" data-a="${a}" data-v="${v}" aria-pressed="${on}"><b class="${cls}" style="--c:${rgb(c)}"></b>${label}</button>`
+  // the look's link: marketplaces often frame the piece with no new tabs (OpenSea: sandbox allow-scripts
+  // only), so "Keep this look" opens it where it can and otherwise copies it; the field below always shows it
+  let url = '', copied = 0
   function link() {
     if (!G) return
-    const lk = lookNow(), a = G.querySelector('.sv'), n = G.querySelector('.n')
-    if (a) a.href = `https://www.kancuno.com/klab/token?id=${ID}&look=0x${lk.map(hex).join('')}`
-    const m = lk.slice(0, 5).some((v, i) => v !== L0[i]) ? 'A preview. Only the holder can keep it on-chain, for the gas.' : 'This is the look on-chain. Try another one.'
+    const lk = lookNow(), u = G.querySelector('.u'), n = G.querySelector('.n')
+    const nu = `https://www.kancuno.com/klab/token?id=${ID}&look=0x${lk.map(hex).join('')}`
+    if (nu !== url) { url = nu; copied = 0 }
+    if (u) u.value = url
+    const m = copied ? (copied > 1 ? 'Link copied. Paste it in a new tab: the holder keeps the look there, for the gas.' : 'Copy the link above and open it in a new tab.')
+      : lk.slice(0, 5).some((v, i) => v !== L0[i]) ? 'A preview. Only the holder can keep it on-chain, for the gas.' : 'This is the look on-chain. Try another one.'
     if (n && n.textContent !== m) { n.textContent = m; measure() }
   }
+  function keep() {
+    let w = null
+    try { w = open(url, '_blank') } catch {}
+    if (w) { try { w.opener = null } catch {} return }
+    const u = G.querySelector('.u'); let ok = false
+    try { u.focus(); u.select(); ok = document.execCommand('copy') } catch {}
+    copied = ok ? 2 : 1; link()
+    if (!ok) { u.focus(); u.select() }
+  }
   function draw() {
-    let h = `<span class="o" aria-hidden="true"></span>`
+    let h = `<span class="o" aria-hidden="true"></span><button type="button" class="x" data-a="x" data-v="0" aria-label="Close">×</button>`
     if (sel > 0) {
       h += `<p class="hd"><i style="background:${rgb(SLOT[sel])}"></i><strong>${PART[sel]}</strong> ${NAME[b[sel]]}</p><p class="s">Effect</p>`
       h += `<div class="cs">${HEADFX.map(([v, n]) => chip('f', v, n, FX[sel] === v, 'e' + v, SLOT[sel])).join('')}</div>`
@@ -170,7 +185,7 @@ float f=smoothstep(fog.x,fog.y,distance(vw,eye));gl_FragColor=vec4(mix(k,bg,f),1
       h += `<p class="s">Speed</p><div class="sp">${SPEED.map((n, i) => `<button type="button" data-a="v" data-v="${i}" aria-pressed="${SPD === i}">${n}</button>`).join('')}</div>`
     }
     h += `<p class="vw"><button type="button" data-a="w" data-v="0">Front view</button><button type="button" data-a="w" data-v="1">Back to the on-chain look</button></p>`
-    h += `<a class="sv" target="_blank" rel="noopener" aria-label="Keep this look on kancuno.com (opens a new tab)">Keep this look ↗</a><p class="n" aria-live="polite"></p>`
+    h += `<button type="button" class="sv" data-a="k" data-v="0">Keep this look ↗</button><input class="u" readonly aria-label="Link to this look on kancuno.com" spellcheck="false"><p class="n" aria-live="polite"></p>`
     G.innerHTML = h
     K.querySelectorAll('[data-a="s"]').forEach(x => x.setAttribute('aria-pressed', open && sel === +x.dataset.v))
     measure(); link()
@@ -190,17 +205,31 @@ float f=smoothstep(fog.x,fog.y,distance(vw,eye));gl_FragColor=vec4(mix(k,bg,f),1
     Ln.innerHTML = `<line stroke="${INKC}" stroke-width="1.5" stroke-linecap="round"/><circle r="4.5" fill="#fff6dc" stroke="#0f0d0a" stroke-width="1.5"/>`
     K = mk('div', 'k'); K.setAttribute('role', 'group'); K.setAttribute('aria-label', 'Try a look')
     G = mk('div', 'g'); G.setAttribute('role', 'dialog'); G.setAttribute('aria-label', 'Try a look on K1N0 #' + ID)
-    C.setAttribute('role', 'img'); C.setAttribute('aria-label', `K1N0 #${ID} in 3D. Drag or use the arrow keys to turn it, plus and minus to zoom. The small K1N0 at the bottom left tries other looks.`)
+    C.setAttribute('role', 'img'); C.setAttribute('aria-label', `K1N0 #${ID} in 3D. Drag or use the arrow keys to turn it, plus and minus to zoom. The small mark at the bottom left opens the controls to try other looks.`)
     const cell = (x, y, s) => s ? `<button type="button" data-a="s" data-v="${s}" aria-label="${PART[s]}, ${NAME[b[s]]}" style="left:${x}px;top:${y}px;background:${rgb(SLOT[s])}"></button>` : `<span style="left:${x}px;top:${y}px"></span>`
-    K.innerHTML = `<div class="mk">${cell(11, 0, 0)}${cell(33, 0, 0)}${cell(0, 15, 0)}${cell(22, 15, 1)}${cell(44, 15, 0)}${cell(11, 30, 2)}${cell(33, 30, 3)}<em></em><em></em></div>` +
-      `<button type="button" class="sc" data-a="s" data-v="0" aria-label="Scene: background and speed" style="--c:${rgb(BG)}"><b class="g${FX[0]}" style="--c:${rgb(BG)}"></b>Scene</button>`
+    // THE K.LAB mark (as LabMark.tsx): closed, it is all that shows; it opens the remote
+    const q = (x, y, c) => `<rect x="${x}" y="${y}" width="6.4" height="6.4" rx="1.3" fill="${c}"/>`
+    K.innerHTML = `<button type="button" class="lo" aria-label="Try a look" aria-expanded="false"><svg viewBox="0 0 32 32" width="36" height="36" aria-hidden="true"><rect width="32" height="32" rx="6" fill="#fff6dc"/><path d="M0 8H32M0 16H32M0 24H32M8 0V32M16 0V32M24 0V32" stroke="#0f0d0a" stroke-opacity=".12" stroke-width=".5"/><path d="M9 19 L23 29.5 M23 19 L9 29.5" stroke="#0f0d0a" stroke-width="4.2" stroke-linecap="round"/>${q(10.2, 2.2, '#0f0d0a')}${q(15.4, 2.2, '#0f0d0a')}${q(6.7, 7.2, '#0f0d0a')}${q(12.8, 7.2, '#fc98ca')}${q(18.9, 7.2, '#0f0d0a')}${q(9.6, 12.2, '#c8f04a')}${q(16, 12.2, '#c8f04a')}</svg></button><div class="rm"><div class="mk">${cell(11, 0, 0)}${cell(33, 0, 0)}${cell(0, 15, 0)}${cell(22, 15, 1)}${cell(44, 15, 0)}${cell(11, 30, 2)}${cell(33, 30, 3)}<em></em><em></em></div>` +
+      `<button type="button" class="sc" data-a="s" data-v="0" aria-label="Scene: background and speed" style="--c:${rgb(BG)}"><b class="g${FX[0]}" style="--c:${rgb(BG)}"></b>Scene</button></div>`
+    K.className = 'c'
     show(-1)
-    Hn = mk('p', 'h'); Hn.textContent = 'Tap a coloured block to try a look'
+    Hn = mk('p', 'h'); Hn.textContent = 'Try a look'
     setTimeout(() => Hn && Hn.classList.add('x'), 5000)
-    K.onclick = ev => { const x = ev.target.closest('button'); if (x) { const v = +x.dataset.v; show(open && sel === v ? -1 : v); if (open) G.querySelector('[aria-pressed=true],button').focus() } }
+    K.onclick = ev => {
+      const x = ev.target.closest('button'); if (!x) return
+      if (x.className === 'lo') {
+        const c = K.classList.toggle('c'); x.setAttribute('aria-expanded', !c); x.setAttribute('aria-label', c ? 'Try a look' : 'Hide the controls')
+        if (Hn) { Hn.remove(); Hn = null }
+        if (c && open) show(-1)
+        return
+      }
+      { const v = +x.dataset.v; show(open && sel === v ? -1 : v); if (open) (G.querySelector('[aria-pressed=true]') || G.querySelector('button')).focus() } }
+    G.onfocusin = ev => ev.target.matches('.u') && ev.target.select()
     G.onclick = ev => {
       const x = ev.target.closest('button'); if (!x) return
       const v = +x.dataset.v, a = x.dataset.a
+      if (a === 'k') return keep()
+      if (a === 'x') { const s = sel; show(-1); return K.querySelector(K.classList.contains('c') ? '.lo' : `[data-v="${s}"]`).focus() }
       if (a === 'f') FX[sel] = v
       if (a === 'b') { FX[0] = v; K.querySelector('.sc b').className = 'g' + v }
       if (a === 'v') { ph = t; ph0 = performance.now(); SPD = v }
@@ -208,7 +237,7 @@ float f=smoothstep(fog.x,fog.y,distance(vw,eye));gl_FragColor=vec4(mix(k,bg,f),1
       draw()
       const f = G.querySelector(`[data-a="${a}"][data-v="${v}"]`); if (f) f.focus()
     }
-    addEventListener('keydown', ev => { if (ev.key === 'Escape' && open) { const s = sel; show(-1); K.querySelector(`[data-v="${s}"]`).focus() } })
+    addEventListener('keydown', ev => { if (ev.key === 'Escape' && open) { const s = sel; show(-1); K.querySelector(K.classList.contains('c') ? '.lo' : `[data-v="${s}"]`).focus() } })
     addEventListener('resize', () => open && measure())
   }
 
