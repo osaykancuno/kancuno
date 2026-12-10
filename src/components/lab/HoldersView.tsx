@@ -118,7 +118,7 @@ export default function HoldersView() {
                 </div>
               ) : (
                 <p className="lab-note">
-                  No wallet found in this browser: install <a href="https://rabby.io/" target="_blank" rel="noopener noreferrer">Rabby</a> or <a href="https://metamask.io/download/" target="_blank" rel="noopener noreferrer">MetaMask</a>, or paste your address below. On a phone, open this page in your wallet app: <a href="https://metamask.app.link/dapp/www.kancuno.com/klab/mine">MetaMask</a> · <a href={`https://go.cb-w.com/dapp?cb_url=${encodeURIComponent('https://www.kancuno.com/klab/mine')}`}>Coinbase</a>.
+                  No wallet found in this browser: install <a href="https://rabby.io/" target="_blank" rel="noopener noreferrer">Rabby</a> or <a href="https://metamask.io/download/" target="_blank" rel="noopener noreferrer">MetaMask</a>, or paste your address below. On a phone, open this page in your wallet app: <a href="https://metamask.app.link/dapp/k1n0.art/mine">MetaMask</a> · <a href={`https://go.cb-w.com/dapp?cb_url=${encodeURIComponent('https://k1n0.art/mine')}`}>Coinbase</a>.
                 </p>
               )}
               <p className="lab-note">Connecting only reads which pieces you hold, through public Ethereum nodes: nothing is signed or sent.</p>
@@ -141,7 +141,7 @@ export default function HoldersView() {
                     <p><Zt>No K1N0 in this wallet yet.</Zt></p>
                     <p className="lab-note">Make one in the Lab, no wallet needed, and mint it only if you want.</p>
                     <div className="lab-row">
-                      <Link className="lab-btn lab-btn--primary" href="/klab/editor">Open the K Editor</Link>
+                      <Link className="lab-btn lab-btn--primary" href="/editor">Open the K Editor</Link>
                       <a className="lab-btn" href={collectionUrl()} target="_blank" rel="noopener noreferrer">Browse the collection ↗<span className="lab-sr"> (OpenSea, opens in a new tab)</span></a>
                     </div>
                   </div>
@@ -149,7 +149,7 @@ export default function HoldersView() {
                   <ul className="hv-list">
                     {pieces.map(p => (
                       <li key={p.id}>
-                        <Link href={`/klab/token?id=${p.id}`} className="hv-card">
+                        <Link href={`/token?id=${p.id}`} className="hv-card">
                           <KThumb design={p.design} alt="" size={240} />
                           <span className="hv-card__name"><Zt>{`K1N0 #${p.id}`}</Zt></span>
                           <span className="hv-card__title">{p.title || 'Untitled'}</span>
@@ -170,10 +170,10 @@ export default function HoldersView() {
                 {CAN.map(c => <div key={c.name}><dt>{c.name}</dt><dd>{c.text}</dd></div>)}
               </dl>
               <p className="lab-note">Anyone can open a K1N0 and try looks; only its holder, or an app they chose, can save one.</p>
-              <Link className="lab-btn lab-btn--sm" href="/klab/echo">Give it an echo <span aria-hidden="true">→</span></Link>
+              <Link className="lab-btn lab-btn--sm" href="/echo">Give it an echo <span aria-hidden="true">→</span></Link>
               <a className="lab-btn lab-btn--sm" href={collectionUrl()} target="_blank" rel="noopener noreferrer"><span><Zt>Every K1N0 on OpenSea</Zt></span> ↗<span className="lab-sr"> (opens in a new tab)</span></a>
             </section>
-            <form className="lab-row" onSubmit={e => { e.preventDefault(); const n = Math.floor(Number(goto)); if (goto !== '' && n >= 0 && n <= MAX_SUPPLY) router.push(`/klab/token?id=${n}`) }}>
+            <form className="lab-row" onSubmit={e => { e.preventDefault(); const n = Math.floor(Number(goto)); if (goto !== '' && n >= 0 && n <= MAX_SUPPLY) router.push(`/token?id=${n}`) }}>
               <label className="lab-label" htmlFor="hv-id">Know the number? K1N0 #</label>
               <input id="hv-id" className="tv-input" inputMode="numeric" value={goto} onChange={e => setGoto(e.target.value.replace(/\D/g, '').slice(0, 4))} placeholder="1" />
               <button type="submit" className="lab-btn lab-btn--sm">Open</button>

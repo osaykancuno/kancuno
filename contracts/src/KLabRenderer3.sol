@@ -14,6 +14,7 @@ import {KLabViewer2} from "./KLabViewer2.sol";
 /// @dev Same art, words, looks and traits as KLabRenderer2 (it reuses its KLabArt3D). New: the 3D
 /// piece is KLabViewer2, deployed by this constructor (one transaction), and it gets the token id,
 /// so a tap on a coloured block opens a menu to preview other looks right in the marketplace.
+/// Links: site + /token?id=N and site itself (THE K.LAB on its own domain, KLab.site = https://k1n0.art).
 contract KLabRenderer3 {
     bytes private constant B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     IKLabArt3D public immutable art;
@@ -41,7 +42,7 @@ contract KLabRenderer3 {
             '","description":"', _description(id, data[15:15 + tlen], looks),
             '","image":"data:image/svg+xml;base64,', _b64(art.render(data)),
             '","animation_url":"data:text/html;base64,', _b64(viewer.html(abi.encodePacked(data, uint16(id)))),
-            '","external_url":"', site, '/klab/token?id=', _u(id),
+            '","external_url":"', site, '/token?id=', _u(id),
             '","attributes":', _traits(data, looks), "}"
         );
         return string(abi.encodePacked("data:application/json;base64,", _b64(json)));
@@ -64,7 +65,7 @@ contract KLabRenderer3 {
         bytes memory json = abi.encodePacked(
             '{"name":"THE K.LAB","description":"One symbol, infinite variations.\\n\\nK1N0 is an open character with no owner, public domain under CC0: seven blocks for a head over an X, in clay-like 3D. Anyone can use it, remix it and make it their own. Design yours in THE K.LAB, no wallet needed, and mint it only if you want.\\n\\nAs a K1N0 the X and four blocks of the head are always black, and four colours are its own: the background, the centre and the two front blocks. 16 colours in the palette; every combination can be minted only once, and its minter also picks its number. 8,362 K1N0.\\n\\nThe colours never change; the look is alive: holders give each colour an effect and set the 3D view, for the gas only. The image and the 3D piece always show the latest look, and every look is kept on-chain with who set it. When a K1N0 changes hands, its story goes on.\\n\\nFully on-chain on Ethereum: image, interactive 3D piece and metadata, no IPFS, no server.","image":"data:image/svg+xml;base64,',
             _b64(art.render(logo)),
-            '","external_link":"', site, '/klab"}'
+            '","external_link":"', site, '"}'
         );
         return string(abi.encodePacked("data:application/json;base64,", _b64(json)));
     }

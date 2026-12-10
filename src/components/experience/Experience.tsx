@@ -362,7 +362,7 @@ export default function Experience() {
             <SoundToggle />
             {/* The intro already shows THE K.LAB in the hero, so the neon pill appears from the second
                 chapter on (JAMVERSE lives only in its own section, Side quests). */}
-            {active !== 0 && <Link className="k-pill k-neon" href="/klab">THE K.LAB</Link>}
+            {active !== 0 && <Link className="k-pill k-neon" href="https://k1n0.art">THE K.LAB</Link>}
             <button type="button" className="k-pill" onClick={() => goTo(N - 1)}>Let&apos;s talk</button>
           </div>
         </header>

@@ -5,21 +5,22 @@ import LabMark from './LabMark'
 import { Zt } from './Zt'
 
 export const LAB_TOOLS = [
-  { href: '/klab/editor', code: 'T.01', name: 'K Editor' },
-  { href: '/klab/pixel', code: 'T.02', name: 'Pixel Forge' },
-  { href: '/klab/animate', code: 'T.03', name: 'Animation Bench' },
-  { href: '/klab/svg', code: 'T.04', name: 'SVG Suite' },
-  { href: '/klab/touch', code: 'T.05', name: 'Touch Field' },
-  { href: '/klab/wrap', code: 'T.06', name: 'Image Wrap' },
-  { href: '/klab/echo', code: 'T.07', name: 'Echo' },
-  { href: '/klab/aura', code: 'T.08', name: 'Aura' },
+  { href: '/editor', code: 'T.01', name: 'K Editor' },
+  { href: '/pixel', code: 'T.02', name: 'Pixel Forge' },
+  { href: '/animate', code: 'T.03', name: 'Animation Bench' },
+  { href: '/svg', code: 'T.04', name: 'SVG Suite' },
+  { href: '/touch', code: 'T.05', name: 'Touch Field' },
+  { href: '/wrap', code: 'T.06', name: 'Image Wrap' },
+  { href: '/echo', code: 'T.07', name: 'Echo' },
+  { href: '/aura', code: 'T.08', name: 'Aura' },
 ] as const
 
 export default function LabHeader() {
-  const path = usePathname()
+  // the same on k1n0.art (/editor) and on the app's own route (/klab/editor)
+  const path = (usePathname() || '').replace(/^\/klab(?=\/|$)/, '') || '/'
   return (
     <header className="lab-head">
-      <Link href="/klab" className="lab-brand" aria-label="THE K.LAB home">
+      <Link href="/" className="lab-brand" aria-label="THE K.LAB home">
         <span className="lab-brand__mark"><LabMark size={34} /></span>
         <span className="lab-brand__name">THE K.LAB</span>
       </Link>
@@ -29,11 +30,11 @@ export default function LabHeader() {
             {t.name}
           </Link>
         ))}
-        <Link href="/klab/mine" className="lab-nav__link lab-nav__mine" aria-current={path === '/klab/mine' ? 'page' : undefined}>
+        <Link href="/mine" className="lab-nav__link lab-nav__mine" aria-current={path === '/mine' ? 'page' : undefined}>
           <span><Zt>My K1N0</Zt></span>
         </Link>
       </nav>
-      <Link href="/" className="lab-nav__home">kancuno.com <span aria-hidden="true">↗</span></Link>
+      <Link href="https://www.kancuno.com" className="lab-nav__home">kancuno.com <span aria-hidden="true">↗</span></Link>
     </header>
   )
 }

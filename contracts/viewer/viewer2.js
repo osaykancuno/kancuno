@@ -153,15 +153,15 @@ float f=smoothstep(fog.x,fog.y,distance(vw,eye));gl_FragColor=vec4(mix(k,bg,f),1
   }
   const chip = (a, v, label, on, cls, c) => `<button type="button" class="c" data-a="${a}" data-v="${v}" aria-pressed="${on}"><b class="${cls}" style="--c:${rgb(c)}"></b>${label}</button>`
   // the look's link: marketplaces often frame the piece with no new tabs (OpenSea: sandbox allow-scripts
-  // only), so "Keep this look" opens it where it can and otherwise copies it; the field below always shows it
+  // only), so "Keep this look" opens it where it can and otherwise copies it (the field shows only if copying fails)
   let url = '', copied = 0
   function link() {
     if (!G) return
     const lk = lookNow(), u = G.querySelector('.u'), n = G.querySelector('.n')
-    const nu = `https://www.kancuno.com/klab/token?id=${ID}&look=0x${lk.map(hex).join('')}`
+    const nu = `https://k1n0.art/token?id=${ID}&look=0x${lk.map(hex).join('')}`
     if (nu !== url) { url = nu; copied = 0 }
     if (u) u.value = url
-    const m = copied ? (copied > 1 ? 'Link copied. Paste it in a new tab: the holder keeps the look there, for the gas.' : 'Copy the link above and open it in a new tab.')
+    const m = copied ? (copied > 1 ? 'Link copied. Paste it in a new tab: the holder keeps the look there, for the gas.' : 'This page cannot copy: select the link above and open it in a new tab.')
       : lk.slice(0, 5).some((v, i) => v !== L0[i]) ? 'A preview. Only the holder can keep it on-chain, for the gas.' : 'This is the look on-chain. Try another one.'
     if (n && n.textContent !== m) { n.textContent = m; measure() }
   }
@@ -169,10 +169,10 @@ float f=smoothstep(fog.x,fog.y,distance(vw,eye));gl_FragColor=vec4(mix(k,bg,f),1
     let w = null
     try { w = open(url, '_blank') } catch {}
     if (w) { try { w.opener = null } catch {} return }
-    const u = G.querySelector('.u'); let ok = false
-    try { u.focus(); u.select(); ok = document.execCommand('copy') } catch {}
-    copied = ok ? 2 : 1; link()
-    if (!ok) { u.focus(); u.select() }
+    const u = G.querySelector('.u'), k = G.querySelector('.sv'); let ok = false
+    try { u.select(); ok = document.execCommand('copy') } catch {}
+    u.hidden = ok; if (!ok) u.removeAttribute('aria-hidden'); copied = ok ? 2 : 1; link()
+    if (ok) k.focus(); else u.select()
   }
   function draw() {
     let h = `<span class="o" aria-hidden="true"></span><button type="button" class="x" data-a="x" data-v="0" aria-label="Close">×</button>`
@@ -185,7 +185,7 @@ float f=smoothstep(fog.x,fog.y,distance(vw,eye));gl_FragColor=vec4(mix(k,bg,f),1
       h += `<p class="s">Speed</p><div class="sp">${SPEED.map((n, i) => `<button type="button" data-a="v" data-v="${i}" aria-pressed="${SPD === i}">${n}</button>`).join('')}</div>`
     }
     h += `<p class="vw"><button type="button" data-a="w" data-v="0">Front view</button><button type="button" data-a="w" data-v="1">Back to the on-chain look</button></p>`
-    h += `<button type="button" class="sv" data-a="k" data-v="0">Keep this look ↗</button><input class="u" readonly aria-label="Link to this look on kancuno.com" spellcheck="false"><p class="n" aria-live="polite"></p>`
+    h += `<button type="button" class="sv" data-a="k" data-v="0">Keep this look ↗</button><input class="u" hidden aria-hidden="true" readonly tabindex="-1" aria-label="Link to this look on k1n0.art" spellcheck="false"><p class="n" aria-live="polite"></p>`
     G.innerHTML = h
     K.querySelectorAll('[data-a="s"]').forEach(x => x.setAttribute('aria-pressed', open && sel === +x.dataset.v))
     measure(); link()

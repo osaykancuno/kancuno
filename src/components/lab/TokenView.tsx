@@ -185,7 +185,7 @@ export default function TokenView() {
       setSaving('')
       if (idNow.current !== id) return // the visitor moved to another K1N0 meanwhile
       setFromLink(false)
-      router.replace(`/klab/token?id=${id}`, { scroll: false })
+      router.replace(`/token?id=${id}`, { scroll: false })
       setReload(r => r + 1)
     } catch (e) {
       setSaving('')
@@ -193,7 +193,7 @@ export default function TokenView() {
     }
   }
 
-  const pageUrl = (l?: Look) => `https://www.kancuno.com/klab/token?id=${id}${l ? `&look=${encodeLook(l)}` : ''}`
+  const pageUrl = (l?: Look) => `https://k1n0.art/token?id=${id}${l ? `&look=${encodeLook(l)}` : ''}`
   const copy = async (text: string, what: string) => {
     try { await navigator.clipboard.writeText(text); setCopied(what) } catch { setCopied('Copy failed: select the address bar instead.') }
     setTimeout(() => setCopied(''), 2500)
@@ -202,7 +202,7 @@ export default function TokenView() {
   const remix = () => {
     if (!data) return
     set(designFromColours(data.colours, defaultDesign(), look ?? data.look, `Remix of K1N0 ${id}`))
-    router.push('/klab/editor')
+    router.push('/editor')
   }
 
   const looks = data ? looksTotal(data.history) : 0
@@ -216,19 +216,19 @@ export default function TokenView() {
         <h1 className="lab-tool__title"><Zt>{has ? `K1N0 #${id}` : 'K1N0'}</Zt></h1>
         <p className="lab-note">{data ? <Zt>{id === 0 ? 'The first K1N0' : data.title || 'Untitled'}</Zt> : `One of ${MAX_SUPPLY.toLocaleString('en')}, each with four colours of its own, fully on-chain.`}</p>
         <div className="tv-head__go">
-          <form className="lab-row" onSubmit={e => { e.preventDefault(); const n = Math.floor(Number(goto)); if (goto !== '' && n >= 0 && n <= MAX_SUPPLY) router.push(`/klab/token?id=${n}`) }}>
+          <form className="lab-row" onSubmit={e => { e.preventDefault(); const n = Math.floor(Number(goto)); if (goto !== '' && n >= 0 && n <= MAX_SUPPLY) router.push(`/token?id=${n}`) }}>
             <label className="lab-label" htmlFor="tv-id">Go to #</label>
             <input id="tv-id" className="tv-input" inputMode="numeric" value={goto} onChange={e => setGoto(e.target.value.replace(/\D/g, '').slice(0, 4))} placeholder={String(has ? id : 0)} />
             <button type="submit" className="lab-btn lab-btn--sm">Go</button>
           </form>
-          <Link className="lab-btn lab-btn--sm lab-btn--ghost" href="/klab/mine"><span><Zt>My K1N0</Zt></span></Link>
+          <Link className="lab-btn lab-btn--sm lab-btn--ghost" href="/mine"><span><Zt>My K1N0</Zt></span></Link>
         </div>
       </header>
 
       {!KLAB.live ? (
         <div className="lab-panel lab-section">
           <p>The <Zt>K1N0</Zt> contract is not live yet. Make your K1N0 now: when the mint opens, it is one click away.</p>
-          <Link className="lab-btn lab-btn--primary" href="/klab/editor">Open the K Editor</Link>
+          <Link className="lab-btn lab-btn--primary" href="/editor">Open the K Editor</Link>
         </div>
       ) : (
         <div className="tv-grid">
@@ -304,7 +304,7 @@ export default function TokenView() {
                   <div className="lab-row">
                     <button type="button" className="lab-btn lab-btn--sm" onClick={() => { setDraft(surprise()); setFromLink(false) }}>Surprise me</button>
                     <button type="button" className="lab-btn lab-btn--sm" onClick={() => edit({ yaw: 0, pitch: 74, zoom: 100 })}>Front view</button>
-                    <Link className="lab-btn lab-btn--sm" href="/klab/echo">Echo</Link>
+                    <Link className="lab-btn lab-btn--sm" href="/echo">Echo</Link>
                     {draft && <button type="button" className="lab-btn lab-btn--sm lab-btn--ghost" onClick={() => { setDraft(null); setFromLink(false) }} disabled={!!saving}>Back to the saved look</button>}
                   </div>
 

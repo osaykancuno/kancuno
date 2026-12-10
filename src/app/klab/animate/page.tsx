@@ -5,7 +5,7 @@ import './animate.css'
 export const metadata: Metadata = {
   title: 'Animation Bench',
   description: 'Make K1N0 move. Pick loops, set the period and export a seamless GIF, video or PNG.',
-  alternates: { canonical: '/klab/animate' },
+  alternates: { canonical: '/animate' },
 }
 
 export default function Page() {

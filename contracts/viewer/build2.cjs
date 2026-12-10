@@ -41,7 +41,7 @@ const { minify } = require('../../node_modules/next/dist/compiled/terser')
     '#g .sp button{min-height:32px;border-radius:7px;background:none;font-size:11px;font-weight:600}#g .sp button[aria-pressed=true]{background:#0f0d0a;color:#fff6dc}',
     '#g .vw{display:flex;flex-wrap:wrap;gap:4px 12px;margin:10px 0 0}#g .vw button{padding:6px 0;background:none;font-size:11px;font-weight:600;text-decoration:underline;text-underline-offset:3px}',
     '#g .sv{display:block;margin-top:10px;padding:10px;border-radius:9px;text-align:center;font-weight:800;text-decoration:none;background:#fc98ca;box-shadow:inset 0 -3px 0 rgba(15,13,10,.25)}',
-    '#g .sv{width:100%;cursor:pointer}#g .u{display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:6px 8px;border:1px solid rgba(15,13,10,.25);border-radius:7px;background:#fff;color:#0f0d0a;font:500 10.5px/1.2 ui-monospace,Menlo,Consolas,monospace;text-overflow:ellipsis}',
+    '#g .sv{width:100%;cursor:pointer}#g .u[hidden]{position:fixed;left:-999px;display:block}#g .u{display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:6px 8px;border:1px solid rgba(15,13,10,.25);border-radius:7px;background:#fff;color:#0f0d0a;font:500 10.5px/1.2 ui-monospace,Menlo,Consolas,monospace;text-overflow:ellipsis}',
     '#g .n{margin:7px 0 0;font-size:10.5px;opacity:.7}',
     // the remote: a small K1N0 whose coloured blocks open the tag
     '#k{position:fixed;left:10px;bottom:10px;display:flex;align-items:flex-end;gap:10px;padding:9px 10px 8px;border-radius:12px;background:#fff6dc;box-shadow:0 3px 0 rgba(15,13,10,.9),0 8px 20px rgba(15,13,10,.2)}',

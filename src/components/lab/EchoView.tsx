@@ -174,14 +174,14 @@ export default function EchoView() {
     }
   }
 
-  const echoUrl = () => `https://www.kancuno.com/klab/echo?c=${picked.map(p => p.address).join(',')}`
+  const echoUrl = () => `https://k1n0.art/echo?c=${picked.map(p => p.address).join(',')}`
   const copy = async (text: string, done: string) => {
     try { await navigator.clipboard.writeText(text); setStatus(done) } catch { setStatus('Copy failed: select the address bar instead.') }
   }
   const useInEditor = () => {
     if (!look) return
     set(x => designFromColours(x.look ? coloursFromDesign(x).colours : ORIGINAL, x, look, x.name))
-    router.push('/klab/editor')
+    router.push('/editor')
   }
 
   const shownList = (list ?? []).filter(s => !filter || `${s.name} ${s.symbol ?? ''}`.toLowerCase().includes(filter.toLowerCase()))
@@ -298,7 +298,7 @@ export default function EchoView() {
           {target.kind === 'token' ? (
             <>
               {look
-                ? <Link className="lab-btn lab-btn--primary" href={`/klab/token?id=${target.id}&look=${encodeLook(look)}&from=echo`}><Zt>{`Save it on K1N0 #${target.id}`}</Zt></Link>
+                ? <Link className="lab-btn lab-btn--primary" href={`/token?id=${target.id}&look=${encodeLook(look)}&from=echo`}><Zt>{`Save it on K1N0 #${target.id}`}</Zt></Link>
                 : <button type="button" className="lab-btn lab-btn--primary" disabled><Zt>{`Save it on K1N0 #${target.id}`}</Zt></button>}
               <p className="lab-note">Opens its Look studio with the echo ready: you confirm and save it on-chain, for the gas only. It joins its story of looks.</p>
             </>
@@ -313,7 +313,7 @@ export default function EchoView() {
           )}
           <div className="lab-row">
             <button type="button" className="lab-btn lab-btn--sm" onClick={() => copy(echoUrl(), 'Echo link copied.')} disabled={!look}>Copy the echo link</button>
-            <Link className="lab-btn lab-btn--sm lab-btn--ghost" href="/klab/aura">Wear it next to your PFP · Aura</Link>
+            <Link className="lab-btn lab-btn--sm lab-btn--ghost" href="/aura">Wear it next to your PFP · Aura</Link>
           </div>
           <p className="lab-status" role="status" aria-live="polite">{busy || status}</p>
           {error && <p className="lab-error" role="alert">{error}</p>}

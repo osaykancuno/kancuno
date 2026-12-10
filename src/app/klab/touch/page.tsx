@@ -5,7 +5,7 @@ import './touch.css'
 export const metadata: Metadata = {
   title: 'Touch Field',
   description: 'Move your pointer over K1N0 in 3D and the blocks make way. Push, lift, pull or ripple. Record a clip.',
-  alternates: { canonical: '/klab/touch' },
+  alternates: { canonical: '/touch' },
 }
 
 export default function TouchPage() {

@@ -244,7 +244,7 @@ function walletConnect(): WalletInfo {
     chains: [KLAB.chainId],
     showQrModal: true,
     rpcMap: { [KLAB.chainId]: KLAB.chain.rpcs[0] },
-    metadata: { name: 'THE K.LAB', description: 'K1N0 on Ethereum', url: 'https://www.kancuno.com', icons: ['https://www.kancuno.com/apple-icon.png'] },
+    metadata: { name: 'THE K.LAB', description: 'K1N0 on Ethereum', url: typeof location === 'undefined' ? 'https://k1n0.art' : location.origin, icons: ['https://k1n0.art/klab/k1n0-mark.png'] },
   }) as unknown as Promise<Eip1193 & { connect(): Promise<void>; session?: unknown }>).catch(e => { wcProvider = null; throw e }))
   return {
     id: 'walletconnect',

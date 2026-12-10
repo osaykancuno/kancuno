@@ -11,14 +11,14 @@ import { SHORT } from '@/lib/lab/manifesto'
 import './landing.css'
 
 const TOOLS = [
-  { code: 'T.01', trick: 'editor', name: 'K Editor', href: '/klab/editor', live: true, desc: 'Pick a part of K1N0 in 3D and change it: colours, gradients, patterns, neon, glitch, pixel. Export PNG, GLB, SVG.' },
-  { code: 'T.02', trick: 'pixel', name: 'Pixel Forge', href: '/klab/pixel', live: true, desc: 'Draw K1N0 pixel by pixel, then see it as 3D voxels. Fixed grids, the original colours or any colour. For export: pixel K1N0 are not minted.' },
-  { code: 'T.03', trick: 'animate', name: 'Animation Bench', href: '/klab/animate', live: true, desc: 'Loops for K1N0: glow, bounce, head wave, blink, a full turn, pixel rain. Export GIF or video.' },
-  { code: 'T.04', trick: 'svg', name: 'SVG Suite', href: '/klab/svg', live: true, desc: 'Render, clean and optimise the flat K1N0 as SVG. Download the base files of the framework.' },
-  { code: 'T.05', trick: 'touch', name: 'Touch Field', href: '/klab/touch', live: true, desc: 'Move your pointer over K1N0 and the blocks make way. Tune it, record it.' },
-  { code: 'T.06', trick: 'wrap', name: 'Image Wrap', href: '/klab/wrap', live: true, desc: 'Dress the black base of K1N0 in your picture, the X and the black blocks, like a design object. Its colours stay. Framed by you, in 3D.' },
-  { code: 'T.07', trick: 'echo', name: 'Echo', href: '/klab/echo', live: true, desc: 'K1N0 echoes the collections you carry: pick up to three, each lights a block of its head. From a wallet, read only, or by hand. Save the echo on your K1N0 for the gas only.' },
-  { code: 'T.08', trick: 'aura', name: 'Aura', href: '/klab/aura', live: true, desc: 'Keep your PFP: K1N0 stands next to it. A badge on a corner, a ring, a soft halo. PNG and SVG with a transparent background, made in your browser.' },
+  { code: 'T.01', trick: 'editor', name: 'K Editor', href: '/editor', live: true, desc: 'Pick a part of K1N0 in 3D and change it: colours, gradients, patterns, neon, glitch, pixel. Export PNG, GLB, SVG.' },
+  { code: 'T.02', trick: 'pixel', name: 'Pixel Forge', href: '/pixel', live: true, desc: 'Draw K1N0 pixel by pixel, then see it as 3D voxels. Fixed grids, the original colours or any colour. For export: pixel K1N0 are not minted.' },
+  { code: 'T.03', trick: 'animate', name: 'Animation Bench', href: '/animate', live: true, desc: 'Loops for K1N0: glow, bounce, head wave, blink, a full turn, pixel rain. Export GIF or video.' },
+  { code: 'T.04', trick: 'svg', name: 'SVG Suite', href: '/svg', live: true, desc: 'Render, clean and optimise the flat K1N0 as SVG. Download the base files of the framework.' },
+  { code: 'T.05', trick: 'touch', name: 'Touch Field', href: '/touch', live: true, desc: 'Move your pointer over K1N0 and the blocks make way. Tune it, record it.' },
+  { code: 'T.06', trick: 'wrap', name: 'Image Wrap', href: '/wrap', live: true, desc: 'Dress the black base of K1N0 in your picture, the X and the black blocks, like a design object. Its colours stay. Framed by you, in 3D.' },
+  { code: 'T.07', trick: 'echo', name: 'Echo', href: '/echo', live: true, desc: 'K1N0 echoes the collections you carry: pick up to three, each lights a block of its head. From a wallet, read only, or by hand. Save the echo on your K1N0 for the gas only.' },
+  { code: 'T.08', trick: 'aura', name: 'Aura', href: '/aura', live: true, desc: 'Keep your PFP: K1N0 stands next to it. A badge on a corner, a ring, a soft halo. PNG and SVG with a transparent background, made in your browser.' },
   { code: 'T.09', name: 'Prompt Lab', live: false, desc: 'Describe a K1N0 in words and get a design that follows the framework. Feed it your own JSON.' },
   { code: 'T.10', name: 'Gallery Wall', live: false, desc: 'A public wall of every K1N0 made in the Lab, with likes, downloads and sharing on X.' },
   { code: 'T.11', name: 'Template Vault', href: '#framework', live: true, desc: 'Base files, wireframe, pixel grid and starter designs to build from.' },
@@ -65,7 +65,7 @@ export default function LabHome() {
             <br />CC0, no wallet needed. Mint yours on-chain only if you want.
           </p>
           <div className="kl-cta">
-            <Link href="/klab/editor" className="lab-btn lab-btn--primary">Enter the Lab <span aria-hidden="true">→</span></Link>
+            <Link href="/editor" className="lab-btn lab-btn--primary">Enter the Lab <span aria-hidden="true">→</span></Link>
             <a href="#framework" className="lab-btn lab-btn--ghost">Get the base files</a>
           </div>
           <p className="kl-prompt lab-label" aria-hidden="true">&gt; Culture belongs to the people who create it_</p>
@@ -83,7 +83,7 @@ export default function LabHome() {
           </header>
           <div className="kl-manifesto">
             <div>{SHORT.lines.map(l => <p key={l} className="km-line"><Zt>{l}</Zt></p>)}</div>
-            <Link href="/klab/manifesto" className="lab-btn">Read the manifesto <span aria-hidden="true">→</span></Link>
+            <Link href="/manifesto" className="lab-btn">Read the manifesto <span aria-hidden="true">→</span></Link>
           </div>
         </div>
       </section>
@@ -232,7 +232,7 @@ export default function LabHome() {
           <p className="kl-sub">Minting is optional. The Lab works fully without it. Nobody votes on your <Zt>K1N0</Zt>.</p>
           <div className="kl-cta">
             <a href={COLLECTION_URL} className="lab-btn lab-btn--primary" target="_blank" rel="noopener noreferrer"><span><Zt>See every K1N0 on OpenSea</Zt></span> <span aria-hidden="true">↗</span><span className="lab-sr"> (opens in a new tab)</span></a>
-            <Link href="/klab/mine" className="lab-btn"><span><Zt>Already hold a K1N0? Change its look</Zt></span> <span aria-hidden="true">→</span></Link>
+            <Link href="/mine" className="lab-btn"><span><Zt>Already hold a K1N0? Change its look</Zt></span> <span aria-hidden="true">→</span></Link>
           </div>
         </div>
       </section>
@@ -249,10 +249,10 @@ export default function LabHome() {
             <li><span className="kl-steps__n">02</span><strong>Pick a start</strong><span><Zt>The original K1N0, a preset or a remix.</Zt></span></li>
             <li><span className="kl-steps__n">03</span><strong>Remix</strong><span>Colours, patterns, effects, motion.</span></li>
             <li><span className="kl-steps__n">04</span><strong>Export</strong><span>PNG, GLB, SVG, GIF, video or JSON to reload later.</span></li>
-            <li><span className="kl-steps__n">05</span><strong>Share</strong><span>Post it on X and tag @OsayKancuno, or wear it next to your PFP with <Link href="/klab/aura">Aura</Link>.</span></li>
+            <li><span className="kl-steps__n">05</span><strong>Share</strong><span>Post it on X and tag @OsayKancuno, or wear it next to your PFP with <Link href="/aura">Aura</Link>.</span></li>
           </ol>
           <div className="kl-cta">
-            <Link href="/klab/editor" className="lab-btn lab-btn--primary">Enter the Lab <span aria-hidden="true">→</span></Link>
+            <Link href="/editor" className="lab-btn lab-btn--primary">Enter the Lab <span aria-hidden="true">→</span></Link>
           </div>
         </div>
       </section>

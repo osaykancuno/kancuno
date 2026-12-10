@@ -11,10 +11,11 @@ const DESCRIPTION =
   'K1N0 is an open character with no owner, public domain under CC0. One symbol, infinite variations: create, remix and animate your own K1N0 in the browser, no wallet needed.'
 
 export const metadata: Metadata = {
+  metadataBase: new URL('https://k1n0.art'),
   title: { default: TITLE, template: '%s · THE K.LAB' },
   description: DESCRIPTION,
-  alternates: { canonical: '/klab' },
-  openGraph: { type: 'website', url: '/klab', title: TITLE, description: DESCRIPTION, images: [{ url: '/klab/og-lab.png', width: 1200, height: 630, alt: 'THE K.LAB: one symbol, infinite variations' }] },
+  alternates: { canonical: '/' },
+  openGraph: { type: 'website', siteName: 'THE K.LAB', title: TITLE, description: DESCRIPTION, images: [{ url: '/klab/og-lab.png', width: 1200, height: 630, alt: 'THE K.LAB: one symbol, infinite variations' }] },
   twitter: { card: 'summary_large_image', site: '@OsayKancuno', creator: '@OsayKancuno', title: TITLE, description: DESCRIPTION, images: [{ url: '/klab/og-lab.png', alt: 'THE K.LAB: one symbol, infinite variations' }] },
 }
 
@@ -29,9 +30,9 @@ export default function LabLayout({ children }: { children: React.ReactNode }) {
           <span className="lab-label"><Zt>THE K.LAB · started by K4NCUN0 · K1N0 is CC0</Zt></span>
           <span className="lab-label">Create off-chain. Mint only if you want.</span>
           <span className="lab-foot__links">
-            <Link className="lab-label" href="/klab/manifesto">Manifesto</Link>
+            <Link className="lab-label" href="/manifesto">Manifesto</Link>
             <a className="lab-label" href={COLLECTION_URL} target="_blank" rel="noopener noreferrer">OpenSea ↗<span className="lab-sr"> (the K1N0 collection, opens in a new tab)</span></a>
-            <Link className="lab-label" href="/">kancuno.com</Link>
+            <Link className="lab-label" href="https://www.kancuno.com">kancuno.com</Link>
           </span>
         </footer>
       </div>

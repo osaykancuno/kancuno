@@ -222,7 +222,7 @@ export default function AuraView() {
           )}
         </div>
         <p className="lab-note" style={{ textAlign: 'center' }}>
-          The K1N0 here is the one in the Lab. Change it in the <Link href="/klab/editor">K Editor</Link> or give it an <Link href="/klab/echo">Echo</Link>.
+          The K1N0 here is the one in the Lab. Change it in the <Link href="/editor">K Editor</Link> or give it an <Link href="/echo">Echo</Link>.
         </p>
         <input ref={file} type="file" accept={IMAGE_ACCEPT} hidden onChange={e => { take(e.target.files?.[0]); e.target.value = '' }} />
       </div>

@@ -48,15 +48,18 @@ describe('KLabRenderer3 · the 3D piece with its menu', function () {
   it('changes only the 3D piece and one sentence: image, name, traits, links stay', async () => {
     const before = {}
     for (const id of [0, 1, 8362]) before[id] = json(await klab.tokenURI(id))
-    const cBefore = await klab.contractURI()
+    const cBefore = json(await klab.contractURI())
+    await (await klab.setSite('https://k1n0.art')).wait()
     await expect(klab.setRenderer(await r3.getAddress())).to.emit(klab, 'BatchMetadataUpdate')
-    expect(await klab.contractURI()).to.equal(cBefore)
+    const c = json(await klab.contractURI())
+    expect(c.external_link).to.equal('https://k1n0.art')
+    expect({ ...c, external_link: '' }).to.deep.equal({ ...cBefore, external_link: '' })
     for (const id of [0, 1, 8362]) {
       const a = before[id], b = json(await klab.tokenURI(id))
       expect(b.name).to.equal(a.name)
       expect(b.image).to.equal(a.image)
       expect(b.attributes).to.deep.equal(a.attributes)
-      expect(b.external_url).to.equal(a.external_url)
+      expect(b.external_url).to.equal(`https://k1n0.art/token?id=${id}`)
       expect(b.description).to.equal(a.description.replace('Drag it to turn it.', 'Drag it to turn it; tap a coloured block to try another look.'))
       expect(b.animation_url).to.not.equal(a.animation_url)
       // the page carries dataOf(id) followed by the id as two bytes

@@ -103,7 +103,7 @@ export function MintPanel({ note }: { note?: string }) {
       {check.problems.length > 0 && <ul className="mcheck__list mcheck__list--bad">{check.problems.map(p => <li key={p}>{p}</li>)}</ul>}
       {state === 'taken' && (
         <>
-          <p className="lab-note">Each combination can be minted once. Change one of the four colours to make your own, or <Link href={`/klab/token?id=${taken}`}><Zt>{`see K1N0 #${taken}`}</Zt></Link>.</p>
+          <p className="lab-note">Each combination can be minted once. Change one of the four colours to make your own, or <Link href={`/token?id=${taken}`}><Zt>{`see K1N0 #${taken}`}</Zt></Link>.</p>
           <button type="button" className="lab-btn lab-btn--sm" onClick={findFree} disabled={finding}>{finding ? 'Looking…' : 'Find open colours'}</button>
           {findError && <p className="lab-error" role="alert">{findError}</p>}
         </>
@@ -275,7 +275,7 @@ export default function MintDialog({ onClose }: { onClose: () => void }) {
   }
   const carry = `#k1n0=${data.slice(2, 10)}`
   const shareText = encodeURIComponent(`My K1N0 #${minted} from THE K.LAB by @OsayKancuno: four colours that are mine, fully on-chain, and a look I can keep changing.`)
-  const shareUrl = encodeURIComponent(`https://www.kancuno.com/klab/token?id=${minted}`)
+  const shareUrl = encodeURIComponent(`https://k1n0.art/token?id=${minted}`)
 
   return (
     // Closing is always possible: a transaction already sent goes on in the wallet
@@ -296,7 +296,7 @@ export default function MintDialog({ onClose }: { onClose: () => void }) {
             <div className="mint__done">
               <p className="mint__big">These colours are yours. Now give it a look: an effect for each colour, changeable whenever you like.</p>
               <div className="lab-row">
-                <Link className="lab-btn lab-btn--primary" href={`/klab/token?id=${minted}`} onClick={onClose}>Give it a look</Link>
+                <Link className="lab-btn lab-btn--primary" href={`/token?id=${minted}`} onClick={onClose}>Give it a look</Link>
                 <a className="lab-btn" href={`https://x.com/intent/post?text=${shareText}&url=${shareUrl}`} target="_blank" rel="noopener noreferrer">Share on X</a>
                 <a className="lab-btn lab-btn--ghost" href={tokenMarketUrl(minted)} target="_blank" rel="noopener noreferrer">OpenSea</a>
               </div>
@@ -336,7 +336,7 @@ export default function MintDialog({ onClose }: { onClose: () => void }) {
                     : !KLAB.live ? <span>When the mint opens, the Lab checks that nobody owns these four colours yet.</span>
                       : taken === null ? <span>Checking these colours…</span>
                         : taken === false ? <span>Available. Once minted, nobody can mint these four colours again.</span>
-                          : <span>Already <Link href={`/klab/token?id=${taken}`} onClick={onClose}><Zt>{`K1N0 #${taken}`}</Zt></Link>. Change one colour, or <button type="button" className="tv-linkbtn" disabled={busy || finding} onClick={findFree}>{finding ? 'looking…' : 'find open colours'}</button>.</span>}
+                          : <span>Already <Link href={`/token?id=${taken}`} onClick={onClose}><Zt>{`K1N0 #${taken}`}</Zt></Link>. Change one colour, or <button type="button" className="tv-linkbtn" disabled={busy || finding} onClick={findFree}>{finding ? 'looking…' : 'find open colours'}</button>.</span>}
                   <details className="mint__change" open={!start.exact || !valid || undefined}>
                     <summary>Change the colours</summary>
                     <span>The X and four blocks of the head always stay black.</span>
@@ -396,7 +396,7 @@ export default function MintDialog({ onClose }: { onClose: () => void }) {
               {KLAB.live && wallets.length === 0 && (
                 <p className="lab-note">
                   To mint you need an Ethereum wallet: <a href="https://rabby.io/" target="_blank" rel="noopener noreferrer">Rabby</a>, <a href="https://metamask.io/download/" target="_blank" rel="noopener noreferrer">MetaMask</a>, <a href="https://www.coinbase.com/wallet" target="_blank" rel="noopener noreferrer">Coinbase Wallet</a> or <a href="https://rainbow.me/" target="_blank" rel="noopener noreferrer">Rainbow</a>.
-                  On a phone, open this page in your wallet app: <a href={`https://metamask.app.link/dapp/www.kancuno.com/klab/editor${carry}`}>MetaMask</a> · <a href={`https://go.cb-w.com/dapp?cb_url=${encodeURIComponent(`https://www.kancuno.com/klab/editor${carry}`)}`}>Coinbase</a>. Your colours come along.
+                  On a phone, open this page in your wallet app: <a href={`https://metamask.app.link/dapp/k1n0.art/editor${carry}`}>MetaMask</a> · <a href={`https://go.cb-w.com/dapp?cb_url=${encodeURIComponent(`https://k1n0.art/editor${carry}`)}`}>Coinbase</a>. Your colours come along.
                 </p>
               )}
               {phase === 'pending' && (

@@ -1,5 +1,5 @@
 // The K1N0 manifesto (from Osay's draft, adapted for the Lab's voice). One line per sentence.
-// The landing shows SHORT and links to /klab/manifesto, which shows every stanza.
+// The landing shows SHORT and links to /manifesto (k1n0.art), which shows every stanza.
 
 export interface Stanza { head: string; mark?: string; lines: string[] }
 

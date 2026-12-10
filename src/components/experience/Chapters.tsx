@@ -50,7 +50,7 @@ export function HeroChapter() {
         <div className="k-hero-ctas">
           {/* The handle is a name badge, not a link: X is reached from Contact only */}
           <span className="k-handle k-handle--badge">K4NCUN0</span>
-          <Link className="k-handle k-neon k-hero-lab" href="/klab">
+          <Link className="k-handle k-neon k-hero-lab" href="https://k1n0.art">
             THE K.LAB <span className="k-arrow" aria-hidden="true">→</span>
           </Link>
         </div>

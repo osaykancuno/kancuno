@@ -9,6 +9,7 @@ const archivo = Archivo({ subsets: ['latin'], axes: ['wdth'], variable: '--font-
 const mono = JetBrains_Mono({ subsets: ['latin'], variable: '--font-jbmono', display: 'swap' })
 
 const SITE = 'https://www.kancuno.com'
+const LAB = 'https://k1n0.art' // THE K.LAB's own domain since 2026-12-10
 // Share link and search copy are about Osay only: no community names here
 // (communities stay as context in the chapters, JSON-LD nodes and llms.txt).
 const TITLE = 'KANCUNO - Artist & Builder'
@@ -131,9 +132,9 @@ const JSON_LD = {
     },
     {
       '@type': 'WebApplication',
-      '@id': `${SITE}/klab#app`,
+      '@id': `${LAB}/#app`,
       name: 'THE K.LAB',
-      url: `${SITE}/klab`,
+      url: LAB,
       description:
         'K1N0 is an open character with no owner, public domain under CC0. One symbol, infinite variations: browser tools to create, remix and animate your own K1N0, ' +
         'in 3D: K Editor, Pixel Forge, Animation Bench (GIF and video), SVG Suite, Touch Field, Image Wrap, Echo (K1N0 echoes up to three collections you carry) and Aura (K1N0 as a badge next to your PFP). Creation is off-chain, no wallet needed. ' +
@@ -141,14 +142,14 @@ const JSON_LD = {
       applicationCategory: 'DesignApplication',
       operatingSystem: 'Web browser',
       isAccessibleForFree: true,
-      image: `${SITE}/klab/og-lab.png`,
+      image: `${LAB}/klab/og-lab.png`,
       author: { '@id': PERSON_ID },
     },
     {
       '@type': 'CreativeWork',
-      '@id': `${SITE}/klab#k1n0`,
+      '@id': `${LAB}/#k1n0`,
       name: 'K1N0',
-      url: `${SITE}/klab`,
+      url: LAB,
       description: 'An open character with no owner: seven head blocks over an X. K1N0 and its base files are public domain under CC0 1.0.',
       license: 'https://creativecommons.org/publicdomain/zero/1.0/',
       creator: { '@id': PERSON_ID },

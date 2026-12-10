@@ -7,8 +7,8 @@ import '../landing.css'
 export const metadata: Metadata = {
   title: 'The K1N0 manifesto',
   description: MANIFESTO_DESCRIPTION,
-  alternates: { canonical: '/klab/manifesto' },
-  openGraph: { type: 'article', url: '/klab/manifesto', title: 'The K1N0 manifesto · THE K.LAB', description: MANIFESTO_DESCRIPTION, images: [{ url: '/klab/og-lab.png', width: 1200, height: 630, alt: 'THE K.LAB' }] },
+  alternates: { canonical: '/manifesto' },
+  openGraph: { type: 'article', url: '/manifesto', title: 'The K1N0 manifesto · THE K.LAB', description: MANIFESTO_DESCRIPTION, images: [{ url: '/klab/og-lab.png', width: 1200, height: 630, alt: 'THE K.LAB' }] },
   twitter: { card: 'summary_large_image', site: '@OsayKancuno', title: 'The K1N0 manifesto · THE K.LAB', description: MANIFESTO_DESCRIPTION, images: [{ url: '/klab/og-lab.png', alt: 'THE K.LAB' }] },
 }
 
@@ -40,8 +40,8 @@ export default function ManifestoPage() {
         <p className="kl-prompt lab-label" aria-hidden="true">&gt; Culture belongs to the people who create it_</p>
       </div>
       <div className="kl-cta km-cta">
-        <Link href="/klab/editor" className="lab-btn lab-btn--primary">Enter the Lab <span aria-hidden="true">→</span></Link>
-        <Link href="/klab" className="lab-btn lab-btn--ghost">THE K.LAB</Link>
+        <Link href="/editor" className="lab-btn lab-btn--primary">Enter the Lab <span aria-hidden="true">→</span></Link>
+        <Link href="/" className="lab-btn lab-btn--ghost">THE K.LAB</Link>
       </div>
     </article>
   )
