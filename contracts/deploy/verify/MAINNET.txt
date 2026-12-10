@@ -50,3 +50,21 @@ character with no owner, CC0; links to /klab). Deployed and switched by the owne
 2026-11-19: all six contracts are now verified on Etherscan too (exact match): KLab, KLabRenderer,
 KLabArt3D, KLabArtBg, KLabViewer (through the form above, standard-input.json) and KLabRenderer2
 (forwarded by Sourcify). KLab shows Read/Write Contract on Etherscan.
+
+Third edition (2026-12-10): the 3D piece with its "try a look" menu. KLab now uses KLabRenderer3.
+File: renderer3/standard-input.json (same compiler and settings).
+
+6. KLabRenderer3 (metadata, third edition)
+   https://etherscan.io/verifyContract?a=0x652477d97428fa4a49e2649857075a1be0adb091
+   Contract: src/KLabRenderer3.sol:KLabRenderer3
+   Constructor arguments:
+   000000000000000000000000c2483e18d84d3e991a53f297385b011d5c4bd871
+
+7. KLabViewer2 (the 3D piece, created by KLabRenderer3's constructor)
+   https://etherscan.io/verifyContract?a=0xcb71865b48d1daff68e6b5b84fa3c8c1f1100bf3
+   Contract: src/KLabViewer2.sol:KLabViewer2
+   Constructor arguments: none
+   Its page is the code of 0xffc46030844f9f79f4b04b2a9c25690c0f0f8a4b (a STOP byte, then the HTML; no source to verify).
+
+Sourcify: 6 and 7 verified as exact_match on 2026-12-10. Etherscan's automatic submission was refused that day
+(daily limit); use the form above with renderer3/standard-input.json.

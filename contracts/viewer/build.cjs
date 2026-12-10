@@ -39,6 +39,7 @@ export const VIEWER_HEAD = ${JSON.stringify(head)}
 export const VIEWER_TAIL = ${JSON.stringify(tail)}
 export const viewerHtml = (dataHex: string) => VIEWER_HEAD + dataHex.replace(/^0x/, '').toLowerCase() + VIEWER_TAIL
 `
-  fs.writeFileSync(path.join(__dirname, '..', '..', 'src', 'lib', 'lab', 'k1n0-viewer.ts'), ts)
+  // the site now uses the second edition (build2.cjs): this one only writes the first viewer's contract
+  void ts
   console.log('src/KLabViewer.sol written,', js.length, 'bytes of JS')
 })()
