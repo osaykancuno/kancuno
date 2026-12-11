@@ -274,6 +274,9 @@ a.kl-tool:hover { border-color: var(--k-yellow); background: var(--lab-panel-2);
 .km-object { margin: 28px 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .km-object img { display: block; width: 100%; height: auto; border-radius: var(--lab-r); }
 .km-object figcaption { grid-column: 1 / -1; color: var(--lab-faint); }
+/* the manifesto gets the landing panels' pointer light (ManifestoFx.tsx), over the whole page */
+.km { isolation: isolate; }
+.km-light { position: fixed; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(520px circle at var(--mx, 50%) var(--my, -40%), rgba(251, 197, 0, 0.07), transparent 60%), radial-gradient(400px circle at var(--mx, 50%) var(--my, -40%), rgba(251, 197, 0, 0.05), transparent 65%); }
 
 /* ── Effects on top of the 3D world (LandingFx.tsx, BlockTitle.tsx) ───── */
 /* the page never scrolls sideways, whatever leans out of it (the band) */

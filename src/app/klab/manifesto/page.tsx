@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Zt } from '@/components/lab/Zt'
+import ManifestoFx from '@/components/lab/ManifestoFx'
 import { MANIFESTO, MANIFESTO_DESCRIPTION, MANIFESTO_END } from '@/lib/lab/manifesto'
 import '../landing.css'
 
@@ -15,6 +16,7 @@ export const metadata: Metadata = {
 export default function ManifestoPage() {
   return (
     <article className="kl km" aria-labelledby="km-title">
+      <ManifestoFx />
       <header className="km-head">
         <p className="lab-label">THE K.LAB · Manifesto</p>
         <h1 id="km-title" className="km-title"><Zt>The K1N0 manifesto</Zt></h1>
