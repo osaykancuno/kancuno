@@ -1,7 +1,7 @@
 // Pure K design → SVG string renderer, shared by every K.LAB tool and every export.
 // Animation is a function of time (t, seconds): frame N of a loop is renderSvg(d, { t: N / fps }),
 // so previews, GIF and video always match. No scripts, no CSS animation, no external refs.
-import { BAR, CANVAS, CENTER, FIGURE_BOX, HEAD, HEAD_BOX, HEAD_H, HEAD_W } from './base'
+import { BAR, CANVAS, CENTER, FIGURE_BOX, HEAD, HEAD_BOX, HEAD_H, HEAD_R, HEAD_W } from './base'
 import type { Fill, KDesign, PartId } from './design'
 import { isHex } from './validate'
 
@@ -144,7 +144,7 @@ export function renderSvg(d: KDesign, o: RenderOpts = {}): string {
         }
         const ins = d.head.line ? LINE_W / 2 : 0
         const attrs = d.head.line ? `fill="none" stroke="${p}" stroke-width="${LINE_W}"` : `fill="${p}"`
-        return `<rect x="${n(h.x + ins)}" y="${n(y + ins)}" width="${n(HEAD_W - ins * 2)}" height="${n(hh - ins * 2)}" ${attrs}/>`
+        return `<rect x="${n(h.x + ins)}" y="${n(y + ins)}" width="${n(HEAD_W - ins * 2)}" height="${n(hh - ins * 2)}" rx="${n(Math.max(0, Math.min(HEAD_R, hh / 2) - ins))}" ${attrs}/>`
       })
       fig.push(`<g${dp('head')}>${cubes.join('')}</g>`)
     }

@@ -193,7 +193,7 @@ def draw_lab_k(size):
         for px, py in (p1, p2):
             d.ellipse((px - r * k, py - r * k, px + r * k, py + r * k), fill=INK)
     for x, y, col in LAB_HEAD:
-        d.rectangle((x * k, y * k, (x + 11) * k, (y + 10) * k), fill=col)
+        d.rounded_rectangle((x * k, y * k, (x + 11) * k, (y + 10) * k), radius=1.6 * k, fill=col)
     return img.resize((size, size), Image.LANCZOS)
 
 

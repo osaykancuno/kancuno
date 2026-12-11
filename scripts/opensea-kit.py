@@ -51,7 +51,7 @@ def flat_k(size, bg, body, cubes, zoom=1.0):
         for px, py in (p1, p2):
             d.ellipse((px - r * k, py - r * k, px + r * k, py + r * k), fill=rgb(P[body]))
     for (x, y), c in zip(HEAD, cubes):
-        d.rectangle((off + x * k, off + y * k, off + (x + 11) * k, off + (y + 10) * k), fill=rgb(P[c]))
+        d.rounded_rectangle((off + x * k, off + y * k, off + (x + 11) * k, off + (y + 10) * k), radius=1.6 * k, fill=rgb(P[c]))
     return img.resize((size, size), Image.LANCZOS)
 
 
@@ -74,9 +74,17 @@ def k3d(size, bg, centre, front_l, front_r):
     shadow = Image.new('L', (W, W), 0)
     ds = ImageDraw.Draw(shadow)
     pts = lambda d: [(float(x) * k, float(y) * k) for x, y in (q.split(' ') for q in d[1:-1].split('L'))]
+    # as the contract: every polygon stroked STROKE units wide with round joins (soft clay corners)
+    STROKE = 1.6
+    def soft(dr, poly, c):
+        w, r = round(STROKE * k), STROKE * k / 2
+        dr.polygon(poly, fill=c)
+        dr.line(poly + [poly[0]], fill=c, width=w)
+        for x, y in poly:
+            dr.ellipse((x - r, y - r, x + r, y + r), fill=c)
     for f in FACES:
         if f['group'] == 0:
-            ds.polygon(pts(f['d']), fill=255)
+            soft(ds, pts(f['d']), 255)
     sh = Image.new('RGB', (W, W), tuple(round(v * 0.35) for v in rgb(P[bg])))
     img.paste(sh, (0, 0), shadow.point(lambda v: v * 0.5))
     d = ImageDraw.Draw(img)
@@ -85,9 +93,7 @@ def k3d(size, bg, centre, front_l, front_r):
         if f['group'] == 0:
             continue
         c = _lit(rgb(P[cols[f['group']]]), f['shade'])
-        poly = pts(f['d'])
-        d.polygon(poly, fill=c)
-        d.line(poly + [poly[0]], fill=c, width=max(1, round(0.35 * k)), joint='curve')
+        soft(d, pts(f['d']), c)
     return img.resize((size, size), Image.LANCZOS)
 
 

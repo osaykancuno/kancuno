@@ -52,7 +52,10 @@ const FACES = [
   [[2, 6, 7, 3], [0, 1, 0]], [[0, 1, 5, 4], [0, -1, 0]],
   [[1, 3, 7, 5], [0, 0, 1]], [[0, 4, 6, 2], [0, 0, -1]],
 ]
-function boxFaces(c, s, ry, group) {
+// clay blocks (rounded edges like the site's tools, K Canvas: rd 0.1 the X, 0.085 the head): every
+// visible face is drawn inset by about half rd, with soft corners (see STROKE), over an underlay (the block's outline, rounded)
+// in the shade of the rounded edge, so the edges read as a bevel at any size
+function boxFaces(c, s, ry, group, rd) {
   const k = boxCorners(c, s, ry)
   const cs = Math.cos(ry), sn = Math.sin(ry)
   const out = []
@@ -62,10 +65,21 @@ function boxFaces(c, s, ry, group) {
     if (dot(n, sub(EYE, centre)) <= 0) continue
     const light = Math.max(0, dot(n, LD))
     const shade = Math.min(1, 0.5 + 0.52 * light)
-    out.push({ group, shade, top: n[1] > 0.9, pts: idx.map(i => project(k[i])), depth: project(centre)[2] })
+    const q = idx.map(i => k[i])
+    const pts = q.map((v, j) => {
+      const a = sub(q[(j + 3) % 4], v), b = sub(q[(j + 1) % 4], v), la = Math.hypot(...a), lb = Math.hypot(...b)
+      return project(v.map((x, m) => x + (a[m] / la + b[m] / lb) * rd * 0.55))
+    })
+    out.push({ group, shade, n, top: n[1] > 0.9, pts, depth: project(centre)[2] })
   }
   return out
 }
+// the rounded edge under a block's faces: its projected outline, in the mean light of the visible faces
+function underlay(c, s, ry, group, rd, faces) {
+  const shade = faces.reduce((a, f) => a + f.shade, 0) / faces.length
+  return { group, shade, pts: hull(boxCorners(c, s, ry).map(q => project(q).slice(0, 2))) }
+}
+
 // shadow: the box projected on the floor along the light, as a convex hull
 function hull(pts) {
   const s = pts.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1])
@@ -80,31 +94,71 @@ function shadow(c, s, ry) {
   return { group: 0, shade: 1, pts: hull(g).map(([x, z]) => project([x, 0.002, z])) }
 }
 
-const bars = [BAR_ANGLE, -BAR_ANGLE].map(a => ({ c: [0, BAR_Y, FC], s: BAR, ry: a }))
-const cubes = HEAD.map(([x, y, lv], i) => ({ c: [x, LEVEL[lv], -(y - FC)], s: CUBE, ry: 0, g: CUBE_GROUP[i], row: lv }))
+const bars = [BAR_ANGLE, -BAR_ANGLE].map(a => ({ c: [0, BAR_Y, FC], s: BAR, ry: a, rd: 0.1 }))
+const cubes = HEAD.map(([x, y, lv], i) => ({ c: [x, LEVEL[lv], -(y - FC)], s: CUBE, ry: 0, g: CUBE_GROUP[i], row: lv, rd: 0.085 }))
 
 const faces = []
 for (const b of [...bars, ...cubes]) faces.push(shadow(b.c, b.s, b.ry))
-// the X: sides of both bars first, then both tops (they cross at the same height)
-const barFaces = bars.flatMap(b => boxFaces(b.c, b.s, b.ry, 1))
+// the X: both underlays, then the sides of both bars, then both tops (they cross at the same height)
+const barSets = bars.map(b => { const f = boxFaces(b.c, b.s, b.ry, 1, b.rd); return { b, f } })
+faces.push(...barSets.map(({ b, f }) => underlay(b.c, b.s, b.ry, 1, b.rd, f)))
+const barFaces = barSets.flatMap(x => x.f)
 faces.push(...barFaces.filter(x => !x.top), ...barFaces.filter(x => x.top))
 // the head, back row to front row; in a row, the sides before the centre
 for (const row of [0, 1, 2]) {
   const rc = cubes.filter(q => q.row === row).sort((a, b) => (a.g === 4) - (b.g === 4))
-  for (const q of rc) faces.push(...boxFaces(q.c, q.s, q.ry, q.g).sort((a, b) => b.depth - a.depth))
+  for (const q of rc) {
+    const f = boxFaces(q.c, q.s, q.ry, q.g, q.rd).sort((a, b) => b.depth - a.depth)
+    faces.push(underlay(q.c, q.s, q.ry, q.g, q.rd, f), ...f)
+  }
 }
 
 const r1 = v => Math.round(v * 10) / 10
-const d = pts => 'M' + pts.map(q => `${r1(q[0])} ${r1(q[1])}`).join('L') + 'Z'
-const out = faces.map(x => ({ group: x.group, shade: Math.round(x.shade * 255), d: d(x.pts) }))
+const P = q => `${r1(q[0])} ${r1(q[1])}`
+// soft corners at no cost in bytes: KLabArt3D strokes every face in its own colour, STROKE wide with
+// round joins, so each polygon is stored inset by half of it and the stroke grows it back with rounded corners
+const STROKE = 1.6
+function inset(pts, by) {
+  const n = pts.length
+  const area = pts.reduce((a, q, i) => a + q[0] * pts[(i + 1) % n][1] - pts[(i + 1) % n][0] * q[1], 0)
+  const sg = area > 0 ? 1 : -1
+  // each edge moved inwards by `by`, corners where the moved edges meet
+  const lines = pts.map((a, i) => {
+    const b = pts[(i + 1) % n], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy)
+    const nx = (-dy / l) * sg, ny = (dx / l) * sg
+    return [[a[0] + nx * by, a[1] + ny * by], [dx, dy]]
+  })
+  return lines.map((L1, i) => {
+    const L0 = lines[(i + n - 1) % n], [p0, d0] = L0, [p1, d1] = L1
+    const den = d0[0] * d1[1] - d0[1] * d1[0]
+    if (Math.abs(den) < 1e-9) return p1
+    const t = ((p1[0] - p0[0]) * d1[1] - (p1[1] - p0[1]) * d1[0]) / den
+    return [p0[0] + d0[0] * t, p0[1] + d0[1] * t]
+  })
+}
+// the largest inset (up to half the stroke) that keeps the polygon the same way round
+function soft(pts) {
+  const area = q => q.reduce((a, v, i) => a + v[0] * q[(i + 1) % q.length][1] - q[(i + 1) % q.length][0] * v[1], 0)
+  const xs = pts.map(v => v[0]), ys = pts.map(v => v[1])
+  const inside = v => v[0] >= Math.min(...xs) && v[0] <= Math.max(...xs) && v[1] >= Math.min(...ys) && v[1] <= Math.max(...ys)
+  for (let by = STROKE / 2; by > 0.01; by -= 0.05) {
+    const q = inset(pts, by)
+    if (Math.sign(area(q)) === Math.sign(area(pts)) && Math.abs(area(q)) > 0.05 && q.every(inside)) return q
+  }
+  return pts
+}
+const d = pts => 'M' + soft(pts).map(P).join('L') + 'Z'
+const areaOf = q => Math.abs(q.reduce((a, v, i) => a + v[0] * q[(i + 1) % q.length][1] - q[(i + 1) % q.length][0] * v[1], 0)) / 2
+const out = faces.filter(x => x.group === 0 || areaOf(x.pts) > 0.4).map(x => ({ group: x.group, shade: Math.round(x.shade * 255), d: d(x.pts) }))
 fs.writeFileSync(path.join(__dirname, 'faces.json'), JSON.stringify(out, null, 1))
 
 // preview with the logo's colours (yellow, top ink, centre purple, front pink)
 const col = { 1: [15, 13, 10], 3: [15, 13, 10], 4: [149, 89, 187], 5: [252, 152, 202], 6: [252, 152, 202] }
 const shadeHex = (c, s) => '#' + c.map(v => Math.round(Math.min(255, v * s / 255 + (255 - v) * 0.1 * s / 255)).toString(16).padStart(2, '0')).join('')
 let svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="600" height="600"><rect width="100" height="100" fill="#fbc500"/><g fill="#5a3c00" opacity="0.28">'
+svg = svg.replace('<g fill="#5a3c00" opacity="0.28">', `<g fill="#5a3c00" stroke="#5a3c00" stroke-width="${STROKE}" stroke-linejoin="round" opacity="0.28">`)
 svg += out.filter(x => x.group === 0).map(x => `<path d="${x.d}"/>`).join('') + '</g>'
-svg += out.filter(x => x.group > 0).map(x => `<path d="${x.d}" fill="${shadeHex(col[x.group], x.shade)}" stroke="${shadeHex(col[x.group], x.shade)}" stroke-width="0.35" stroke-linejoin="round"/>`).join('')
+svg += out.filter(x => x.group > 0).map(x => `<path d="${x.d}" fill="${shadeHex(col[x.group], x.shade)}" stroke="${shadeHex(col[x.group], x.shade)}" stroke-width="${STROKE}" stroke-linejoin="round"/>`).join('')
 svg += '</svg>'
 fs.writeFileSync(path.join(__dirname, 'preview.svg'), svg)
 console.log(out.length, 'faces,', out.reduce((n, x) => n + x.d.length, 0), 'bytes of path data')

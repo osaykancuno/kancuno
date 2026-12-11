@@ -26,24 +26,33 @@
   // ── geometry: position, normal, local (-1..1), colour, slot (-1 black, 1 centre, 2/3 front, -2 floor, -3 rain), rain phase
   const V = [], L = 14, HIT = []
   const F = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]
-  function box(cx, cy, cz, sx, sy, sz, ry, c, slot, rain) {
+  // a clay block: rounded edges of radius rd, as the site's tools (K Canvas: 0.1 the X, 0.085 the head);
+  // every face is a grid, each point pulled onto the rounded box, with a smooth normal
+  function box(cx, cy, cz, sx, sy, sz, ry, c, slot, rain, rd) {
     const cs = Math.cos(ry), sn = Math.sin(ry), rot = (x, z) => [x * cs + z * sn, -x * sn + z * cs]
-    if (!rain) HIT.push([cx, cy, cz, sx / 2, sy / 2, sz / 2, cs, sn, slot])
+    const H = [sx / 2, sy / 2, sz / 2], S = rd ? 9 : 1
+    if (!rain) HIT.push([cx, cy, cz, ...H, cs, sn, slot])
     for (const n of F) {
       const u = n[0] ? [0, 1, 0] : [1, 0, 0], v = n[1] ? [0, 0, 1] : n[2] ? [0, 1, 0] : [0, 0, 1]
-      const k = (i, j) => {
-        const l = [n[0] + u[0] * i + v[0] * j, n[1] + u[1] * i + v[1] * j, n[2] + u[2] * i + v[2] * j]
-        const [x, z] = rot(l[0] * sx / 2, l[2] * sz / 2), [nx, nz] = rot(n[0], n[2])
-        return [cx + x, cy + l[1] * sy / 2, cz + z, nx, n[1], nz, ...l, ...c, slot, rain]
+      // grid step g → coordinate on axis a: 0-4 the near edge band (width rd), 5-9 the far one, flat between
+      const at = (a, g) => !rd ? (g * 2 - 1) * H[a] : g < 5 ? -H[a] + rd * g / 4 : H[a] - rd * (9 - g) / 4
+      const k = (gi, gj) => {
+        const p = [0, 1, 2].map(a => n[a] ? n[a] * H[a] : u[a] ? at(a, gi) : at(a, gj))
+        const w = p.map((x, a) => Math.max(-H[a] + rd, Math.min(H[a] - rd, x))), d = p.map((x, a) => x - w[a])
+        const dl = Math.hypot(...d) || 1, m = rd ? d.map(x => x / dl) : n, q = rd ? w.map((x, a) => x + m[a] * rd) : p
+        const [x, z] = rot(q[0], q[2]), [nx, nz] = rot(m[0], m[2])
+        return [cx + x, cy + q[1], cz + z, nx, m[1], nz, q[0] / H[0], q[1] / H[1], q[2] / H[2], ...c, slot, rain]
       }
-      const q = [k(-1, -1), k(1, -1), k(1, 1), k(-1, 1)]
-      for (const i of [0, 1, 2, 0, 2, 3]) V.push(...q[i])
+      for (let i = 0; i < S; i++) for (let j = 0; j < S; j++) {
+        const q = [k(i, j), k(i + 1, j), k(i + 1, j + 1), k(i, j + 1)]
+        for (const e of [0, 1, 2, 0, 2, 3]) V.push(...q[e])
+      }
     }
   }
   const FC = 0.56, A = 47.5 * Math.PI / 180, P = 1.24, R = 0.82, Fr = 1.22, LV = [0.4, 0.5, 0.62]
-  for (const a of [A, -A]) box(0, 0.35, FC, 3.62, 0.62, 1, a, INK, -1, 0)
+  for (const a of [A, -A]) box(0, 0.35, FC, 3.62, 0.62, 1, a, INK, -1, 0, .1)
   ;[[-P / 2, Fr + R * 2, 0, -1], [P / 2, Fr + R * 2, 0, -1], [-P, Fr + R, 1, -1], [0, Fr + R, 1, 1], [P, Fr + R, 1, -1], [-P / 2, Fr, 2, 2], [P / 2, Fr, 2, 3]]
-    .forEach(([x, y, lv, s]) => box(x, LV[lv], -(y - FC), 1, 0.8, 1, 0, s > 0 ? SLOT[s] : INK, s, 0))
+    .forEach(([x, y, lv, s]) => box(x, LV[lv], -(y - FC), 1, 0.8, 1, 0, s > 0 ? SLOT[s] : INK, s, 0, .085))
   const figN = V.length / L
   // pixel rain: always built, drawn only while the background effect is Pixel rain (5)
   for (let i = 0; i < 18; i++) {

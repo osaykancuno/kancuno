@@ -6,7 +6,8 @@ import {KLabFaces} from "./KLabFaces.sol";
 /// @title THE K.LAB · the K1N0 image
 /// @notice Draws a K1N0 as an SVG: the clay K in 3D (faces projected once, see KLabFaces), lit
 /// like on kancuno.com, in its four colours on a black K, with the effects of its current look
-/// animated in SMIL. Pure: same data, same image.
+/// animated in SMIL. Pure: same data, same image. Clay blocks with soft edges (second edition):
+/// every face and shadow is stroked 1.6 units wide with round joins over a polygon stored inset by half.
 ///
 /// data = colours (4: background, centre, front left, front right; the X and the four other blocks
 /// of the head are always black) · look (8: effects of background, centre, front left, front right
@@ -164,7 +165,7 @@ contract KLabArt3D is KLabArtBase {
 
     function _shadow(S memory s) private pure returns (bytes memory g) {
         (uint256 r, uint256 gg, uint256 b) = _rgb(s.col[0]);
-        g = abi.encodePacked('<g fill="', _hex((r * 35) / 100, (gg * 35) / 100, (b * 35) / 100), '" opacity="0.5">');
+        g = abi.encodePacked('<g fill="', _hex((r * 35) / 100, (gg * 35) / 100, (b * 35) / 100), '" stroke="', _hex((r * 35) / 100, (gg * 35) / 100, (b * 35) / 100), '" stroke-width="1.6" stroke-linejoin="round" opacity="0.5">');
         bytes memory F = KLabFaces.FACES;
         for (uint256 p = 0; p < F.length; ) {
             uint256 len = uint8(F[p + 2]);
@@ -191,13 +192,13 @@ contract KLabArt3D is KLabArtBase {
         bytes memory col = _lit(c, shade);
         if (fx == 6) {
             // neon: the light runs along the edges (and glows, filter kg)
-            return abi.encodePacked('<path d="', d, '" fill="', col, '" stroke="', _mix(c, 35), '" stroke-width="0.7" stroke-linejoin="round"/>');
+            return abi.encodePacked('<path d="', d, '" fill="', col, '" stroke="', _mix(c, 35), '" stroke-width="1.6" stroke-linejoin="round"/>');
         }
         if (fx == 7) {
             // metal: a bright edge (and a glint that crosses it, filter km)
-            return abi.encodePacked('<path d="', d, '" fill="', col, '" stroke="', _mix(c, 60), '" stroke-width="0.3" stroke-linejoin="round"/>');
+            return abi.encodePacked('<path d="', d, '" fill="', col, '" stroke="', _mix(c, 45), '" stroke-width="1.6" stroke-linejoin="round"/>');
         }
-        return abi.encodePacked('<path d="', d, '" fill="', col, '" stroke="', col, '" stroke-width="0.35" stroke-linejoin="round"/>');
+        return abi.encodePacked('<path d="', d, '" fill="', col, '" stroke="', col, '" stroke-width="1.6" stroke-linejoin="round"/>');
     }
 
     function _groupAttrs(S memory s, uint8 fx) private pure returns (bytes memory) {
