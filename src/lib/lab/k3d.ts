@@ -451,36 +451,57 @@ export class KRenderer {
       }
     }
 
-    // Neon edges: 12 thin bars per box, bright enough for the bloom
+    // Neon edges: thin bars along the rounded edges of each block, bright enough for the bloom
     if (edgeList.length) {
       const mat = this.track(new MeshBasicMaterial({ color: 0xffffff, toneMapped: false }))
-      const n = edgeList.length * 12
+      const n = edgeList.length * 36 // per block: 12 edges + 24 corner chords
       const mesh = this.track(new InstancedMesh(KRenderer.thinGeo, mat, n))
       const base: Matrix4[] = []
       const owner: number[] = []
       const t = 0.055
       let k = 0
       const brightness = 1.6 + glow * 2.4
+      // the outline follows the clay's rounded edges: each edge runs along the middle of its fillet (45°),
+      // and at every corner three short chords meet on the corner's rounding, so no sharp corner shows
+      const q = new Quaternion(), X = new Vector3(1, 0, 0), dir = new Vector3()
+      const bar = (p0: Vector3, p1: Vector3) => {
+        dir.subVectors(p1, p0)
+        const len = dir.length()
+        this.o.position.addVectors(p0, p1).multiplyScalar(0.5)
+        this.o.quaternion.copy(q.setFromUnitVectors(X, dir.normalize()))
+        this.o.scale.set(len + t, t, t)
+        this.o.updateMatrix()
+        return this.o.matrix.clone()
+      }
+      const segs: [Matrix4, number, Color][] = []
       for (const e of edgeList) {
-        const [w, h, dd] = e.size
-        const segs: [number, number, number, number, number, number][] = []
-        for (const a of [-1, 1]) for (const b of [-1, 1]) {
-          segs.push([0, (a * h) / 2, (b * dd) / 2, w + t, t, t])
-          segs.push([(a * w) / 2, 0, (b * dd) / 2, t, h + t, t])
-          segs.push([(a * w) / 2, (b * h) / 2, 0, t, t, dd + t])
+        const r = e.size[0] > 2 ? 0.1 : 0.085 // as the clay: RoundedBoxGeometry radius of the X / the head
+        const H = e.size.map(v => v / 2)
+        const m45 = (v: number) => v - r + r / Math.SQRT2 // the middle of a fillet, on one axis
+        const corner = (v: number) => v - r + r / Math.sqrt(3) // the middle of a corner's rounding
+        for (let ax = 0; ax < 3; ax++) {
+          const [u, w] = [0, 1, 2].filter(a => a !== ax)
+          for (const a of [-1, 1]) for (const b of [-1, 1]) {
+            const p0 = new Vector3(), p1 = new Vector3()
+            p0.setComponent(u, a * m45(H[u])).setComponent(w, b * m45(H[w])).setComponent(ax, -(H[ax] - r))
+            p1.copy(p0).setComponent(ax, H[ax] - r)
+            segs.push([e.m.clone().multiply(bar(p0, p1)), e.owner, e.color])
+            for (const end of [p0, p1]) { // chord from the edge's end to the corner's middle
+              const c = new Vector3()
+              for (let i = 0; i < 3; i++) c.setComponent(i, Math.sign(end.getComponent(i) || 1) * corner(H[i]))
+              c.setComponent(ax, Math.sign(end.getComponent(ax)) * corner(H[ax]))
+              segs.push([e.m.clone().multiply(bar(end, c)), e.owner, e.color])
+            }
+          }
         }
-        for (const [x, y, zz, sx, sy, sz] of segs) {
-          this.o.position.set(x, y, zz)
-          this.o.rotation.set(0, 0, 0)
-          this.o.scale.set(sx, sy, sz)
-          this.o.updateMatrix()
-          const m = e.m.clone().multiply(this.o.matrix)
-          base.push(m)
-          owner.push(e.owner)
-          mesh.setMatrixAt(k, m)
-          mesh.setColorAt(k, e.color.clone().multiplyScalar(brightness))
-          k++
-        }
+      }
+      this.o.quaternion.identity()
+      for (const [m, own, c] of segs) {
+        base.push(m)
+        owner.push(own)
+        mesh.setMatrixAt(k, m)
+        mesh.setColorAt(k, c.clone().multiplyScalar(brightness))
+        k++
       }
       mesh.frustumCulled = false
       this.edges = { mesh, base, owner }

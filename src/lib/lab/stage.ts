@@ -8,12 +8,13 @@
 // Effects light and move K1N0, they never change its form: parts move as whole blocks.
 
 import {
-  AdditiveBlending, BoxGeometry, BufferGeometry, CanvasTexture, Color, DirectionalLight, DoubleSide, EdgesGeometry, Float32BufferAttribute,
+  AdditiveBlending, BufferGeometry, CanvasTexture, Color, DirectionalLight, DoubleSide, EdgesGeometry, Float32BufferAttribute,
   Fog, Group, HemisphereLight, InstancedBufferAttribute, InstancedMesh, LineBasicMaterial, LineSegments, MathUtils, Matrix4, Mesh,
   MeshBasicMaterial, MeshLambertMaterial, MeshStandardMaterial, NeutralToneMapping, Object3D, PCFSoftShadowMap, PerspectiveCamera, Plane,
   PMREMGenerator, Raycaster, RepeatWrapping, RingGeometry, Scene, SRGBColorSpace, TorusGeometry, Vector2, Vector3, WebGLRenderer,
 } from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
+import { clayBox } from './clay'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { BAR_ANGLE, BAR_SIZE, BAR_Y, CUBE_SIZE, FLAT_CENTER, HEAD_POS, LEVEL } from '@/lib/world/figure'
 import { K1N0, MAX_SUPPLY } from './onchain'
@@ -232,8 +233,9 @@ export class LabStage {
     this.mats = { ink: mat(K1N0[INK]), centre: mat(K1N0[2]), f1: mat(K1N0[15]), f2: mat(K1N0[15]) }
     this.colours.forEach((c, i) => this.shown[i].set(K1N0[c]))
     this.stripeTex = this.keep(stripes())
-    const barEdges = this.keep(new EdgesGeometry(this.keep(new BoxGeometry(...BAR_SIZE))))
-    const cubeEdges = this.keep(new EdgesGeometry(this.keep(new BoxGeometry(...CUBE_SIZE))))
+    // the sketch's lines: both sides of every rounded edge (as the pencil sheets draw a fillet)
+    const barEdges = this.keep(new EdgesGeometry(this.keep(clayBox(BAR_SIZE[0], BAR_SIZE[1], BAR_SIZE[2], 0.1)), 20))
+    const cubeEdges = this.keep(new EdgesGeometry(this.keep(clayBox(CUBE_SIZE[0], CUBE_SIZE[1], CUBE_SIZE[2], 0.085)), 20))
     figureParts().forEach(part => {
       const m = part.kind === 'bar' ? this.mats.ink
         : part.i === CENTRE ? this.mats.centre : part.i === FRONTS[0] ? this.mats.f1 : part.i === FRONTS[1] ? this.mats.f2 : this.mats.ink
@@ -302,9 +304,10 @@ export class LabStage {
 
     const parts = figureParts()
     const geos = {
-      tile: this.keep(new BoxGeometry(3.4, 0.14, 3.4)),
-      bar: this.keep(new BoxGeometry(...BAR_SIZE)),
-      cube: this.keep(new BoxGeometry(...CUBE_SIZE)),
+      // clay blocks, never sharp: rounded edges at field cost (clay.ts)
+      tile: this.keep(clayBox(3.4, 0.14, 3.4, 0.05)),
+      bar: this.keep(clayBox(BAR_SIZE[0], BAR_SIZE[1], BAR_SIZE[2], 0.1)),
+      cube: this.keep(clayBox(CUBE_SIZE[0], CUBE_SIZE[1], CUBE_SIZE[2], 0.085)),
     }
     const make = (geo: BufferGeometry, per: number) => {
       const m = this.keep(new MeshLambertMaterial({ color: 0xffffff }))
