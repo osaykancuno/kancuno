@@ -1,20 +1,23 @@
-// The mark of THE K.LAB: a K1N0 on cream with a pink centre and lime front blocks (flat, for the
-// header). Not the K4NCUN0 logo: that one is K1N0 #0, the artist's own piece.
+// The mark of THE K.LAB: the flat K1N0 logo (public/klab/logo.svg), framed tight for the header.
+// Not the K4NCUN0 logo: that one is K1N0 #0, the artist's own piece.
+const LAB_MARK_SHAPES = (
+  <>
+    <path d="M340 505 L620 705 M620 505 L340 705" stroke="#0f0d0a" strokeWidth="76" strokeLinecap="round" />
+    <rect x="370" y="221" width="105" height="96" rx="12" fill="#0f0d0a" />
+    <rect x="485" y="221" width="105" height="96" rx="12" fill="#0f0d0a" />
+    <rect x="312" y="317" width="105" height="96" rx="12" fill="#0f0d0a" />
+    <rect x="427" y="317" width="106" height="96" rx="12" fill="#fc98ca" />
+    <rect x="543" y="317" width="105" height="96" rx="12" fill="#0f0d0a" />
+    <rect x="370" y="413" width="105" height="96" rx="12" fill="#c8f04a" />
+    <rect x="485" y="413" width="105" height="96" rx="12" fill="#c8f04a" />
+  </>
+)
+
 export default function LabMark({ size = 28, title }: { size?: number; title?: string }) {
-  const ink = '#0f0d0a'
-  const cube = (x: number, y: number, fill: string) => <rect x={x} y={y} width="6.4" height="6.4" rx="1.3" fill={fill} />
   return (
-    <svg width={size} height={size} viewBox="0 0 32 32" role={title ? 'img' : undefined} aria-hidden={title ? undefined : true} aria-label={title}>
-      <rect width="32" height="32" rx="6" fill="#fff6dc" />
-      <path d="M0 8H32M0 16H32M0 24H32M8 0V32M16 0V32M24 0V32" stroke={ink} strokeOpacity=".12" strokeWidth=".5" />
-      <path d="M9 19 L23 29.5 M23 19 L9 29.5" stroke={ink} strokeWidth="4.2" strokeLinecap="round" />
-      {cube(10.2, 2.2, ink)}
-      {cube(15.4, 2.2, ink)}
-      {cube(6.7, 7.2, ink)}
-      {cube(12.8, 7.2, '#fc98ca')}
-      {cube(18.9, 7.2, ink)}
-      {cube(9.6, 12.2, '#c8f04a')}
-      {cube(16, 12.2, '#c8f04a')}
+    <svg width={size} height={size} viewBox="180 182 600 600" role={title ? 'img' : undefined} aria-hidden={title ? undefined : true} aria-label={title}>
+      <rect x="180" y="182" width="600" height="600" rx="112" fill="#fff6dc" />
+      {LAB_MARK_SHAPES}
     </svg>
   )
 }

@@ -225,7 +225,7 @@ def figure_mask(fig):
     return m.filter(ImageFilter.GaussianBlur(0.6))
 
 
-LAB_MARK = os.path.join(ROOT, 'public/klab/k1n0-mark.png')  # THE K.LAB's own mark: a K1N0 on cream, not the K4NCUN0 logo
+LAB_MARK = os.path.join(ROOT, 'public/klab/k1n0-mark.png')  # THE K.LAB's logo: the flat K1N0 on cream (vector: public/klab/logo.svg), not the K4NCUN0 logo
 
 
 def lab_mark(size, crop=False):
@@ -233,8 +233,8 @@ def lab_mark(size, crop=False):
     m = Image.open(LAB_MARK).convert('RGB')
     if crop:
         w, h = m.size
-        c = round(w * 0.74)
-        cx, cy = w // 2, round(h * 0.44)
+        c = round(w * 0.625)  # the flat logo (960 px): the figure fills 0.54 of it, centred
+        cx, cy = w // 2, round(h * 0.502)
         m = m.crop((cx - c // 2, cy - c // 2, cx - c // 2 + c, cy - c // 2 + c))
     return m.resize((size, size), Image.LANCZOS)
 
@@ -261,7 +261,7 @@ def write_og_lab():
     d.text((x0, 240), 'Infinite', font=big, fill=YELLOW)
     d.text((x0, 320), 'variations.', font=big, fill=YELLOW)
     d.text((x0, 460), 'AN OPEN CHARACTER · NO OWNER · NO WALLET', font=font('mono', 18, 600), fill=(190, 184, 166))
-    d.text((x0, 520), 'kancuno.com/klab', font=font('display', 30, 800, 112), fill=CREAM)
+    d.text((x0, 520), 'k1n0.art', font=font('display', 30, 800, 112), fill=CREAM)
     os.makedirs(os.path.join(ROOT, 'public/klab'), exist_ok=True)
     img.save(os.path.join(ROOT, 'public/klab/og-lab.png'), optimize=True)
 
