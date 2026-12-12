@@ -95,7 +95,9 @@ export async function walletCollections(who: string, next: WalletCursor = null, 
   signal?.addEventListener('abort', stop)
   let page: BsPage
   try {
-    const r = await fetch(`${base}/api/v2/addresses/${addr}/nft/collections?${q}`, { signal: timeout.signal, headers: { accept: 'application/json' } })
+    // /tokens lists one row per collection with its name, holders and spam flag. (/nft/collections
+    // gave the same rows but started failing with 500 for every address on 2026-12-12.)
+    const r = await fetch(`${base}/api/v2/addresses/${addr}/tokens?${q}`, { signal: timeout.signal, headers: { accept: 'application/json' } })
     if (r.status === 429) throw new Error('The public explorer is busy. Wait a minute and try again, or add collections by hand.')
     if (!r.ok) throw new Error('The wallet could not be read right now. Try again, or add collections by hand.')
     page = (await r.json()) as BsPage
