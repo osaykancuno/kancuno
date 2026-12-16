@@ -9,8 +9,8 @@ import {KLabViewer2} from "./KLabViewer2.sol";
 
 /// @title THE K.LAB renderer, third edition
 /// @notice The metadata of a K1N0: the 3D image (KLabArt3D), the interactive 3D piece
-/// (KLabViewer2, with its "try a look" menu), and traits that say its colours by name, the effect
-/// of each colour, its speed and how many looks it has had. data: see KLabArt3D.
+/// (KLabViewer2, with THE K.LAB mark for a random look), and traits that say its colours by name, the effect
+/// of each colour, its speed, motion and finish and how many looks it has had. data: see KLabArt3D.
 /// @dev Same art, words, looks and traits as KLabRenderer2 (it reuses its KLabArt3D). New: the 3D
 /// piece is KLabViewer2, deployed by this constructor (one transaction), and it gets the token id,
 /// so a tap on a coloured block opens a menu to preview other looks right in the marketplace.
@@ -25,13 +25,16 @@ contract KLabRenderer3 {
         viewer = new KLabViewer2();
     }
 
-    /// @notice The looks this renderer draws: effect of the background (0-8), of the centre, front left,
-    /// front right (0-8 each), speed (0-3), 3D view: yaw (int8, x2 degrees), pitch (20-89), zoom (60-190 %).
+    /// @notice The looks this renderer draws: effect of the background (0-12), of the centre, front left,
+    /// front right (0-8 each); byte 4: speed (bits 0-1), motion of the whole K1N0 (bits 2-3: still, bounce,
+    /// sway, breathe), finish (bits 4-7: clay, neon, outline, deep, grain, dyed, tinted, pixel, flat,
+    /// toon, pop art, sketch, riso, stained glass, mosaic, engraving); 3D view: yaw (int8, x2 degrees), pitch (20-89), zoom (60-190 %).
     function validLook(bytes8 l) external pure returns (bool) {
-        for (uint256 i = 0; i < 4; i++) if (uint8(l[i]) > 8) return false;
+        if (uint8(l[0]) > 12) return false;
+        for (uint256 i = 1; i < 4; i++) if (uint8(l[i]) > 8) return false;
         uint8 pitch = uint8(l[6]);
         uint8 zoom = uint8(l[7]);
-        return uint8(l[4]) <= 3 && pitch >= 20 && pitch <= 89 && zoom >= 60 && zoom <= 190;
+        return pitch >= 20 && pitch <= 89 && zoom >= 60 && zoom <= 190;
     }
 
     function tokenURI(uint256 id, bytes calldata data, string calldata site) external view returns (string memory) {
@@ -53,9 +56,9 @@ contract KLabRenderer3 {
             title.length == 0 ? bytes("") : abi.encodePacked(unicode"“", title, unicode"” · "),
             id == 0 ? bytes("K1N0 #0, the first K1N0, minted with the collection. ") : abi.encodePacked("K1N0 #", _u(id), " of 8,362 from THE K.LAB. "),
             "K1N0 is an open character with no owner, public domain under CC0: anyone can use it, remix it and make it their own.\\n\\n",
-            "Its four colours are its own and never change: no other K1N0 can be minted with them.\\n\\nThe look is alive. Whoever holds it can give each colour an effect and turn the 3D view, for the gas only; the image and the 3D piece show the latest look, and every look stays on-chain with who set it",
+            "Its four colours are its own and never change: no other K1N0 can be minted with them.\\n\\nThe look is alive. Whoever holds it can give each colour an effect, the whole K1N0 a motion and a finish made of its own colours, and turn the 3D view, for the gas only; the image and the 3D piece show the latest look, and every look stays on-chain with who set it",
             looks > 1 ? abi.encodePacked(" (this K1N0 has had ", _u(looks), " looks)") : bytes(""),
-            ".\\n\\nFully on-chain on Ethereum: the image, the 3D piece and its story. Drag it to turn it; tap a coloured block to try another look."
+            ".\\n\\nFully on-chain on Ethereum: the image, the 3D piece and its story. Drag it to turn it; tap the mark in the corner for a random look of its own colours."
         );
     }
 
@@ -83,8 +86,17 @@ contract KLabRenderer3 {
     }
 
     function _bgFx(uint8 i) private pure returns (bytes memory) {
-        string[9] memory n = ["Plain", "Glow", "Pulse", "Scanlines", "Grain", "Pixel rain", "Grid", "Stripes", "Dots"];
-        return bytes(n[i <= 8 ? i : 0]);
+        string[13] memory n = ["Plain", "Glow", "Pulse", "Scanlines", "Grain", "Pixel rain", "Grid", "Stripes", "Dots", "Gradient", "Checker", "Spotlight", "Scan beam"];
+        return bytes(n[i <= 12 ? i : 0]);
+    }
+
+    function _motion(uint8 i) private pure returns (bytes memory) {
+        return bytes(["Still", "Bounce", "Sway", "Breathe"][i & 3]);
+    }
+
+    function _finish(uint8 i) private pure returns (bytes memory) {
+        string[16] memory n = ["Clay", "Neon", "Outline", "Deep", "Grain", "Dyed", "Tinted", "Pixel", "Flat", "Toon", "Pop art", "Sketch", "Riso", "Stained glass", "Mosaic", "Engraving"];
+        return bytes(n[i & 15]);
     }
 
     function _t(bytes memory name, bytes memory value) private pure returns (bytes memory) {
@@ -107,6 +119,7 @@ contract KLabRenderer3 {
             _t("Front right effect", _headFx(uint8(d[7]))),
             _t("Speed", bytes(["Slow", "Calm", "Lively", "Fast"][uint8(d[8]) & 3]))
         );
+        t = abi.encodePacked(t, _t("Motion", _motion(uint8(d[8]) >> 2)), _t("Finish", _finish(uint8(d[8]) >> 4)));
         // distinct colours of the four (the black of the K aside)
         uint256 seen;
         uint256 n;

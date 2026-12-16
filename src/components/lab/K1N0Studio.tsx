@@ -6,7 +6,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { ORIGINAL_LOOK, type KDesign } from '@/lib/lab/design'
 import {
-  BG_FX, cleanName, isDefaultName, lookFromDesign, coloursFromDesign, dataHex, designFromColours, HEAD_FX, INK, K1N0, NAMES, SLOTS, SPEEDS, validColours, type Colours, type Look,
+  BG_FX, cleanName, FINISHES, MOTIONS, isDefaultName, lookFromDesign, coloursFromDesign, dataHex, designFromColours, HEAD_FX, INK, K1N0, NAMES, SLOTS, SPEEDS, validColours, type Colours, type Look,
 } from '@/lib/lab/onchain'
 import { exportJson, exportPng } from '@/lib/lab/export'
 import { parseDesignText } from '@/lib/lab/validate'
@@ -47,7 +47,11 @@ const randomK1N0 = (): { colours: Colours; look: Look } => {
     if (validColours(c)) {
       return {
         colours: c,
-        look: L([rnd(0, 8), ...[0, 0, 0].map(() => (Math.random() < 0.3 ? 0 : rnd(1, 8)))] as Look['fx'], rnd(0, 3), rnd(-30, 30) * 2, rnd(52, 84), rnd(88, 120)),
+        look: {
+          ...L([rnd(0, BG_FX.length - 1), ...[0, 0, 0].map(() => (Math.random() < 0.3 ? 0 : rnd(1, 8)))] as Look['fx'], rnd(0, 3), rnd(-30, 30) * 2, rnd(52, 84), rnd(88, 120)),
+          motion: Math.random() < 0.45 ? 0 : rnd(1, 3),
+          finish: Math.random() < 0.25 ? 0 : rnd(1, FINISHES.length - 1),
+        },
       }
     }
   }
@@ -132,7 +136,7 @@ export default function K1N0Studio({ onFree }: { onFree: () => void }) {
         </Section>
 
         <Section title="Look">
-          <p className="lab-note">An effect for each colour, the speed and the 3D view. It is the first look of your K1N0; after the mint you can change it on-chain whenever you like.</p>
+          <p className="lab-note">An effect for each colour, a motion and a finish for the whole K1N0 (made only of its own colours), the speed and the 3D view. It is the first look of your K1N0; after the mint you can change it on-chain whenever you like.</p>
           <div className="tv-fx">
             {SLOTS.map((name, slot) => (
               <label key={name} className="tv-fx__row">
@@ -142,6 +146,20 @@ export default function K1N0Studio({ onFree }: { onFree: () => void }) {
                 </select>
               </label>
             ))}
+          </div>
+          <div className="tv-fx">
+            <label className="tv-fx__row">
+              <span>Motion</span>
+              <select value={look.motion ?? 0} onChange={e => edit({ motion: Number(e.target.value) })}>
+                {MOTIONS.map((n, i) => <option key={n} value={i}>{n}</option>)}
+              </select>
+            </label>
+            <label className="tv-fx__row">
+              <span>Finish</span>
+              <select value={look.finish ?? 0} onChange={e => edit({ finish: Number(e.target.value) })}>
+                {FINISHES.map((n, i) => <option key={n} value={i}>{n}</option>)}
+              </select>
+            </label>
           </div>
           <Seg label="Speed" value={String(look.speed)} options={SPEEDS.map((n, i) => ({ value: String(i), label: n }))} onChange={v => edit({ speed: Number(v) })} />
           <Range label="Turn" min={-180} max={178} step={2} value={look.yaw} format={v => `${v}°`} onChange={v => edit({ yaw: v }, 'k1-yaw')} />

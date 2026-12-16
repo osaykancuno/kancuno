@@ -18,11 +18,15 @@ export const NAMES = ['Yellow', 'Ink', 'Pink', 'Purple', 'Cream', 'Grey', 'Cyan'
 export const INK = 1
 export const SLOTS = ['Background', 'Centre', 'Front left', 'Front right'] as const
 export const HEAD_FX = ['None', 'Glow', 'Pulse', 'Blink', 'Float', 'Shimmer', 'Neon', 'Metal', 'Glitch']
-export const BG_FX = ['Plain', 'Glow', 'Pulse', 'Scanlines', 'Grain', 'Pixel rain', 'Grid', 'Stripes', 'Dots']
+export const BG_FX = ['Plain', 'Glow', 'Pulse', 'Scanlines', 'Grain', 'Pixel rain', 'Grid', 'Stripes', 'Dots', 'Gradient', 'Checker', 'Spotlight', 'Scan beam']
 export const SPEEDS = ['Slow', 'Calm', 'Lively', 'Fast']
+/** The whole K1N0 (renderer update 5): a motion and a finish, both in the look's speed byte. Finishes
+ *  only use the K1N0's own four colours (and ink and white light); the form never changes. */
+export const MOTIONS = ['Still', 'Bounce', 'Sway', 'Breathe']
+export const FINISHES = ['Clay', 'Neon', 'Outline', 'Deep', 'Grain', 'Dyed', 'Tinted', 'Pixel', 'Flat', 'Toon', 'Pop art', 'Sketch', 'Riso', 'Stained glass', 'Mosaic', 'Engraving']
 
 export type Colours = [number, number, number, number] // background, centre, front left, front right
-export interface Look { fx: [number, number, number, number]; speed: number; yaw: number; pitch: number; zoom: number }
+export interface Look { fx: [number, number, number, number]; speed: number; yaw: number; pitch: number; zoom: number; motion?: number; finish?: number }
 export const LOOK_DEFAULT: Look = { fx: [0, 0, 0, 0], speed: 1, yaw: 0, pitch: 74, zoom: 100 }
 export const LOGO_COLOURS: Colours = [0, 3, 2, 2]
 
@@ -184,12 +188,14 @@ export function designFromColours(c: Colours, base: KDesign, look: Look = LOOK_D
 
 export function encodeLook(l: Look): string {
   const yaw = clamp(l.yaw / 2, -128, 127)
-  const b = [...l.fx.map(v => clamp(v, 0, 8)), clamp(l.speed, 0, 3), (yaw + 256) % 256, clamp(l.pitch, 20, 89), clamp(l.zoom, 60, 190)]
+  // byte 4: speed (bits 0-1), motion (bits 2-3), finish (bits 4-7)
+  const sp = clamp(l.speed, 0, 3) | clamp(l.motion ?? 0, 0, 3) << 2 | clamp(l.finish ?? 0, 0, 15) << 4
+  const b = [...l.fx.map((v, i) => clamp(v, 0, i ? HEAD_FX.length - 1 : BG_FX.length - 1)), sp, (yaw + 256) % 256, clamp(l.pitch, 20, 89), clamp(l.zoom, 60, 190)]
   return '0x' + b.map(v => v.toString(16).padStart(2, '0')).join('')
 }
 export function decodeLook(h: string): Look {
   const b = fromHex(h)
-  return { fx: [b[0], b[1], b[2], b[3]], speed: b[4], yaw: ((b[5] << 24) >> 24) * 2, pitch: b[6], zoom: b[7] }
+  return { fx: [b[0], b[1], b[2], b[3]], speed: b[4] & 3, yaw: ((b[5] << 24) >> 24) * 2, pitch: b[6], zoom: b[7], motion: (b[4] >> 2) & 3, finish: b[4] >> 4 }
 }
 
 /** The data the renderer and the 3D piece draw from (KLab.dataOf): colours · look · looks · title */

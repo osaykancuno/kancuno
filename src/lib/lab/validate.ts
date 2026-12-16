@@ -101,10 +101,10 @@ export function parseDesign(input: unknown): KDesign {
   if (isObj(input.look) && Array.isArray(input.look.fx) && input.look.fx.length === 4) {
     const l = input.look
     const int = (v: unknown, a: number, b: number) => (typeof v === 'number' && Number.isInteger(v) && v >= a && v <= b ? v : null)
-    const fx = (l.fx as unknown[]).map(v => int(v, 0, 8))
-    const look = { speed: int(l.speed, 0, 3), yaw: int(l.yaw, -180, 178), pitch: int(l.pitch, 20, 89), zoom: int(l.zoom, 60, 190) }
+    const fx = (l.fx as unknown[]).map((v, i) => int(v, 0, i ? 8 : 12))
+    const look = { speed: int(l.speed, 0, 3), yaw: int(l.yaw, -180, 178), pitch: int(l.pitch, 20, 89), zoom: int(l.zoom, 60, 190), motion: l.motion === undefined ? 0 : int(l.motion, 0, 3), finish: l.finish === undefined ? 0 : int(l.finish, 0, 15) }
     if (fx.every(v => v !== null) && Object.values(look).every(v => v !== null) && (look.yaw as number) % 2 === 0) {
-      d.look = { fx: fx as [number, number, number, number], speed: look.speed!, yaw: look.yaw!, pitch: look.pitch!, zoom: look.zoom! }
+      d.look = { fx: fx as [number, number, number, number], speed: look.speed!, yaw: look.yaw!, pitch: look.pitch!, zoom: look.zoom!, motion: look.motion!, finish: look.finish! }
     }
   }
   return d

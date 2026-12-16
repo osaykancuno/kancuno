@@ -115,7 +115,7 @@ export function MintPanel({ note }: { note?: string }) {
         </>
       )}
       {check.notMinted.length > 0 && (
-        <p className="lab-note"><Zt>{`${check.notMinted.join(', ')}: not part of the mint. After minting, give your K1N0 a look on its page: an effect for each colour (glow, pulse, float, neon, metal…), the speed and the view.`}</Zt></p>
+        <p className="lab-note"><Zt>{`${check.notMinted.join(', ')}: not part of the mint. After minting, give your K1N0 a look on its page: an effect for each colour (glow, pulse, float, neon, metal…), a motion and a finish for the whole K1N0 (neon, toon, pixel, pop art, sketch, riso, stained glass…), the speed and the view.`}</Zt></p>
       )}
       <div className="lab-row">
         <MintButton />
@@ -421,7 +421,7 @@ export default function MintDialog({ onClose }: { onClose: () => void }) {
                 <summary>What you get</summary>
                 <ul>
                   <li>A <Zt>K1N0</Zt> in your four colours, fixed forever and drawn by the contract: a 3D image and an interactive 3D piece you can turn, no IPFS, no server.</li>
-                  <li>A living look: after the mint, give each colour an effect (glow, pulse, float, neon, metal…), set the speed and the view. The colours never change. Each new look costs only gas, shows on-chain and on OpenSea, and stays in its story with your name on it.</li>
+                  <li>A living look: after the mint, give each colour an effect (glow, pulse, float, neon, metal…), the whole K1N0 a motion and a finish made of its own colours (neon, toon, pixel, pop art, sketch, riso, stained glass…), set the speed and the view. The colours never change. Each new look costs only gas, shows on-chain and on OpenSea, and stays in its story with your name on it.</li>
                   <li>When it changes hands, its story goes on: the next holder adds their looks.</li>
                   {KLAB.live && <li><a href={contractUrl()} target="_blank" rel="noopener noreferrer">The contract on Etherscan ↗</a></li>}
                 </ul>

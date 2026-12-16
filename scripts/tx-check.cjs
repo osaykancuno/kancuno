@@ -46,7 +46,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms))
   // ── A. pure codec checks ──
   const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1))
   for (let i = 0; i < 5000; i++) {
-    const l = { fx: [rnd(0, 8), rnd(0, 8), rnd(0, 8), rnd(0, 8)], speed: rnd(0, 3), yaw: rnd(-90, 89) * 2, pitch: rnd(20, 89), zoom: rnd(60, 190) }
+    const l = { fx: [rnd(0, 12), rnd(0, 8), rnd(0, 8), rnd(0, 8)], speed: rnd(0, 3), yaw: rnd(-90, 89) * 2, pitch: rnd(20, 89), zoom: rnd(60, 190), motion: rnd(0, 3), finish: rnd(0, 15) }
     const back = oc.decodeLook(oc.encodeLook(l))
     if (JSON.stringify(back) !== JSON.stringify(l)) { ok(false, 'look roundtrip', JSON.stringify(l) + ' -> ' + JSON.stringify(back)); break }
   }
@@ -60,7 +60,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms))
   for (const l of edgeLooks) {
     const valid = l.fx.every(v => v === 0) && l.speed === 1 && l.yaw >= -180 && l.yaw <= 178 && l.yaw % 2 === 0 && l.pitch >= 20 && l.pitch <= 89 && l.zoom >= 60 && l.zoom <= 190
     ok(valid, 'lookFromDesign in range', JSON.stringify(l))
-    ok(JSON.stringify(oc.decodeLook(oc.encodeLook(l))) === JSON.stringify(l), 'lookFromDesign roundtrip', JSON.stringify(l))
+    ok(oc.encodeLook(oc.decodeLook(oc.encodeLook(l))) === oc.encodeLook(l), 'lookFromDesign roundtrip', JSON.stringify(l))
   }
   for (const p of de.PRESETS) {
     const r = oc.mintReady(p)
@@ -160,7 +160,13 @@ const sleep = ms => new Promise(r => setTimeout(r, ms))
   }
 
   // ── D. setLook dry runs (holder of #0) ──
+  // update 5 looks (backgrounds 9-12, motion, finish) only once the live renderer draws them
+  const v5 = await ch.rpc('eth_call', [{ to: ch.KLAB.address, data: '0xa2dfe825' + '0c000000f2004a64'.padEnd(64, '0') }, 'latest']).then(r => BigInt(r) === 1n, () => false)
+  console.log('live renderer draws update 5 looks:', v5)
+  ok(oc.encodeLook({ fx: [12, 8, 8, 8], speed: 3, motion: 3, finish: 15, yaw: 0, pitch: 74, zoom: 100 }) === '0x0c080808ff004a64', 'update 5 look byte')
+  ok(oc.encodeLook({ fx: [0, 0, 0, 0], speed: 1, yaw: 0, pitch: 74, zoom: 100 }) === '0x0000000001004a64', 'old looks encode as before')
   const looks = [...edgeLooks, oc.LOOK_DEFAULT]
+  if (v5) for (let i = 0; i < 12; i++) looks.push({ fx: [rnd(0, 12), rnd(0, 8), rnd(0, 8), rnd(0, 8)], speed: rnd(0, 3), motion: rnd(0, 3), finish: rnd(0, 15), yaw: rnd(-90, 89) * 2, pitch: rnd(20, 89), zoom: rnd(60, 190) })
   for (let i = 0; i < 24; i++) looks.push({ fx: [rnd(0, 8), rnd(0, 8), rnd(0, 8), rnd(0, 8)], speed: rnd(0, 3), yaw: rnd(-90, 89) * 2, pitch: rnd(20, 89), zoom: rnd(60, 190) })
   looks.push({ fx: [8, 8, 8, 8], speed: 3, yaw: -180, pitch: 20, zoom: 60 }, { fx: [0, 0, 0, 0], speed: 0, yaw: 178, pitch: 89, zoom: 190 })
   for (const l of looks) {

@@ -47,7 +47,7 @@ kancuno.com/klab
 
 2/ Every combination of the four can be minted once. When it is yours, nobody can mint it again. You also pick your number from 1 to 8,362, or press Random.
 
-3/ The look is alive. Glow, pulse, float, neon, metal… one effect per colour, plus speed and 3D view. Gas only, as often as you like, every look on-chain with your name. Anyone can propose a look with a link; only the holder saves it. Or let it echo three collections you carry. When it changes hands, the story goes on.
+3/ The look is alive. Glow, pulse, float, neon, metal… one effect per colour; a motion and a finish for the whole K1N0, from neon and toon to pixel, pop art, riso and stained glass, all in its own colours; plus speed and 3D view. Gas only, as often as you like, every look on-chain with your name. Anyone can propose a look with a link; only the holder saves it. Or let it echo three collections you carry. When it changes hands, the story goes on.
 
 4/ Nothing sits off-chain: the contract draws the 3D image and the interactive piece you turn on OpenSea. No IPFS, no server. 0.0024 ETH. kancuno.com/klab
 

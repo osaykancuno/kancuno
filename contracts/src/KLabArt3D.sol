@@ -8,6 +8,11 @@ import {KLabFaces} from "./KLabFaces.sol";
 /// like on kancuno.com, in its four colours on a black K, with the effects of its current look
 /// animated in SMIL. Pure: same data, same image. Clay blocks with soft edges (second edition):
 /// every face and shadow is stroked 1.6 units wide with round joins over a polygon stored inset by half.
+/// Third edition: four more backgrounds (gradient to the centre colour, checker, spotlight, scan beam)
+/// and, in the look's speed byte (bits 0-1 speed, 2-3 motion, 4-7 finish), a motion (bounce, sway,
+/// breathe) and a finish for the whole K1N0: neon, outline, deep, grain, dyed, tinted, pixel, flat,
+/// toon, and art styles: pop art, sketch, riso, stained glass, mosaic, engraving. Finishes only use
+/// the K1N0's own colours (and ink and white light); the form of K1N0 never changes.
 ///
 /// data = colours (4: background, centre, front left, front right; the X and the four other blocks
 /// of the head are always black) · look (8: effects of background, centre, front left, front right
@@ -21,6 +26,9 @@ abstract contract KLabArtBase {
         uint8[7] col; // palette index per group: 0 background, 1 X, 2 (unused), 3 black blocks, 4 centre, 5 front left, 6 front right
         uint8[7] fx; // effect per group (the coloured blocks only; the black K has none)
         uint8 bgFx;
+        uint8 motion; // 0 still, 1 bounce, 2 sway, 3 breathe
+        uint8 finish; // 0 clay, 1 neon, 2 outline, 3 deep, 4 grain, 5 dyed, 6 tinted, 7 pixel, 8 flat, 9 toon,
+        // 10 pop art, 11 sketch, 12 riso, 13 stained glass, 14 mosaic, 15 engraving
         bytes dur; // loop period, e.g. "2.4s"
         uint256 filters; // which shared filters the drawing needs
     }
@@ -44,6 +52,16 @@ abstract contract KLabArtBase {
     function _lit(uint8 i, uint256 shade) internal pure returns (bytes memory) {
         (uint256 r, uint256 g, uint256 b) = _rgb(i);
         return _hex(_l(r, shade), _l(g, shade), _l(b, shade));
+    }
+
+    // palette colour a moved toward palette colour b by pct (0-100), then lit like the clay
+    function _litMix(uint8 a, uint8 b, uint256 pct, uint256 shade) internal pure returns (bytes memory) {
+        (uint256 r, uint256 g, uint256 bl) = _rgb(a);
+        (uint256 r2, uint256 g2, uint256 b2) = _rgb(b);
+        r = (r * (100 - pct) + r2 * pct) / 100;
+        g = (g * (100 - pct) + g2 * pct) / 100;
+        bl = (bl * (100 - pct) + b2 * pct) / 100;
+        return _hex(_l(r, shade), _l(g, shade), _l(bl, shade));
     }
 
     function _l(uint256 v, uint256 s) internal pure returns (uint256) {
@@ -80,7 +98,8 @@ abstract contract KLabArtBase {
 }
 
 /// @notice The background of a K1N0 image and its effect (plain, glow, pulse, scanlines, grain,
-/// pixel rain, grid, stripes, dots). Split from KLabArt3D so each contract stays small.
+/// pixel rain, grid, stripes, dots, gradient, checker, spotlight, scan beam). Split from KLabArt3D
+/// so each contract stays small.
 contract KLabArtBg is KLabArtBase {
     /// data: the first 9 bytes of the K1N0 data (colours, then the look up to its speed)
     function background(bytes calldata data) external pure returns (bytes memory) {
@@ -97,6 +116,9 @@ contract KLabArtBg is KLabArtBase {
         bytes memory ink = _dark(bg) ? bytes("#ffffff") : bytes("#000000"); // patterns contrast with it
         if (fx == 1) {
             o = abi.encodePacked('<radialGradient id="kb" cx="50%" cy="46%" r="62%"><stop offset="0" stop-color="', _mix(bg, 42), '"/><stop offset="1" stop-color="', _exact(bg), '"/></radialGradient><rect width="100" height="100" fill="url(#kb)"/>');
+        } else if (fx == 9) {
+            // gradient: the background colour turns toward the centre block's colour, bottom left to top right
+            o = abi.encodePacked('<linearGradient id="kb" x1="0" y1="1" x2="1" y2="0"><stop offset=".2" stop-color="', _exact(bg), '"/><stop offset="1" stop-color="', _litMix(bg, s.col[4], 55, 255), '"/></linearGradient><rect width="100" height="100" fill="url(#kb)"/>');
         } else {
             o = abi.encodePacked('<rect width="100" height="100" fill="', _exact(bg), '"/>');
         }
@@ -108,7 +130,15 @@ contract KLabArtBg is KLabArtBase {
             o = abi.encodePacked(o, '<filter id="kn" x="0" y="0" width="100" height="100" filterUnits="userSpaceOnUse"><feTurbulence type="fractalNoise" baseFrequency="1.2" numOctaves="2"/><feColorMatrix type="saturate" values="0"/></filter><rect width="100" height="100" filter="url(#kn)" opacity="0.32" style="mix-blend-mode:overlay"/>');
         } else if (fx == 5) {
             o = abi.encodePacked(o, _rain(s, ink));
-        } else if (fx >= 6) {
+        } else if (fx == 10) {
+            o = abi.encodePacked(o, '<pattern id="kp" patternUnits="userSpaceOnUse" width="12" height="12"><path d="M0 0H6V6H0ZM6 6H12V12H6Z" fill="', ink, '"/></pattern><rect width="100" height="100" fill="url(#kp)" opacity="0.12"/>');
+        } else if (fx == 11) {
+            // spotlight: the room is dark around the light on K1N0
+            o = abi.encodePacked(o, '<radialGradient id="kv" cx="50" cy="44" r="66" gradientUnits="userSpaceOnUse"><stop offset="0.21" stop-opacity="0"/><stop offset="1" stop-opacity="0.62"/></radialGradient><rect width="100" height="100" fill="url(#kv)"/>');
+        } else if (fx == 12) {
+            // scan beam: a band of light that sweeps down the room
+            o = abi.encodePacked(o, '<linearGradient id="kv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity="0.4"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><rect width="100" height="12" y="-12" fill="url(#kv)"><animate attributeName="y" values="-12;100" dur="', s.dur, '" repeatCount="indefinite"/></rect>');
+        } else if (fx >= 6 && fx <= 8) {
             bytes memory tile = fx == 6
                 ? abi.encodePacked('<path d="M0 0H6M0 0V6" stroke="', ink, '" stroke-width="0.35"/>')
                 : fx == 7
@@ -145,16 +175,56 @@ contract KLabArt3D is KLabArtBase {
         s.col = [uint8(data[0]), 1, 1, 1, uint8(data[1]), uint8(data[2]), uint8(data[3])];
         s.fx = [0, 0, 0, 0, uint8(data[5]), uint8(data[6]), uint8(data[7])];
         s.bgFx = uint8(data[4]);
+        s.motion = (uint8(data[8]) >> 2) & 3;
+        s.finish = uint8(data[8]) >> 4;
         s.dur = [bytes("4.8s"), "3.2s", "2.4s", "1.6s"][uint8(data[8]) & 3];
+        // dyed: the X takes the centre colour; tinted: the X leans to front left, the black blocks to front right
+        if (s.finish == 5) s.col[1] = s.col[4];
         uint256 tlen = uint8(data[14]);
 
-        bytes memory body = abi.encodePacked(bg.background(data[:9]), _shadow(s));
-        for (uint256 g = 1; g <= 6; g++) if (g != 2) body = abi.encodePacked(body, _group(s, g));
+        bytes memory fig;
+        for (uint256 g = 1; g <= 6; g++) if (g != 2) fig = abi.encodePacked(fig, _group(s, g));
+        if (s.finish == 2) fig = abi.encodePacked(fig, _outline());
+        if (s.finish == 4) fig = abi.encodePacked('<g filter="url(#kr)">', fig, "</g>");
+        if (s.finish >= 10 && s.finish != 13) fig = abi.encodePacked('<g filter="url(#ka)">', fig, "</g>");
+        bytes memory body = _move(s, _shadow(s), fig);
+        body = abi.encodePacked(bg.background(data[:9]), body);
+        // pixel: the whole picture in big square pixels (2 units, 50 across), as the 3D piece at low resolution
+        if (s.finish == 7) body = abi.encodePacked('<g filter="url(#kz)">', body, "</g>");
         return abi.encodePacked(
             '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="1024" height="1024"><title>',
             tlen == 0 ? bytes("K1N0") : bytes(data[15:15 + tlen]), unicode" · THE K.LAB</title><defs>",
             _filters(s), "</defs>", body, "</svg>"
         );
+    }
+
+    // the motion of the whole K1N0, as in the 3D piece: bounce lifts it off its shadow, sway and
+    // breathe turn and swell it (shadow included) around the middle of the figure
+    function _move(S memory s, bytes memory shadow, bytes memory fig) private pure returns (bytes memory) {
+        bytes memory t = abi.encodePacked(' dur="', s.dur, '" repeatCount="indefinite"');
+        bytes memory ease = ' calcMode="spline" keyTimes="0;0.5;1" keySplines="0.45 0 0.55 1;0.45 0 0.55 1"';
+        if (s.motion == 1) {
+            return abi.encodePacked(shadow, '<g><animateTransform attributeName="transform" type="translate" values="0 0;-1.4 -2.8;0 0"', ease, t, "/>", fig, "</g>");
+        }
+        if (s.motion == 2) {
+            return abi.encodePacked('<g><animateTransform attributeName="transform" type="rotate" values="0 50 41;5 50 41;0 50 41;-5 50 41;0 50 41"', t, "/>", shadow, fig, "</g>");
+        }
+        if (s.motion == 3) {
+            return abi.encodePacked('<g transform="translate(50 41)"><g><animateTransform attributeName="transform" type="scale" values="1;1.06;1"', ease, t, '/><g transform="translate(-50 -41)">', shadow, fig, "</g></g></g>");
+        }
+        return abi.encodePacked(shadow, fig);
+    }
+
+    // outline: a thin light line along every face of the figure
+    function _outline() private pure returns (bytes memory g) {
+        g = '<g fill="none" stroke="#ffffff" stroke-width="0.45" stroke-linejoin="round" opacity="0.85">';
+        bytes memory F = KLabFaces.FACES;
+        for (uint256 p = 0; p < F.length; ) {
+            uint256 len = uint8(F[p + 2]);
+            if (uint8(F[p]) != 0) g = abi.encodePacked(g, '<path d="', _slice(F, p + 3, len), '"/>');
+            p += 3 + len;
+        }
+        g = abi.encodePacked(g, "</g>");
     }
 
     // ── Colours ───────────────────────────────────────────────────────────
@@ -165,7 +235,7 @@ contract KLabArt3D is KLabArtBase {
 
     function _shadow(S memory s) private pure returns (bytes memory g) {
         (uint256 r, uint256 gg, uint256 b) = _rgb(s.col[0]);
-        g = abi.encodePacked('<g fill="', _hex((r * 35) / 100, (gg * 35) / 100, (b * 35) / 100), '" stroke="', _hex((r * 35) / 100, (gg * 35) / 100, (b * 35) / 100), '" stroke-width="1.6" stroke-linejoin="round" opacity="0.5">');
+        g = abi.encodePacked('<g fill="', _hex((r * 35) / 100, (gg * 35) / 100, (b * 35) / 100), '" stroke="', _hex((r * 35) / 100, (gg * 35) / 100, (b * 35) / 100), '" stroke-width="1.6" stroke-linejoin="round" opacity="', s.finish == 3 ? bytes("0.8") : bytes("0.5"), '">');
         bytes memory F = KLabFaces.FACES;
         for (uint256 p = 0; p < F.length; ) {
             uint256 len = uint8(F[p + 2]);
@@ -181,15 +251,31 @@ contract KLabArt3D is KLabArtBase {
         bytes memory F = KLabFaces.FACES;
         for (uint256 p = 0; p < F.length; ) {
             uint256 len = uint8(F[p + 2]);
-            if (uint8(F[p]) == grp) g = abi.encodePacked(g, _face(c, fx, uint8(F[p + 1]), _slice(F, p + 3, len)));
+            if (uint8(F[p]) == grp) g = abi.encodePacked(g, _face(s, grp, c, fx, uint8(F[p + 1]), _slice(F, p + 3, len)));
             p += 3 + len;
         }
-        return abi.encodePacked("<g", _groupAttrs(s, fx), ">", _groupAnim(s, fx, grp), g, "</g>");
+        // neon finish: the whole K1N0 glows, the X and the black blocks too
+        bytes memory a = _groupAttrs(s, fx);
+        if (a.length == 0 && s.finish == 1) { s.filters |= 1; a = ' filter="url(#kg)"'; }
+        return abi.encodePacked("<g", a, ">", _groupAnim(s, fx, grp), g, "</g>");
     }
 
-    function _face(uint8 c, uint8 fx, uint256 shade, bytes memory d) private pure returns (bytes memory) {
-        // every effect keeps the exact palette colour of the block: effects add light and motion only
-        bytes memory col = _lit(c, shade);
+    function _face(S memory s, uint256 grp, uint8 c, uint8 fx, uint256 shade, bytes memory d) private pure returns (bytes memory) {
+        // every effect keeps the K1N0's own colours: effects add light and motion; finishes may only
+        // carry one of its four colours onto the X and the black blocks
+        if (s.finish == 3) shade = (shade * shade) / 220 > 255 ? 255 : (shade * shade) / 220; // deep: stronger light and shade
+        if (s.finish == 8 || s.finish == 9 || s.finish == 10) shade = shade >= 190 ? 250 : 200; // flat / toon / pop art: two tones, like a vector drawing
+        if (s.finish == 13) shade = (shade * 5) / 4 > 255 ? 255 : (shade * 5) / 4; // stained glass: lit from behind
+        bytes memory col = s.finish == 6 && (grp == 1 || grp == 3) ? _litMix(c, s.col[grp == 1 ? 5 : 6], 60, shade) : _lit(c, shade);
+        if (s.finish == 1) {
+            // neon finish: every edge lit, the X in the front left colour, the black blocks in the centre's
+            uint8 e = grp == 1 ? s.col[5] : grp == 3 ? s.col[4] : c;
+            return abi.encodePacked('<path d="', d, '" fill="', col, '" stroke="', _mix(e, 25), '" stroke-width="1.6" stroke-linejoin="round"/>');
+        }
+        if (s.finish == 9 || s.finish == 10 || s.finish == 11 || s.finish == 13) {
+            // toon, pop art, sketch: a dark ink line around every face; stained glass: wider, the lead
+            return abi.encodePacked('<path d="', d, '" fill="', col, '" stroke="#0f0d0a" stroke-width="', s.finish == 13 ? bytes("2.6") : bytes("1.6"), '" stroke-linejoin="round"/>');
+        }
         if (fx == 6) {
             // neon: the light runs along the edges (and glows, filter kg)
             return abi.encodePacked('<path d="', d, '" fill="', col, '" stroke="', _mix(c, 35), '" stroke-width="1.6" stroke-linejoin="round"/>');
@@ -225,6 +311,15 @@ contract KLabArt3D is KLabArtBase {
     function _filters(S memory s) private pure returns (bytes memory f) {
         // the filters are only known after the groups are drawn: draw them first to set the flags
         for (uint256 g = 4; g <= 6; g++) _groupAttrs(s, s.fx[g]);
+        if (s.finish == 1 || s.finish == 13) s.filters |= 1;
+        if (s.finish >= 10) f = abi.encodePacked(f, _art(s));
+        if (s.finish == 7) {
+            f = abi.encodePacked(f, '<filter id="kz" x="0" y="0" width="100" height="100" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="z"/><feFlood x="0.5" y="0.5" width="1" height="1"/><feComposite in2="z" width="2" height="2"/><feTile result="a"/><feComposite in="SourceGraphic" in2="a" operator="in"/><feMorphology operator="dilate" radius="1"/></filter>');
+        }
+        if (s.finish == 4) {
+            // grain: a fine clay texture over the figure only
+            f = abi.encodePacked(f, '<filter id="kr" x="0" y="0" width="100" height="100" filterUnits="userSpaceOnUse"><feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="2" seed="3"/><feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1.1 0.75" result="n"/><feComposite in="n" in2="SourceAlpha" operator="in" result="m"/><feComposite in="m" in2="SourceGraphic" operator="over"/></filter>');
+        }
         bytes memory t = abi.encodePacked(' dur="', s.dur, '" repeatCount="indefinite"');
         if (s.filters & 1 != 0) {
             f = abi.encodePacked(f, '<filter id="kg" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>');
@@ -245,6 +340,35 @@ contract KLabArt3D is KLabArtBase {
             f = abi.encodePacked(f, '<filter id="km" x="0" y="0" width="100" height="100" filterUnits="userSpaceOnUse"><feSpecularLighting in="SourceAlpha" surfaceScale="1" specularConstant="1.1" specularExponent="22" lighting-color="#ffffff" result="l"><fePointLight y="18" z="14" x="10"><animate attributeName="x" values="10;90;10"', t,
                 '/></fePointLight></feSpecularLighting><feComposite in="l" in2="SourceAlpha" operator="in" result="m"/><feComposite in="SourceGraphic" in2="m" operator="arithmetic" k2="1" k3="0.55"/></filter>');
         }
+    }
+
+    // The art styles: a texture tiled across the figure (and only the figure), or the riso ghost.
+    // Tiles in picture units (100 across), the same sizes as the 3D piece draws them.
+    function _art(S memory s) private pure returns (bytes memory f) {
+        f = '<filter id="ka" x="0" y="0" width="100" height="100" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="z"/>';
+        if (s.finish == 12) {
+            // riso: the figure printed a second time in the front left colour, a little off register
+            return abi.encodePacked(f, '<feFlood flood-color="', _exact(s.col[5]), '" flood-opacity="0.8"/><feComposite in2="SourceAlpha" operator="in"/><feOffset dx="1.2" dy="0.8"/><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>');
+        }
+        if (s.finish == 10) {
+            // pop art: round halftone dots, 3 units apart
+            f = abi.encodePacked(f, _tile("#0f0d0a", "0.7", "0.7", "1.6", "1.6", "3", "t"), '<feGaussianBlur in="t" stdDeviation="0.4"/><feComponentTransfer><feFuncA type="discrete" tableValues="0 0 0.35 0.35"/></feComponentTransfer>');
+        } else if (s.finish == 11) {
+            // sketch: pencil cross-hatching
+            f = abi.encodePacked(f, _tile("#0f0d0a", "0", "0", "0.36", "1.8", "1.8", "a"), _tile("#0f0d0a", "0", "0", "1.8", "0.36", "1.8", "b"), '<feMerge><feMergeNode in="a"/><feMergeNode in="b"/></feMerge><feComponentTransfer><feFuncA type="linear" slope="0.22"/></feComponentTransfer>');
+        } else if (s.finish == 14) {
+            // mosaic: tesserae with light grout
+            f = abi.encodePacked(f, _tile("#fff6dc", "0", "0", "0.35", "2.5", "2.5", "a"), _tile("#fff6dc", "0", "0", "2.5", "0.35", "2.5", "b"), '<feMerge><feMergeNode in="a"/><feMergeNode in="b"/></feMerge><feComponentTransfer><feFuncA type="linear" slope="0.85"/></feComponentTransfer>');
+        } else {
+            // engraving: fine parallel lines
+            f = abi.encodePacked(f, _tile("#0f0d0a", "0", "0", "1.2", "0.45", "1.2", "t"), '<feComponentTransfer><feFuncA type="linear" slope="0.4"/></feComponentTransfer>');
+        }
+        f = abi.encodePacked(f, '<feComposite in2="SourceAlpha" operator="in"/><feComposite in2="SourceGraphic" operator="over"/></filter>');
+    }
+
+    function _tile(bytes memory c, bytes memory x, bytes memory y, bytes memory w, bytes memory h, bytes memory p, bytes memory r) private pure returns (bytes memory) {
+        return abi.encodePacked('<feFlood flood-color="', c, '" x="', x, '" y="', y, '" width="', w, '" height="', h,
+            abi.encodePacked('"/><feComposite in2="z" width="', p, '" height="', p, '"/><feTile result="', r, '"/>'));
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────

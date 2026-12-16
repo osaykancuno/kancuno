@@ -8,7 +8,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { defaultDesign } from '@/lib/lab/design'
 import {
-  BG_FX, coloursFrom, dataHex, decodeLook, designFromColours, encodeLook, HEAD_FX, K1N0, MAX_SUPPLY, NAMES, SLOTS, SPEEDS, type Colours, type Look,
+  BG_FX, coloursFrom, dataHex, decodeLook, designFromColours, encodeLook, FINISHES, HEAD_FX, K1N0, MAX_SUPPLY, MOTIONS, NAMES, SLOTS, SPEEDS, type Colours, type Look,
 } from '@/lib/lab/onchain'
 import {
   canSetLook, collectionUrl, connect, contractUrl, dataOf, discoverWallets, ensureChain, explain, isMinted, KLAB, lookHistory, looksTotal, ownerOf, sendLook, short,
@@ -40,7 +40,7 @@ const parseData = (hex: string) => {
 }
 const when = (t: number) => new Date(t * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 const lookSummary = (l: Look) =>
-  [`bg ${BG_FX[l.fx[0]]}`, ...[1, 2, 3].map(i => `${SLOTS[i].toLowerCase()} ${HEAD_FX[l.fx[i]]}`), SPEEDS[l.speed]].join(' · ')
+  [`bg ${BG_FX[l.fx[0]]}`, ...[1, 2, 3].map(i => `${SLOTS[i].toLowerCase()} ${HEAD_FX[l.fx[i]]}`), SPEEDS[l.speed], ...(l.motion ? [MOTIONS[l.motion]] : []), ...(l.finish ? [FINISHES[l.finish]] : [])].join(' · ')
 /** A look from a shared link, only if every value is one the renderer accepts */
 const lookFromParam = (p: string | null): Look | null => {
   if (!p || !/^0x[0-9a-f]{16}$/i.test(p)) return null
@@ -54,6 +54,8 @@ const rnd = (a: number, b: number) => a + Math.floor(Math.random() * (b - a + 1)
 const surprise = (): Look => ({
   fx: [rnd(0, BG_FX.length - 1), ...[0, 0, 0].map(() => (Math.random() < 0.25 ? 0 : rnd(1, HEAD_FX.length - 1)))] as Look['fx'],
   speed: rnd(0, 3),
+  motion: Math.random() < 0.45 ? 0 : rnd(1, 3),
+  finish: Math.random() < 0.25 ? 0 : rnd(1, FINISHES.length - 1),
   yaw: rnd(-30, 30) * 2,
   pitch: rnd(52, 84),
   zoom: rnd(88, 120),
@@ -284,7 +286,7 @@ export default function TokenView() {
 
               {tab === 'look' && (
                 <section className="lab-panel lab-section" role="tabpanel" tabIndex={0} id="tv-panel-look" aria-labelledby="tv-tab-look">
-                  <p className="lab-note">An effect for each colour, the speed and the view; the colours stay as minted. Anyone can try. The holder saves it on-chain for the gas only.</p>
+                  <p className="lab-note">An effect for each colour, a motion and a finish for the whole K1N0 (made only of its own colours), the speed and the view; the colours stay as minted. Anyone can try. The holder saves it on-chain for the gas only.</p>
                   {/* while a look is being saved, the preview cannot change: the wallet signs exactly what is shown */}
                   <fieldset className="tv-fieldset" disabled={!!saving}>
                   <div className="tv-fx">
@@ -296,6 +298,20 @@ export default function TokenView() {
                         </select>
                       </label>
                     ))}
+                  </div>
+                  <div className="tv-fx">
+                    <label className="tv-fx__row">
+                      <span>Motion</span>
+                      <select value={look.motion ?? 0} onChange={e => edit({ motion: Number(e.target.value) })}>
+                        {MOTIONS.map((n, i) => <option key={n} value={i}>{n}</option>)}
+                      </select>
+                    </label>
+                    <label className="tv-fx__row">
+                      <span>Finish</span>
+                      <select value={look.finish ?? 0} onChange={e => edit({ finish: Number(e.target.value) })}>
+                        {FINISHES.map((n, i) => <option key={n} value={i}>{n}</option>)}
+                      </select>
+                    </label>
                   </div>
                   <Seg label="Speed" value={String(look.speed)} options={SPEEDS.map((n, i) => ({ value: String(i), label: n }))} onChange={v => edit({ speed: Number(v) })} />
                   <Range label="Turn" min={-180} max={178} step={2} value={look.yaw} format={v => `${v}°`} onChange={v => edit({ yaw: v })} />
