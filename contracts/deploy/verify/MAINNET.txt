@@ -1,5 +1,10 @@
 THE K.LAB on Ethereum mainnet: what to paste on Etherscan (Verify & Publish)
 
+IN USE NOW (2026-12-17): KLab 0x25c8518e54b7cbb6cfe16d11bda5d543fb9e397f with update 5 (numbers 14-17 below):
+KLabRenderer3 0x6b1a187d848b9794f5be5b8b99ac40d2c8654d56, KLabViewer2 0x4866d833eff3e963e736a34dccdfd57602c293d6,
+KLabArt3D 0x44ff3311c486b1b137b7038a0cb4c68b931e3d4b, KLabArtBg 0x51fb10bb977fd5caba9cbce7fd11580c17acdd5a, site https://k1n0.art.
+Everything else in this file is history: earlier renderers stay deployed and the owner can switch back.
+
 Every contract: Compiler Type "Solidity (Standard-Json-Input)", Compiler v0.8.28+commit.7893614a,
 License MIT, file standard-input.json (this folder). Etherscan cannot read the constructor arguments
 of contracts made by another contract, so paste them as below (no 0x).
@@ -105,3 +110,45 @@ renderer3/standard-input.json rebuilt with the new viewer. KLab now uses:
 
 Sourcify: 10 and 11 verified as exact_match on 2026-12-10. Checked the same day: token #1's animation_url
 is byte-identical to the local build except for the token's own data. 8 and 9 (update 2) are no longer in use.
+
+Update 4 (2026-12-11): K1N0 in clay blocks with soft edges, in the image and the 3D piece. Same backgrounds
+(4 above). File: update4/standard-input.json. In use until 2026-12-17, now the fallback of update 5.
+
+12. KLabArt3D (update 4)        0xda3e9b3ee39b802946913d7f7d226c31984b87cf
+    Contract: src/KLabArt3D.sol:KLabArt3D
+    Constructor arguments:
+    000000000000000000000000c5faded9412903ddd65b22737ab44c938c7ae599
+
+13. KLabRenderer3 (update 4)    0x5e60497a3a6af6961e267cb4e4350923fb210dcd
+    Contract: src/KLabRenderer3.sol:KLabRenderer3
+    Constructor arguments:
+    000000000000000000000000da3e9b3ee39b802946913d7f7d226c31984b87cf
+    Its KLabViewer2 (created by 13): 0x2a54cf539c254cf07bec4c4d7e24f176e574c1e4, page 0xb8012a6722d1f758e731cdaf7d39cc5704bcf041.
+
+Sourcify: 12, 13 and its viewer exact_match on 2026-12-17. Not submitted to Etherscan.
+
+Update 5 (2026-12-17): the 3D piece has no menu, only THE K.LAB mark in the corner, fading while nobody
+moves; a tap gives a random look made of the K1N0's own colours and "Keep" copies the link to save it on
+k1n0.art. New for every K1N0: backgrounds Gradient, Checker, Spotlight, Scan beam; a motion (Bounce, Sway,
+Breathe); 15 finishes; traits Motion and Finish. File: update5/standard-input.json. KLab now uses:
+
+14. KLabArtBg (update 5)        0x51fb10bb977fd5caba9cbce7fd11580c17acdd5a
+    Contract: src/KLabArt3D.sol:KLabArtBg
+    Constructor arguments: none
+
+15. KLabArt3D (update 5)        0x44ff3311c486b1b137b7038a0cb4c68b931e3d4b
+    Contract: src/KLabArt3D.sol:KLabArt3D
+    Constructor arguments:
+    00000000000000000000000051fb10bb977fd5caba9cbce7fd11580c17acdd5a
+
+16. KLabRenderer3 (update 5)    0x6b1a187d848b9794f5be5b8b99ac40d2c8654d56
+    Contract: src/KLabRenderer3.sol:KLabRenderer3
+    Constructor arguments:
+    00000000000000000000000044ff3311c486b1b137b7038a0cb4c68b931e3d4b
+
+17. KLabViewer2 (update 5, created by 16)   0x4866d833eff3e963e736a34dccdfd57602c293d6
+    Contract: src/KLabViewer2.sol:KLabViewer2
+    Constructor arguments: none
+    Its page is the code of 0x03bc80cf5e1433ae3158a747d2216241b53efa1c.
+
+Etherscan exact match and Sourcify exact_match for 14-17 on 2026-12-17.
