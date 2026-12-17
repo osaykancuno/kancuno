@@ -366,8 +366,8 @@ export default function PixelForge() {
   return (
     <div className="lab-tool">
       <header className="lab-tool__head">
-        <h1 className="lab-tool__title">Pixel Forge</h1>
         <span className="lab-label">T.02</span>
+        <h1 className="lab-tool__title">Pixel Forge</h1>
         <p className="lab-note">Draw K1N0 pixel by pixel.</p>
       </header>
 

@@ -192,6 +192,11 @@ ul { list-style: none; }
   transition: background 0.35s var(--ease-out), color 0.35s var(--ease-out), transform 0.35s var(--ease-out);
 }
 .k-pill:hover { background: var(--k-pink); color: var(--k-ink); transform: translateY(-1px); }
+/* the smallest phones (320px): both header pills stay on one line */
+@media (max-width: 360px) {
+  html .k-pill { white-space: nowrap; padding: 0 12px; font-size: 12px; }
+  .k-header-right { gap: 6px; }
+}
 /* Neon sign: the header pill (JAMVERSE on the intro, THE K.LAB after it) and THE K.LAB in the hero.
    It switches on with a flicker, then breathes, and a quick stutter every few seconds
    catches the eye; brand pink and purple only. */

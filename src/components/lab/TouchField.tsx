@@ -10,6 +10,7 @@ import { attachOrbit, CAM_DEFAULT, isDefaultCam, keyCam, type Cam, type Orbit } 
 import { Range, Section, Seg } from './controls'
 import { useReducedMotion } from './KArt'
 import { MintPanel } from './MintDialog'
+import { Zt } from './Zt'
 
 const KEY = 'klab:touch:v1'
 const DEFAULT: TouchOptions = { mode: 'push', radius: 1.9, strength: 1.1, ease: 6, parts: 'all', field: true }
@@ -237,7 +238,7 @@ export default function TouchField() {
           )}
         </div>
         <p id="tf-help" className="lab-note" style={{ textAlign: 'center' }}>
-          Drag pushes the blocks. Turn the K with Turn, right-drag, Shift+drag or two fingers; scroll to zoom.
+          <Zt>{'Drag pushes the blocks. Turn K1N0 with Turn, right-drag, Shift+drag or two fingers; scroll to zoom.'}</Zt>
           Keyboard: arrows move, Shift+arrows turn, Esc lets go.
         </p>
       </div>

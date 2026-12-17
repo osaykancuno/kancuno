@@ -3,7 +3,7 @@ import { labMeta } from '@/lib/lab/meta'
 import KCanvas from '@/components/lab/KCanvas'
 import './canvas.css'
 
-export const metadata: Metadata = labMeta('K Canvas', 'Paint on K1N0 in 3D: its black base turns white and becomes your canvas. Turn it, zoom on a part and paint right on the clay, with pressure-sensitive brushes, layers, blend modes and symmetry. In your browser, off-chain.', '/canvas')
+export const metadata: Metadata = labMeta('K Canvas', 'Paint on K1N0 in 3D: its black base turns white and becomes your canvas, or paint a K1N0 in its own four colours. Turn it, zoom on a part and paint right on the clay, with pressure-sensitive brushes, layers, blend modes and symmetry. In your browser, off-chain.', '/canvas')
 
 export default function CanvasPage() {
   return <KCanvas />

@@ -77,7 +77,7 @@ export function SvgSuite() {
   return (
     <div className="lab-tool">
       <header className="lab-tool__head">
-        <span className="lab-soon">T.04</span>
+        <span className="lab-label">T.04</span>
         <h1 className="lab-tool__title">SVG Suite</h1>
         <p className="lab-note">Render, clean and download SVG.</p>
       </header>

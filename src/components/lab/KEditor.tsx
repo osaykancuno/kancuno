@@ -124,7 +124,7 @@ export default function KEditor() {
 
       <div className="lab-controls">
         <Section title="Mode">
-          <Seg label="Editing" value="free" options={[{ value: 'k1n0', label: 'K1N0 · mintable' }, { value: 'free', label: 'Open remix' }]}
+          <Seg label="Editing" value="free" options={[{ value: 'k1n0', label: 'K1N0 · on-chain ready' }, { value: 'free', label: 'Open remix' }]}
             onChange={v => { if (v === 'k1n0') toMintMode() }} />
           <p className="lab-note"><Zt>Open remix: everything can change, any colour on any block and every effect of the NFT, CC0, for your own work. K1N0 mode keeps the black X and blocks and the 16 colours, so the design can be minted exactly as shown.</Zt></p>
         </Section>
@@ -298,8 +298,8 @@ export default function KEditor() {
           {error && <p className="lab-error" role="alert">{error}</p>}
           <p className="lab-note">PNG follows the view (3D or flat). Your design is saved in this browser.</p>
           <div className="mcheck" data-state="free">
-            <p className="mcheck__title"><i aria-hidden="true" /><span>An open remix is yours to export, not to mint</span></p>
-            <p className="lab-note"><Zt>To mint, switch to K1N0 mode: your colours move to the nearest of the 16, the X and the other blocks turn black, the view stays. The look keeps the effects of the background and the three coloured blocks, the motion, the finish and the speed; Lab effects, loops and effects on the X and the black blocks are left out (Undo brings them back).</Zt></p>
+            <p className="mcheck__title"><i aria-hidden="true" /><span>An open remix is yours to export, not to reveal</span></p>
+            <p className="lab-note"><Zt>To reveal it as a K1N0, switch to K1N0 mode: your colours move to the nearest of the 16, the X and the other blocks turn black, the view stays. The look keeps the effects of the background and the three coloured blocks, the motion, the finish and the speed; Lab effects, loops and effects on the X and the black blocks are left out (Undo brings them back).</Zt></p>
             <button type="button" className="lab-btn lab-btn--primary" onClick={toMintMode}><span><Zt>Switch to K1N0 mode</Zt></span></button>
           </div>
         </Section>

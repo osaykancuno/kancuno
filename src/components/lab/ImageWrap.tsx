@@ -11,6 +11,7 @@ import type { KDesign } from '@/lib/lab/design'
 import { KPreview } from './KArt'
 import { Range, Section, Seg } from './controls'
 import { MintPanel } from './MintDialog'
+import { Zt } from './Zt'
 
 const TARGETS = [
   { value: 'all', label: 'Whole K1N0' },
@@ -119,7 +120,7 @@ export default function ImageWrap() {
           )}
         </div>
         <p className="lab-note" style={{ textAlign: 'center' }}>
-          Drop, paste or choose an image. Drag the K to turn it, scroll to zoom.
+          <Zt>{'Drop, paste or choose an image. Drag K1N0 to turn it, scroll to zoom.'}</Zt>
         </p>
         <input
           ref={file}

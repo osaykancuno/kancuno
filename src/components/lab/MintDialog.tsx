@@ -92,10 +92,10 @@ export function MintPanel({ note }: { note?: string }) {
   const freeLine = !valid || typeof taken === 'number' || !KLAB.live ? '' : taken === false ? 'These four colours are still available.' : net ? '' : 'Checking whether these colours are still available…'
   const offChain = check.notMinted.length > 0
   const title =
-    state === 'bad' ? 'Not mintable yet'
+    state === 'bad' ? 'Not ready to reveal yet'
       : state === 'taken' ? `These colours are already K1N0 #${taken}`
-        : state === 'warn' ? `Mintable, with ${check.changes.length} ${check.changes.length === 1 ? 'change' : 'changes'}`
-          : state === 'ok' ? (offChain ? 'Mint-ready: the colours and the view' : 'Mint-ready: what you see is what you mint')
+        : state === 'warn' ? `Ready to reveal, with ${check.changes.length} ${check.changes.length === 1 ? 'change' : 'changes'}`
+          : state === 'ok' ? (offChain ? 'Ready to reveal: the colours and the view' : 'Ready to reveal: what you see is what you reveal')
             : net ? 'The colours could not be checked' : 'Checking the colours…'
 
   return (

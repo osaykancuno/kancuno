@@ -5,7 +5,7 @@ Everything for the collection page. Images in this folder: `logo.png` (Logo, 350
 ## Collection settings
 
 - **Name:** THE K.LAB
-- **URL slug:** `the-k-lab` (or `k1n0` if taken)
+- **URL slug:** `k1n0` (live: opensea.io/collection/k1n0)
 - **Category:** Art
 - **Links:** Website `https://k1n0.art` · X `https://x.com/OsayKancuno`
 - **Creator earnings:** your choice (the contract's own royalty is 0% until you set it with `setRoyalty`)
@@ -40,7 +40,7 @@ The K1N0 Pass is live.
 
 Mint a pass, then reveal it in THE K.LAB: design your K1N0, pick four colours nobody else has, press Reveal. Then give it a look: an effect for each colour, changed whenever you like, every look kept on-chain.
 
-8,362 · 0.0024 ETH · fully on-chain
+8,361 passes · 0.0024 ETH · fully on-chain
 k1n0.art/reveal
 
 ## Thread (X)

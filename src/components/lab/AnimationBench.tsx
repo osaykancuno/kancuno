@@ -128,7 +128,7 @@ export function AnimationBench() {
   return (
     <div className="lab-tool">
       <header className="lab-tool__head">
-        <span className="lab-soon">T.03</span>
+        <span className="lab-label">T.03</span>
         <h1 className="lab-tool__title">Animation Bench</h1>
         <p className="lab-note">Make K1N0 move. Export a loop.</p>
       </header>

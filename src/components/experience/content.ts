@@ -14,7 +14,7 @@ export const LINKS = {
 }
 
 // Order matters: Osay first (profile, his own experiments), then the work he does for communities
-export const CHAPTER_LABELS = ['Intro', 'Profile', 'Experiments', 'Communities', 'Contact'] as const
+export const CHAPTER_LABELS = ['Intro', 'Profile', 'Side quests', 'Community work', 'Contact'] as const
 
 export const PROFILE = {
   handle: '@osaykancuno',

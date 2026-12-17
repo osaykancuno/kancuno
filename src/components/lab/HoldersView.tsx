@@ -85,7 +85,7 @@ export default function HoldersView() {
     <div className="lab-tool hv">
       <header className="lab-tool__head">
         <span className="lab-label">Holders</span>
-        <h1 className="lab-tool__title"><Zt>Your K1N0</Zt></h1>
+        <h1 className="lab-tool__title"><Zt>My K1N0</Zt></h1>
         <p className="lab-note"><Zt>Hold a K1N0? Find it here and change its look on-chain. The colours stay as minted; everything else keeps moving.</Zt></p>
       </header>
 

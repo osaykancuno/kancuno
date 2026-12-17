@@ -396,6 +396,7 @@ html[data-lab-sheet], html[data-lab-sheet] body { overflow: hidden; }
 .lab-stage {
   position: relative;
   width: min(100%, calc(100vh - 220px));
+  width: min(100%, calc(100svh - 220px)); /* svh: no jump when the phone's toolbar hides */
   min-width: min(100%, 280px);
   aspect-ratio: 1;
   margin: 0 auto;
@@ -724,7 +725,7 @@ html[data-lab-sheet], html[data-lab-sheet] body { overflow: hidden; }
 .k1-sw:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .k1-title { width: 100%; height: 36px; padding: 0 10px; border: 1px solid var(--lab-line-2); border-radius: var(--lab-r); background: var(--lab-bg); color: var(--lab-text); font: inherit; }
 .tv-main { display: flex; flex-direction: column; gap: 8px; }
-.tv-stage { aspect-ratio: 1; width: min(100%, calc(100vh - 210px)); min-width: min(100%, 320px); margin-inline: auto; }
+.tv-stage { aspect-ratio: 1; width: min(100%, calc(100vh - 210px)); width: min(100%, calc(100svh - 210px)); min-width: min(100%, 320px); margin-inline: auto; }
 .tv-stage .k1-piece { height: 100%; }
 .tv-col { display: inline-flex; align-items: center; gap: 6px; margin-right: 12px; font-size: 13px; color: var(--lab-dim); }
 .tv-col i, .tv-fx__row i { width: 14px; height: 14px; border-radius: 3px; border: 1px solid var(--lab-line-2); display: inline-block; }
@@ -820,6 +821,109 @@ html[data-reveal], html[data-reveal] body { overflow: hidden; }
 @keyframes rvs-in { from { opacity: 0; transform: translateY(10px); } }
 @media (prefers-reduced-motion: reduce) { .rvs__big, .rvs__line, .rvs__cta, .rvs__motto, .rvs__say, .rvs__piece { animation: none; } }
 
+/* ── One shell for every page that is not the landing ─────────────────────
+   The landing lives inside the 3D world; the tools, My K1N0, Reveal, the token page and the manifesto
+   get the same atmosphere without a second WebGL: the world's light (yellow, pink, purple) glowing
+   behind a diamond lattice, glass panels like the top bar, and one page head everywhere. */
+.lab:not(:has(.kl-stage)) .lab-main { position: relative; isolation: isolate; }
+.lab:not(:has(.kl-stage)) .lab-main::before,
+.lab:not(:has(.kl-stage)) .lab-main::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+/* the light of the world, drifting very slowly */
+.lab:not(:has(.kl-stage)) .lab-main::before {
+  inset: -12vmax;
+  background:
+    radial-gradient(42vmax 34vmax at 12% 8%, rgba(251, 197, 0, 0.10), transparent 70%),
+    radial-gradient(38vmax 30vmax at 92% 22%, rgba(252, 152, 202, 0.08), transparent 70%),
+    radial-gradient(46vmax 36vmax at 70% 104%, rgba(149, 89, 187, 0.11), transparent 70%);
+  animation: lab-glow 38s ease-in-out infinite alternate;
+}
+@keyframes lab-glow { to { transform: translate3d(3vmax, -2vmax, 0) scale(1.06); } }
+/* the lattice the K1N0 field stands on, fading out towards the bottom */
+.lab:not(:has(.kl-stage)) .lab-main::after {
+  background:
+    repeating-linear-gradient(47.5deg, rgba(255, 246, 220, 0.035) 0 1px, transparent 1px 46px),
+    repeating-linear-gradient(-47.5deg, rgba(255, 246, 220, 0.035) 0 1px, transparent 1px 46px);
+  -webkit-mask: linear-gradient(180deg, #000 0, rgba(0, 0, 0, 0.55) 45%, transparent 92%);
+  mask: linear-gradient(180deg, #000 0, rgba(0, 0, 0, 0.55) 45%, transparent 92%);
+}
+.lab:not(:has(.kl-stage)) .lab-foot { position: relative; background: rgba(15, 13, 10, 0.88); }
+
+/* the page head: the tool's number as a lit chip, the title in the landing's display cut,
+   and a thin line of the bar's light under it */
+.lab-tool__head,
+.kc-head {
+  position: relative;
+  padding-bottom: 14px;
+  margin-bottom: 2px;
+}
+.lab-tool__head::after,
+.kc-head::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(251, 197, 0, 0.75), rgba(252, 152, 202, 0.45) 26%, rgba(149, 89, 187, 0.25) 52%, transparent 80%);
+}
+.lab-tool__head > .lab-label:first-child,
+.kc-head > .lab-label:first-child {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 10px 5px 8px;
+  border: 1px solid rgba(251, 197, 0, 0.42);
+  border-radius: 999px;
+  background: rgba(251, 197, 0, 0.08);
+  color: var(--k-yellow);
+}
+.lab-tool__head > .lab-label:first-child::before,
+.kc-head > .lab-label:first-child::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--k-yellow);
+  box-shadow: 0 0 10px rgba(251, 197, 0, 0.9);
+}
+.lab-tool__title {
+  font-size: clamp(28px, 3.6vw, 46px);
+  line-height: 1;
+  font-weight: 900;
+  font-stretch: 118%;
+  letter-spacing: -0.02em;
+  text-shadow: 0 6px 40px rgba(15, 13, 10, 0.8);
+}
+.lab-tool__head > .lab-note { flex-basis: 100%; font-size: 14px; color: var(--lab-dim); }
+.kc-head > .lab-note { font-size: 14px; } /* K Canvas keeps its lede beside the title: the canvas needs the height */
+
+/* glass panels, like the top bar */
+.lab-panel {
+  background: rgba(23, 20, 15, 0.8);
+  border-color: rgba(255, 246, 220, 0.1);
+  border-radius: 10px;
+  box-shadow: 0 24px 60px -34px rgba(0, 0, 0, 0.95), inset 0 1px 0 rgba(255, 246, 220, 0.05);
+}
+@media (min-width: 961px) and (pointer: fine) {
+  .lab-panel { -webkit-backdrop-filter: blur(12px) saturate(1.3); backdrop-filter: blur(12px) saturate(1.3); }
+}
+/* the art: a lit frame */
+.lab-stage {
+  border-radius: 10px;
+  border-color: rgba(255, 246, 220, 0.14);
+  box-shadow: 0 30px 90px -40px rgba(0, 0, 0, 0.95), 0 0 0 1px rgba(251, 197, 0, 0.05), 0 0 60px -30px rgba(251, 197, 0, 0.35);
+}
+@media (prefers-reduced-motion: reduce) {
+  .lab:not(:has(.kl-stage)) .lab-main::before { animation: none; }
+}
+
 /* phones (iPhone and Android alike): three square 44px buttons (Apple's minimum touch size), the login
    as an icon with its status dot, and its menu opened full width under the bar, never off screen */
 @media (max-width: 520px) {
@@ -853,4 +957,8 @@ html[data-reveal], html[data-reveal] body { overflow: hidden; }
   .lab .lab-check, .lab .kc-check { min-height: 44px; }
   .lab .lab-check input, .lab .kc-check input { width: 22px; height: 22px; }
   .lab input[type='range'] { height: 44px; } /* the whole 44px band takes the touch */
+  /* per-tool controls (their css loads after this file, hence the extra .lab-main) */
+  .lab .lab-main .ab-loop, .lab .lab-main .ec-chip, .lab .lab-main .kc-tool, .lab .lab-main .lab-layer__eye { min-height: 44px; }
+  .lab .lab-main .kc-tool { min-width: 44px; }
+  .lab .lab-main .lab-btn--icon, .lab .lab-main .ec-picked__ctl .lab-btn--icon { width: 44px; min-height: 44px; }
 }
