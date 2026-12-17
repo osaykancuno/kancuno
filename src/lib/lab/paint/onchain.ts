@@ -1,5 +1,5 @@
-// K PAINT, the on-chain form of a K Canvas artwork on a K1N0 (phase A: the Lab bakes it and shows
-// exactly what would be stored; phase B stores it with the K PAINT extension and renderer update 6).
+// K PAINT, the on-chain form of a K Canvas artwork on a K1N0: the Lab bakes it, shows exactly what
+// is stored, and its holder saves it with KLabPaint (a KLab extension of update 6).
 //
 // The rules (user decisions, 2026-12-17): paint only on the black base (the X and the four black
 // head blocks), only with the K1N0's own colours plus ink, about 35 px per block face.
@@ -9,8 +9,8 @@
 // K1N0 and a K1N0 never shows a colour that is not its own.
 // Encoding: faces in FACES order, rows top to bottom, in runs of one slot: a byte slot (3 bits) << 5 |
 // n, where n 0-30 is a run of n+1 px and n = 31 is followed by a byte m for a run of 32+m px (up to 287).
-// A K1N0 with no paint stores nothing: it is the clay. Size and gas are estimates until the K PAINT
-// extension exists.
+// A K1N0 with no paint stores nothing: it is the clay. Every paint is saved with its image (image.ts):
+// what the K1N0's image shows, made here once so its metadata never redraws it.
 import { FACES, type Face } from './atlas'
 
 export const PAINT_DENSITY = 35 // px per world unit: a head block's top is 35 × 35 px
@@ -19,11 +19,14 @@ export const SLOT_NAMES = ['Ink', 'Background', 'Centre', 'Front left', 'Front r
 
 /** A face at on-chain size */
 export interface PaintFace { face: Face; w: number; h: number }
-export const PAINT_FACES: PaintFace[] = FACES.map(face => ({
-  face,
-  w: Math.max(1, Math.round(face.eu * 2 * PAINT_DENSITY)),
-  h: Math.max(1, Math.round(face.ev * 2 * PAINT_DENSITY)),
-}))
+/** Face sizes in px for a density, with the contract's integer maths (KLabPaint.faceSize): sizes in
+ *  thousandths of a world unit, rounded half up, so the Lab and the chain never differ by a pixel. */
+export const faceSizeAt = (face: Face, density: number): [number, number] => [
+  Math.max(1, Math.floor((Math.round(face.eu * 2000) * density + 500) / 1000)),
+  Math.max(1, Math.floor((Math.round(face.ev * 2000) * density + 500) / 1000)),
+]
+export const paintFacesAt = (density: number): PaintFace[] => FACES.map(face => { const [w, h] = faceSizeAt(face, density); return { face, w, h } })
+export const PAINT_FACES: PaintFace[] = paintFacesAt(PAINT_DENSITY)
 export const PAINT_PIXELS = PAINT_FACES.reduce((n, f) => n + f.w * f.h, 0)
 
 export interface Baked {
@@ -99,8 +102,36 @@ export function bake(comp: HTMLCanvasElement, palette: string[]): Baked {
   return { slots, bytes: painted ? bytes : 0, painted: painted / PAINT_PIXELS, preview }
 }
 
-/** Gas to store `bytes` of paint (SSTORE2-style: a contract holding the data, plus the call):
- *  an estimate for phase A, until the K PAINT extension is written and measured. */
+/** KLabPaint's limits: a holder's paint, its image, and the two together (bytes) */
+export const MAX_PAINT_BYTES = 12_000
+export const MAX_IMAGE_BYTES = 20_000
+export const MAX_TOTAL_BYTES = 32_000
+export const fitsOnChain = (paint: number, image: number) => paint <= MAX_PAINT_BYTES && image <= MAX_IMAGE_BYTES && paint + image <= MAX_TOTAL_BYTES
+
+/** Gas to save a paint and its image (`bytes`, the two together): KLabPaint.paint, measured on
+ *  Hardhat (the data kept as contract code, about 217 gas a byte) */
 export function paintGas(bytes: number): number {
-  return 21_000 + 32_000 + 25_000 + bytes * (200 + 16)
+  return 140_000 + bytes * 217
+}
+
+/** The K PAINT bytes of baked slots (the format above): what KLabPaint.paint stores */
+export function encodePaint(slots: Uint8Array): Uint8Array {
+  const out: number[] = []
+  let i = 0
+  while (i < slots.length) {
+    const s = slots[i]
+    let n = 1
+    while (i + n < slots.length && slots[i + n] === s && n < 287) n++
+    if (n <= 31) out.push(s << 5 | (n - 1))
+    else out.push(s << 5 | 31, n - 32)
+    i += n
+  }
+  return Uint8Array.from(out)
+}
+
+/** The 3D piece's paint (KLabViewer3's P): density (uint16) then the runs, in base64 */
+export const paintB64 = (density: number, bytes: Uint8Array) => {
+  let s = String.fromCharCode(density >> 8, density & 255)
+  for (let i = 0; i < bytes.length; i += 4096) s += String.fromCharCode(...bytes.subarray(i, i + 4096))
+  return btoa(s)
 }

@@ -235,3 +235,9 @@
 .kc-chain div { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; }
 .kc-chain dt { color: var(--lab-dim); }
 .kc-chain dd { margin: 0; font-family: var(--font-mono); text-align: right; }
+
+/* the NFT's own 3D piece with the paint (viewer of update 6) */
+.kc-nft { width: min(640px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 12px; border: 1px solid var(--lab-line-2); border-radius: 14px; background: var(--lab-panel); color: var(--lab-text); }
+.kc-nft::backdrop { background: rgba(15, 13, 10, 0.75); }
+.kc-nft__head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
+.kc-nft__piece { display: block; width: 100%; aspect-ratio: 1; border: 0; border-radius: 10px; }

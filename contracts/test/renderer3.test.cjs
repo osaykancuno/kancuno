@@ -105,7 +105,7 @@ describe('KLabRenderer3 · the 3D piece with its random look', function () {
   it('serves the same page as the site module without the id (site previews have no menu)', async () => {
     const v2 = await ethers.getContractAt('KLabViewer2', await r3.viewer())
     const src = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'lib', 'lab', 'k1n0-viewer.ts'), 'utf8')
-    const head = JSON.parse(src.match(/VIEWER_HEAD = (".*")\n/)[1]), tail = JSON.parse(src.match(/VIEWER_TAIL = (".*")\n/)[1])
+    const head = JSON.parse(src.match(/VIEWER_HEAD = (".*")\r?\n/)[1]), tail = JSON.parse(src.match(/VIEWER_TAIL = (".*")\r?\n/)[1])
     const d = await klab.dataOf(8362)
     expect(Buffer.from((await v2.html(d)).slice(2), 'hex').toString('utf8')).to.equal(head + d.slice(2) + tail)
   })

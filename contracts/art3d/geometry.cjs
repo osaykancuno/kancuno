@@ -55,7 +55,11 @@ const FACES = [
 // clay blocks (rounded edges like the site's tools, K Canvas: rd 0.1 the X, 0.085 the head): every
 // visible face is drawn inset by about half rd, with soft corners (see STROKE), over an underlay (the block's outline, rounded)
 // in the shade of the rounded edge, so the edges read as a bevel at any size
-function boxFaces(c, s, ry, group, rd) {
+// K PAINT (update 6): the frame of each face of the black base, as in K Canvas (src/lib/lab/paint/atlas.ts
+// FRAMES): its local normal → [frame index, u, v]; the bottom is never painted
+const PFRAMES = [[[0, 1, 0], 0, [1, 0, 0], [0, 0, -1]], [[0, 0, 1], 1, [1, 0, 0], [0, 1, 0]], [[0, 0, -1], 2, [-1, 0, 0], [0, 1, 0]],
+  [[1, 0, 0], 3, [0, 0, -1], [0, 1, 0]], [[-1, 0, 0], 4, [0, 0, 1], [0, 1, 0]]]
+function boxFaces(c, s, ry, group, rd, part = -1) {
   const k = boxCorners(c, s, ry)
   const cs = Math.cos(ry), sn = Math.sin(ry)
   const out = []
@@ -70,7 +74,19 @@ function boxFaces(c, s, ry, group, rd) {
       const a = sub(q[(j + 3) % 4], v), b = sub(q[(j + 1) % 4], v), la = Math.hypot(...a), lb = Math.hypot(...b)
       return project(v.map((x, m) => x + (a[m] / la + b[m] / lb) * rd * 0.55))
     })
-    out.push({ group, shade, n, top: n[1] > 0.9, pts, depth: project(centre)[2] })
+    // the whole face (not inset) in the frame K PAINT uses: top-left, top-right, bottom-left corners
+    let paint = null
+    const pf = part >= 0 && PFRAMES.find(f => f[0].every((x, i) => x === n0[i]))
+    if (pf) {
+      const [, frame, u, v] = pf
+      const eu = Math.abs(dot(u, s)) / 2, ev = Math.abs(dot(v, s)) / 2
+      const at = (a, b) => {
+        const l = [0, 1, 2].map(i => n0[i] * s[i] / 2 + (2 * a - 1) * eu * u[i] + (2 * b - 1) * ev * v[i])
+        return project([c[0] + l[0] * cs + l[2] * sn, c[1] + l[1], c[2] - l[0] * sn + l[2] * cs]).slice(0, 2)
+      }
+      paint = { part, frame, tl: at(0, 1), tr: at(1, 1), bl: at(0, 0) }
+    }
+    out.push({ group, shade, n, top: n[1] > 0.9, pts, depth: project(centre)[2], paint })
   }
   return out
 }
@@ -95,12 +111,12 @@ function shadow(c, s, ry) {
 }
 
 const bars = [BAR_ANGLE, -BAR_ANGLE].map(a => ({ c: [0, BAR_Y, FC], s: BAR, ry: a, rd: 0.1 }))
-const cubes = HEAD.map(([x, y, lv], i) => ({ c: [x, LEVEL[lv], -(y - FC)], s: CUBE, ry: 0, g: CUBE_GROUP[i], row: lv, rd: 0.085 }))
+const cubes = HEAD.map(([x, y, lv], i) => ({ c: [x, LEVEL[lv], -(y - FC)], s: CUBE, ry: 0, g: CUBE_GROUP[i], row: lv, rd: 0.085, part: { 0: 2, 1: 3, 2: 4, 4: 5 }[i] ?? -1 }))
 
 const faces = []
 for (const b of [...bars, ...cubes]) faces.push(shadow(b.c, b.s, b.ry))
 // the X: both underlays, then the sides of both bars, then both tops (they cross at the same height)
-const barSets = bars.map(b => { const f = boxFaces(b.c, b.s, b.ry, 1, b.rd); return { b, f } })
+const barSets = bars.map((b, i) => { const f = boxFaces(b.c, b.s, b.ry, 1, b.rd, i); return { b, f } })
 faces.push(...barSets.map(({ b, f }) => underlay(b.c, b.s, b.ry, 1, b.rd, f)))
 const barFaces = barSets.flatMap(x => x.f)
 faces.push(...barFaces.filter(x => !x.top), ...barFaces.filter(x => x.top))
@@ -108,12 +124,13 @@ faces.push(...barFaces.filter(x => !x.top), ...barFaces.filter(x => x.top))
 for (const row of [0, 1, 2]) {
   const rc = cubes.filter(q => q.row === row).sort((a, b) => (a.g === 4) - (b.g === 4))
   for (const q of rc) {
-    const f = boxFaces(q.c, q.s, q.ry, q.g, q.rd).sort((a, b) => b.depth - a.depth)
+    const f = boxFaces(q.c, q.s, q.ry, q.g, q.rd, q.part).sort((a, b) => b.depth - a.depth)
     faces.push(underlay(q.c, q.s, q.ry, q.g, q.rd, f), ...f)
   }
 }
 
 const r1 = v => Math.round(v * 10) / 10
+const r2 = v => Math.round(v * 100) / 100
 const P = q => `${r1(q[0])} ${r1(q[1])}`
 // soft corners at no cost in bytes: KLabArt3D strokes every face in its own colour, STROKE wide with
 // round joins, so each polygon is stored inset by half of it and the stroke grows it back with rounded corners
@@ -151,6 +168,11 @@ const d = pts => 'M' + soft(pts).map(P).join('L') + 'Z'
 const areaOf = q => Math.abs(q.reduce((a, v, i) => a + v[0] * q[(i + 1) % q.length][1] - q[(i + 1) % q.length][0] * v[1], 0)) / 2
 const out = faces.filter(x => x.group === 0 || areaOf(x.pts) > 0.4).map(x => ({ group: x.group, shade: Math.round(x.shade * 255), d: d(x.pts) }))
 fs.writeFileSync(path.join(__dirname, 'faces.json'), JSON.stringify(out, null, 1))
+// K PAINT: for each painted-able face of the image (its index in faces.json), the base face it shows
+// (part 0-5, frame 0-4: face = part * 5 + frame), its corners and its outline (the clip of the paint)
+const kept = faces.filter(x => x.group === 0 || areaOf(x.pts) > 0.4)
+const paintFaces = kept.map((x, k) => x.paint && { k, face: x.paint.part * 5 + x.paint.frame, tl: x.paint.tl.map(r2), tr: x.paint.tr.map(r2), bl: x.paint.bl.map(r2), clip: d(x.pts), shade: Math.round(x.shade * 255) }).filter(Boolean)
+fs.writeFileSync(path.join(__dirname, 'paintfaces.json'), JSON.stringify(paintFaces, null, 1))
 
 // preview with the logo's colours (yellow, top ink, centre purple, front pink)
 const col = { 1: [15, 13, 10], 3: [15, 13, 10], 4: [149, 89, 187], 5: [252, 152, 202], 6: [252, 152, 202] }

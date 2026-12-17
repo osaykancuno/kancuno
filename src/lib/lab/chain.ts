@@ -64,6 +64,14 @@ export const PASS = {
   /** where the pass is minted (the OpenSea drop), once it exists */
   get dropUrl(): string { return this.config?.drop || '' },
 }
+// K PAINT (KLabPaint, a KLab extension of update 6): holders save a K Canvas paint on their K1N0.
+// Empty until it is deployed: K Canvas then says saving comes with the update.
+const PAINT_DEPLOYED: Record<number, string> = {}
+const PAINT_ENV = (process.env.NEXT_PUBLIC_KLAB_PAINT || '').toLowerCase()
+export const KPAINT = {
+  get address(): string { return /^0x[0-9a-f]{40}$/.test(PAINT_ENV) ? PAINT_ENV : (PAINT_DEPLOYED[KLAB.chainId] || '').toLowerCase() },
+  get live(): boolean { return KLAB.live && /^0x[0-9a-f]{40}$/.test(this.address) },
+}
 export const txUrl = (hash: string) => `${KLAB.chain.explorer}/tx/${hash}`
 export const tokenMarketUrl = (id: number | bigint) => `${KLAB.chain.opensea}/${KLAB.address}/${id}`
 export const contractUrl = () => `${KLAB.chain.explorer}/address/${KLAB.address}`
@@ -418,6 +426,29 @@ export const sendMint = (w: Eip1193, from: string, c: Colours, title: string, lo
   send(w, { from, to: KLAB.address, data: encMint(c, title, look, id), value: '0x' + price.toString(16) })
 export const sendLook = (w: Eip1193, from: string, id: number, look: Look) =>
   send(w, { from, to: KLAB.address, data: '0x' + SEL.setLook + word(id) + left(encodeLook(look)) })
+
+// ── K PAINT ───────────────────────────────────────────────────────────────
+const PAINT_ERRORS: Record<string, string> = {
+  '0x7623fb52': 'Only the holder of this K1N0 (or an app they chose) can paint it.',
+  '0x8aa0e18c': 'This paint is too detailed to save on-chain. Simplify it a little and try again.',
+  '0x87b6ba54': 'The paint could not be prepared. Reload the page and try again.',
+  '0xbad1e8f8': 'Nothing painted yet: the K1N0 stays its clay.',
+  '0x79d93f49': 'This K1N0 does not exist.',
+}
+const hexOf = (b: Uint8Array) => Array.from(b, v => v.toString(16).padStart(2, '0')).join('')
+const encBytes = (b: Uint8Array) => word(b.length) + hexOf(b).padEnd(Math.ceil(b.length / 32) * 64, '0')
+/** KLabPaint.paint(id, data, image): the paint's runs and its image (src/lib/lab/paint) */
+export function sendPaint(w: Eip1193, from: string, id: number, data: Uint8Array, image: Uint8Array) {
+  const a = encBytes(data)
+  return send(w, { from, to: KPAINT.address, data: '0xaefe77dd' + word(id) + word(96) + word(96 + a.length / 2) + a + encBytes(image) }, PAINT_ERRORS)
+}
+/** KLabPaint.clear(id): back to the clay */
+export const sendClear = (w: Eip1193, from: string, id: number) =>
+  send(w, { from, to: KPAINT.address, data: '0xc0fe1af8' + word(id) }, PAINT_ERRORS)
+/** Whether K1N0 #id has K PAINT on-chain (its own paint or a skin) */
+export async function isPainted(id: number): Promise<boolean> {
+  return decUint(await rpc('eth_call', [{ to: KPAINT.address, data: encUint('0a6e46f1', id) }, 'latest'])) !== BigInt(0)
+}
 
 /** Waits for any transaction to be mined (true when it succeeded) */
 export async function waitTx(hash: string, signal?: AbortSignal): Promise<{ logs: { address: string; topics: string[] }[] }> {

@@ -16,9 +16,11 @@ import type { KDesign } from '@/lib/lab/design'
 import { BRUSHES, brushById, drawDab, stampOf, type Brush } from '@/lib/lab/paint/brushes'
 import { BLENDS, MAX_LAYERS, PaintDoc, type Blend } from '@/lib/lab/paint/engine'
 import { fromProjectFile, loadLocal, saveLocal, toProjectFile, type SaveSlot } from '@/lib/lab/paint/save'
-import { bake, INK, paintGas, PAINT_DENSITY, SLOT_NAMES } from '@/lib/lab/paint/onchain'
-import { coloursFrom, coloursFromDesign, K1N0, type Colours } from '@/lib/lab/onchain'
-import { dataOf, ownedBy, rpc } from '@/lib/lab/chain'
+import { bake, encodePaint, fitsOnChain, INK, MAX_TOTAL_BYTES, paintB64, paintGas, PAINT_DENSITY, SLOT_NAMES, type Baked } from '@/lib/lab/paint/onchain'
+import { paintImage } from '@/lib/lab/paint/image'
+import { viewerHtml as viewerHtml3 } from '@/lib/lab/k1n0-viewer3'
+import { coloursFrom, coloursFromDesign, dataHex, decodeLook, K1N0, lookFromDesign, type Colours } from '@/lib/lab/onchain'
+import { dataOf, ensureChain, explain, isPainted, KPAINT, ownedBy, rpc, sendClear, sendPaint, txUrl, waitTx } from '@/lib/lab/chain'
 import { useSession } from '@/lib/lab/session'
 import { Zt } from './Zt'
 import type { KPaintView } from '@/lib/lab/paint/k3paint'
@@ -90,7 +92,7 @@ export default function KCanvas() {
   const [mode, setMode] = useState<Mode>('free')
   const modeRef = useRef<Mode>('free')
   modeRef.current = mode
-  const { account } = useSession()
+  const { account, wallet } = useSession()
   const designSource = useMemo<Source>(() => ({ label: 'Your design in the Lab', colours: coloursFromDesign(d).colours, id: null }), [d])
   const [held, setHeld] = useState<Source[] | null>(null)
   const [source, setSource] = useState<Source | null>(null)
@@ -98,7 +100,21 @@ export default function KCanvas() {
   /** K PAINT's five colours: ink, then the K1N0's background, centre, front left, front right */
   const palette = useMemo(() => [INK, ...src.colours.map(c => K1N0[c])], [src])
   const [onchainView, setOnchainView] = useState(true)
-  const [stats, setStats] = useState<{ bytes: number; painted: number } | null>(null)
+  const [stats, setStats] = useState<{ bytes: number; image: number; painted: number } | null>(null)
+  const lastSlots = useRef<Uint8Array | null>(null) // the latest bake, for the NFT preview and saving
+  /** a bake's on-chain size: the paint and the image saved with it */
+  const measure = useCallback((b: Baked) => {
+    lastSlots.current = b.slots
+    setStats({ bytes: b.bytes, image: b.painted ? paintImage(encodePaint(b.slots)).length : 0, painted: b.painted })
+  }, [])
+  // the chosen K1N0 has K PAINT on-chain: null while it is read, 'unknown' if it could not be read
+  const [chainPainted, setChainPainted] = useState<boolean | 'unknown' | null>(null)
+  const [saving, setSaving] = useState('')
+  const [savedHash, setSavedHash] = useState('')
+  const [chainError, setChainError] = useState('')
+  const [confirmClay, setConfirmClay] = useState(false)
+  const [nft, setNft] = useState('') // the NFT's own 3D piece with this paint (srcdoc), or ''
+  const nftRef = useRef<HTMLDialogElement>(null)
   const [gasPrice, setGasPrice] = useState<bigint | null>(null)
 
   const base = brushById(brushId)
@@ -186,10 +202,10 @@ export default function KCanvas() {
   useEffect(() => {
     const v = view3.current
     if (!v) return
-    v.preview = mode === 'kpaint' && onchainView ? (comp => { const b = bake(comp, palette); setStats({ bytes: b.bytes, painted: b.painted }); return b.preview }) : null
-    if (mode === 'kpaint' && !onchainView && doc) { const b = bake(doc.comp, palette); setStats({ bytes: b.bytes, painted: b.painted }) }
+    v.preview = mode === 'kpaint' && onchainView ? (comp => { const b = bake(comp, palette); measure(b); return b.preview }) : null
+    if (mode === 'kpaint' && !onchainView && doc) measure(bake(doc.comp, palette))
     v.refresh()
-  }, [mode, onchainView, palette, ready, doc])
+  }, [mode, onchainView, palette, ready, doc, measure])
   useEffect(() => {
     if (mode !== 'kpaint') return
     setColour(c => (palette.includes(c) ? c : palette[1]))
@@ -212,6 +228,76 @@ export default function KCanvas() {
     }, () => { if (alive) setHeld([]) })
     return () => { alive = false }
   }, [mode, account])
+
+  // the NFT's own 3D piece (viewer of update 6) with this paint: what OpenSea would show
+  const openNft = async () => {
+    if (!doc) return
+    const b = bake(doc.comp, palette)
+    lastSlots.current = b.slots
+    const paint = b.painted ? paintB64(PAINT_DENSITY, encodePaint(b.slots)) : ''
+    // a K1N0 you hold: its own data as on-chain (look, looks, title) and its number; your design: as in the Lab
+    let data = dataHex(src.colours, lookFromDesign(d), 1, '') + 'ffff'
+    if (src.id !== null) {
+      const id = src.id
+      data = await dataOf(id).then(h => h + id.toString(16).padStart(4, '0'), () => dataHex(src.colours, decodeLook('0x0000000001004a64'), 1, '') + 'ffff')
+    }
+    setNft(viewerHtml3(data, paint))
+  }
+
+  // ── Saving on-chain (K PAINT): the holder of the chosen K1N0, for the gas only ──
+  useEffect(() => {
+    setChainPainted(null)
+    setConfirmClay(false)
+    setSavedHash('')
+    setChainError('')
+    if (mode !== 'kpaint' || !KPAINT.live || src.id === null) return
+    let alive = true
+    isPainted(src.id).then(p => { if (alive) setChainPainted(p) }, () => { if (alive) setChainPainted('unknown') })
+    return () => { alive = false }
+  }, [mode, src.id])
+  const plain = (m: string) => Object.assign(new Error(m), { explained: true })
+  const chosen = useRef<number | null>(null) // the K1N0 chosen now, for answers that come back later
+  chosen.current = mode === 'kpaint' ? src.id : null
+  const onChain = async (what: 'paint' | 'clay') => {
+    if (!doc || src.id === null || saving) return
+    const id = src.id
+    const here = () => chosen.current === id // still this K1N0 on screen
+    setChainError('')
+    setSavedHash('')
+    setConfirmClay(false)
+    try {
+      if (!account || !wallet) throw plain('Log in (top bar) with the wallet that holds this K1N0.')
+      let runs: Uint8Array = new Uint8Array(0), image: Uint8Array = new Uint8Array(0)
+      if (what === 'paint') {
+        const b = bake(doc.comp, palette)
+        if (!b.painted) throw plain('Nothing painted yet: paint a stroke first.')
+        runs = encodePaint(b.slots)
+        image = paintImage(runs)
+        if (!fitsOnChain(runs.length, image.length)) throw plain('Too detailed to save on-chain. Simplify it a little: fewer tiny marks, more flat areas.')
+      }
+      setSaving('Checking…')
+      await ensureChain(wallet.provider)
+      setSaving('Confirm in your wallet…')
+      const h = what === 'paint' ? await sendPaint(wallet.provider, account, id, runs, image) : await sendClear(wallet.provider, account, id)
+      if (here()) setSavedHash(h)
+      setSaving(`Saving on K1N0 #${id}…`)
+      await waitTx(h)
+      if (here()) setChainPainted(what === 'paint')
+      setStatus(what === 'paint' ? `Saved on K1N0 #${id}. Marketplaces show it at their next refresh.` : `K1N0 #${id} is back to its clay.`)
+    } catch (e) {
+      const m = explain(e)
+      if (here()) {
+        setChainError(m)
+        isPainted(id).then(p => { if (here()) setChainPainted(p) }, () => undefined) // it may have landed anyway
+      } else setStatus(`K1N0 #${id}: ${m}`)
+    } finally {
+      setSaving('')
+    }
+  }
+  useEffect(() => {
+    const dlg = nftRef.current
+    if (nft && dlg && !dlg.open) dlg.showModal()
+  }, [nft])
 
   // switching mode: keep this artwork, open the other one
   const switchMode = async (next: Mode) => {
@@ -742,11 +828,36 @@ export default function KCanvas() {
                 <dl className="kc-chain">
                   <div><dt>Detail</dt><dd>{PAINT_DENSITY} px per block face</dd></div>
                   <div><dt>Painted</dt><dd>{Math.round(stats.painted * 100)}% of the base</dd></div>
-                  <div><dt>Size</dt><dd>{stats.bytes ? `${stats.bytes.toLocaleString('en')} bytes` : 'Nothing yet: the clay'}</dd></div>
-                  {stats.bytes > 0 && <div><dt>Gas</dt><dd>≈ {paintGas(stats.bytes).toLocaleString('en')}{gasPrice ? ` · ≈ ${(Number(BigInt(paintGas(stats.bytes)) * gasPrice) / 1e18).toFixed(5)} ETH today` : ''}</dd></div>}
+                  <div><dt>Size</dt><dd>{stats.bytes ? `${(stats.bytes + stats.image).toLocaleString('en')} bytes (paint ${stats.bytes.toLocaleString('en')}, image ${stats.image.toLocaleString('en')})` : 'Nothing yet: the clay'}</dd></div>
+                  {stats.bytes > 0 && <div><dt>Gas</dt><dd>≈ {paintGas(stats.bytes + stats.image).toLocaleString('en')}{gasPrice ? ` · ≈ ${(Number(BigInt(paintGas(stats.bytes + stats.image)) * gasPrice) / 1e18).toFixed(5)} ETH today` : ''}</dd></div>}
                 </dl>
               ) : <p className="lab-note">Paint a stroke to see its on-chain size.</p>}
-              <p className="lab-note"><Zt>Estimates: saving K PAINT on a K1N0 comes with the next update of THE K.LAB. Only its holder can save it, for the gas only, and can go back to the clay at any time.</Zt></p>
+              {stats && stats.bytes > 0 && !fitsOnChain(stats.bytes, stats.image) && (
+                <p className="lab-error" role="alert"><Zt>{`Too detailed to save on-chain (${MAX_TOTAL_BYTES.toLocaleString('en')} bytes at most). Simplify it a little: fewer tiny marks, more flat areas.`}</Zt></p>
+              )}
+              <button type="button" className="lab-btn lab-btn--sm" onClick={openNft} disabled={!ready}><Zt>See it as the NFT</Zt></button>
+              {!KPAINT.live ? (
+                <p className="lab-note"><Zt>Saving K PAINT on a K1N0 comes with the next update of THE K.LAB. Only its holder can save it, for the gas only, and can go back to the clay at any time.</Zt></p>
+              ) : src.id === null ? (
+                <p className="lab-note"><Zt>To save it on-chain, pick one of your K1N0 in the K1N0 panel.</Zt></p>
+              ) : (
+                <>
+                  <div className="lab-row kc-layerbar">
+                    <button type="button" className="lab-btn lab-btn--primary" aria-disabled={!!saving || !ready || undefined} onClick={() => onChain('paint')}><Zt>{`Save on K1N0 #${src.id}`}</Zt></button>
+                    {chainPainted !== false && chainPainted !== null && !confirmClay && <button type="button" className="lab-btn lab-btn--sm lab-btn--ghost" aria-disabled={!!saving || undefined} onClick={() => setConfirmClay(true)}>Back to the clay</button>}
+                    {chainPainted !== false && chainPainted !== null && confirmClay && (
+                      <>
+                        <button type="button" className="lab-btn lab-btn--sm" onClick={() => onChain('clay')}>Yes, the clay</button>
+                        <button type="button" className="lab-btn lab-btn--sm lab-btn--ghost" onClick={() => setConfirmClay(false)}>Keep the paint</button>
+                      </>
+                    )}
+                  </div>
+                  <p className="lab-note"><Zt>{chainPainted === true ? 'This K1N0 has K PAINT on-chain: saving replaces it.' : 'Only its holder can save it, for the gas only, and can go back to the clay at any time.'}</Zt></p>
+                  <p className="lab-status" role="status">{saving}</p>
+                  {savedHash && <p className="lab-note"><a href={txUrl(savedHash)} target="_blank" rel="noreferrer">See the transaction</a></p>}
+                  {chainError && <p className="lab-error" role="alert">{chainError}</p>}
+                </>
+              )}
             </Section>
           )}
 
@@ -768,12 +879,20 @@ export default function KCanvas() {
                 <button type="button" className="lab-btn lab-btn--sm lab-btn--ghost" onClick={() => setConfirmNew(true)}>New canvas</button>
               )}
             </div>
-            <p className="lab-note">PNG pictures K1N0 as you turned it, on a transparent background. GLB is the painted 3D model. A project (.k1n0art) keeps every layer to keep working later. Your artwork stays in this browser: nothing is uploaded, nothing goes on-chain.{mode === 'kpaint' ? ' "New canvas" takes it back to the clay.' : ''}</p>
+            <p className="lab-note">PNG pictures K1N0 as you turned it, on a transparent background. GLB is the painted 3D model. A project (.k1n0art) keeps every layer to keep working later. Your artwork stays in this browser: nothing is uploaded{mode === 'kpaint' && KPAINT.live ? ', and nothing goes on-chain unless you save it there' : ', nothing goes on-chain'}.{mode === 'kpaint' ? ' "New canvas" takes it back to the clay.' : ''}</p>
             <p className="lab-status" role="status">{status}</p>
             {error && <p className="lab-error" role="alert">{error}</p>}
           </Section>
         </div>
       </div>
+
+      <dialog ref={nftRef} className="kc-nft" aria-label="Your K1N0 as its NFT shows it" onClose={() => setNft('')} onCancel={() => setNft('')}>
+        <div className="kc-nft__head">
+          <span className="lab-label"><Zt>As the NFT shows it · drag to turn it</Zt></span>
+          <button type="button" className="lab-btn lab-btn--sm" onClick={() => nftRef.current?.close()}>Close</button>
+        </div>
+        {nft && <iframe className="kc-nft__piece" title="Your K1N0 as its NFT shows it" srcDoc={nft} sandbox="allow-scripts" />}
+      </dialog>
 
       <input ref={projRef} type="file" accept=".k1n0art,application/json" hidden onChange={e => { openProject(e.target.files?.[0]); e.target.value = '' }} />
     </div>

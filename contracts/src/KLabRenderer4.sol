@@ -13,9 +13,18 @@ interface IKLabLooks {
     function lookAt(uint256 id, uint256 v) external view returns (bytes8 look, address by, uint32 time);
 }
 
-/// @title THE K.LAB renderer, fourth edition (update 6: rarity)
-/// @notice The same art, 3D piece and words as KLabRenderer3 (it reuses its KLabArt3D and KLabViewer2),
-/// with three permanent traits that make each K1N0's rarity readable and never move:
+interface IKLabPaint {
+    function paintOf(uint256 id) external view returns (uint16 density, bytes memory data, uint32 skin, address by, uint40 time);
+    function skinInfo(uint32 skin) external view returns (address artist, string memory name, uint16 density, bool finished, uint256 bytes_);
+    function imageOf(uint256 id) external view returns (bytes memory);
+}
+
+/// @title THE K.LAB renderer, fourth edition (update 6: rarity and K PAINT)
+/// @notice The art and 3D piece of KLabRenderer3, now with K PAINT: the image (KLabArt3D2) and the
+/// 3D piece (KLabViewer3) draw the paint of KLabPaint on the black base, in the K1N0's own colours;
+/// unpainted, they are byte for byte those of update 5. Who painted it (its holder, or an artist's
+/// skin) is told in the description, never as a trait: paint changes, rarity does not. Three
+/// permanent traits make each K1N0's rarity readable and never move:
 /// - Head: what its three coloured blocks are. Monochrome (all three one colour: at most 225 can ever
 ///   exist), Twin fronts (the two front blocks alike: at most 3,150), Echo centre (the centre repeats a
 ///   front block: at most 6,300) or Tri-colour (all three different).
@@ -27,7 +36,6 @@ interface IKLabLooks {
 /// with lookTraits false it stays out of the attributes (marketplaces then rank rarity only on what never
 /// changes) and is told in the description; with lookTraits true it is listed as before.
 contract KLabRenderer4 {
-    bytes private constant B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     IKLabArt3D public immutable art;
     IKLabViewer public immutable viewer;
     /// THE K.LAB (KLab), read for the time of a K1N0's first look
@@ -36,18 +44,21 @@ contract KLabRenderer4 {
     uint256 public immutable launch;
     /// Whether the living look is listed among the attributes
     bool public immutable lookTraits;
+    /// K PAINT: the paint of each K1N0
+    IKLabPaint public immutable paint;
 
     error BadLaunch();
 
     /// @param launch_ the reveal opening, unix SECONDS, in the future and within a year (a past time or a
     /// time in milliseconds would put every K1N0 in the wrong era for good)
-    constructor(IKLabArt3D art_, IKLabViewer viewer_, IKLabLooks klab_, uint256 launch_, bool lookTraits_) {
+    constructor(IKLabArt3D art_, IKLabViewer viewer_, IKLabLooks klab_, IKLabPaint paint_, uint256 launch_, bool lookTraits_) {
         if (launch_ <= block.timestamp || launch_ > block.timestamp + 365 days) revert BadLaunch();
         art = art_;
         viewer = viewer_;
         klab = klab_;
         launch = launch_;
         lookTraits = lookTraits_;
+        paint = paint_;
     }
 
     /// @notice Same looks as KLabRenderer3: effect of the background (0-12), of the centre, front left,
@@ -64,15 +75,42 @@ contract KLabRenderer4 {
     function tokenURI(uint256 id, bytes calldata data, string calldata site) external view returns (string memory) {
         uint256 tlen = uint8(data[14]);
         uint256 looks = (uint256(uint8(data[12])) << 8) | uint8(data[13]);
+        (bytes memory image, bytes memory full, bytes memory painted) = _paint(id);
         bytes memory json = abi.encodePacked(
             '{"name":"K1N0 #', _u(id),
-            '","description":"', _description(id, data, data[15:15 + tlen], looks),
-            '","image":"data:image/svg+xml;base64,', _b64(art.render(data)),
-            '","animation_url":"data:text/html;base64,', _b64(viewer.html(abi.encodePacked(data, uint16(id)))),
+            '","description":"', _description(id, data, data[15:15 + tlen], looks), painted,
+            '","image":"data:image/svg+xml;base64,', _b64(art.render(abi.encodePacked(data, image))),
+            '","animation_url":"data:text/html;base64,', _b64(viewer.html(abi.encodePacked(data, uint16(id), full))),
             '","external_url":"', site, '/token?id=', _u(id),
             '","attributes":', _traits(id, data, looks), "}"
         );
         return string(abi.encodePacked("data:application/json;base64,", _b64(json)));
+    }
+
+    // ── K PAINT ───────────────────────────────────────────────────────────
+
+    /// the paint's image (kept with it, see KLabPaint), the paint in full for the 3D piece (density, runs),
+    /// and the words about it (all "" when unpainted)
+    function _paint(uint256 id) private view returns (bytes memory image, bytes memory full, bytes memory words) {
+        (uint16 density, bytes memory data, uint32 skin, address by, ) = paint.paintOf(id);
+        if (density == 0 || data.length == 0) return ("", "", "");
+        full = abi.encodePacked(density, data);
+        image = paint.imageOf(id);
+        if (skin == 0) return (image, full, abi.encodePacked("\\n\\nK PAINT: painted on-chain by ", _addr(by), ", in its own colours."));
+        (address artist, string memory name, , , ) = paint.skinInfo(skin);
+        words = abi.encodePacked(unicode"\\n\\nK PAINT: “", name, unicode"”, a skin by ", _addr(artist), ", in its own colours.");
+    }
+
+    function _addr(address a) private pure returns (bytes memory s) {
+        bytes16 HX = "0123456789abcdef";
+        s = new bytes(42);
+        s[0] = "0";
+        s[1] = "x";
+        uint160 v = uint160(a);
+        for (uint256 i = 41; i > 1; i--) {
+            s[i] = HX[v & 15];
+            v >>= 4;
+        }
     }
 
     // ── Rarity (permanent) ────────────────────────────────────────────────
@@ -243,31 +281,34 @@ contract KLabRenderer4 {
         }
     }
 
+    /// base64 (RFC 4648, padded); the alphabet sits in the scratch space, four characters per word store
     function _b64(bytes memory data) private pure returns (bytes memory out) {
         uint256 len = data.length;
         if (len == 0) return "";
-        out = new bytes(4 * ((len + 2) / 3));
-        bytes memory table = B64;
+        out = new bytes(4 * ((len + 2) / 3) + 28); // 28 bytes of room: the last store is a whole word
         assembly ("memory-safe") {
-            let tablePtr := add(table, 1)
-            let resultPtr := add(out, 32)
-            let dataPtr := data
-            let endPtr := add(data, len)
-            for {} lt(dataPtr, endPtr) {} {
-                dataPtr := add(dataPtr, 3)
-                let input := mload(dataPtr)
-                mstore8(resultPtr, mload(add(tablePtr, and(shr(18, input), 0x3F))))
-                resultPtr := add(resultPtr, 1)
-                mstore8(resultPtr, mload(add(tablePtr, and(shr(12, input), 0x3F))))
-                resultPtr := add(resultPtr, 1)
-                mstore8(resultPtr, mload(add(tablePtr, and(shr(6, input), 0x3F))))
-                resultPtr := add(resultPtr, 1)
-                mstore8(resultPtr, mload(add(tablePtr, and(input, 0x3F))))
-                resultPtr := add(resultPtr, 1)
+            let fmp := mload(0x40)
+            let zero := mload(0x60)
+            mstore(0x1f, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdef")
+            mstore(0x3f, "ghijklmnopqrstuvwxyz0123456789+/")
+            mstore(out, sub(mload(out), 28)) // the real length
+            let ptr := add(out, 32)
+            let end := add(ptr, mload(out))
+            for {} lt(ptr, end) {} {
+                data := add(data, 3)
+                let input := mload(data)
+                mstore8(0, mload(and(shr(18, input), 0x3F)))
+                mstore8(1, mload(and(shr(12, input), 0x3F)))
+                mstore8(2, mload(and(shr(6, input), 0x3F)))
+                mstore8(3, mload(and(input, 0x3F)))
+                mstore(ptr, mload(0x00))
+                ptr := add(ptr, 4)
             }
+            mstore(0x40, fmp)
+            mstore(0x60, zero)
             switch mod(len, 3)
-            case 1 { mstore8(sub(resultPtr, 1), 0x3d) mstore8(sub(resultPtr, 2), 0x3d) }
-            case 2 { mstore8(sub(resultPtr, 1), 0x3d) }
+            case 1 { mstore8(sub(end, 1), 0x3d) mstore8(sub(end, 2), 0x3d) }
+            case 2 { mstore8(sub(end, 1), 0x3d) }
         }
     }
 }

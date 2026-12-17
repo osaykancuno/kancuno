@@ -11,8 +11,8 @@ const trait = (m, n) => m.attributes.find(a => a.trait_type === n)?.value
 const DAY = 86400
 
 describe('KLabRenderer4 · permanent rarity', function () {
-  this.timeout(180000)
-  let klab, r3, r4, r4look, launch, owner
+  this.timeout(600000) // the gas cap test bisects tokenURI's gas: slow
+  let klab, r3, r4, r4look, launch, owner, kpaint, art2, viewer3, pa
 
   const mintAt = async (id, colours, look = LOOK0) => (await klab.mint(colours, '', look, id, { value: PRICE })).wait()
   const travelTo = async t => { await ethers.provider.send('evm_setNextBlockTimestamp', [t]); }
@@ -27,9 +27,15 @@ describe('KLabRenderer4 · permanent rarity', function () {
     await (await klab.setMintOpen(true)).wait()
     const now = (await ethers.provider.getBlock('latest')).timestamp
     launch = now + 1000
+    // update 6: the image and 3D piece that draw K PAINT, and the paint itself
+    pa = await (await f('KLabPaintArt')).deploy()
+    art2 = await (await f('KLabArt3D2')).deploy(await bg.getAddress(), await pa.getAddress())
+    viewer3 = await (await f('KLabViewer3')).deploy()
+    kpaint = await (await f('KLabPaint')).deploy(await klab.getAddress())
+    await (await klab.setExtension(await kpaint.getAddress(), true)).wait()
     const R4 = await f('KLabRenderer4')
-    r4 = await R4.deploy(await art.getAddress(), await r3.viewer(), await klab.getAddress(), launch, false)
-    r4look = await R4.deploy(await art.getAddress(), await r3.viewer(), await klab.getAddress(), launch, true)
+    r4 = await R4.deploy(await art2.getAddress(), await viewer3.getAddress(), await klab.getAddress(), await kpaint.getAddress(), launch, false)
+    r4look = await R4.deploy(await art2.getAddress(), await viewer3.getAddress(), await klab.getAddress(), await kpaint.getAddress(), launch, true)
     // the reveals, at different times after the launch
     await travelTo(launch + 3600); await mintAt(100, C(4, 2, 2, 2))           // Genesis · Monochrome · Launch day
     await travelTo(launch + 3 * DAY); await mintAt(111, C(4, 3, 15, 15))     // Repdigit · Twin fronts · Launch week
@@ -90,22 +96,58 @@ describe('KLabRenderer4 · permanent rarity', function () {
     await (await klab.setRenderer(await r4.getAddress())).wait()
   })
 
-  it('draws exactly the same art and 3D piece as update 5', async () => {
+  it('draws exactly the same image as update 5 when unpainted (the 3D piece is the new viewer)', async () => {
     const now = json(await klab.tokenURI(4334))
     await (await klab.setRenderer(await r3.getAddress())).wait()
     const before = json(await klab.tokenURI(4334))
     await (await klab.setRenderer(await r4.getAddress())).wait()
     expect(now.image).to.equal(before.image)
-    expect(now.animation_url).to.equal(before.animation_url)
     expect(now.external_url).to.equal(before.external_url)
+    expect(Buffer.from(now.animation_url.split(',')[1], 'base64').toString()).to.include('sampler2D pt')
+    // the page's script reads D and P from its first line: nothing else may declare them (a later
+    // const P in the same scope stops the whole piece before it draws)
+    const script = Buffer.from(now.animation_url.split(',')[1], 'base64').toString().split('<script>')[1]
+    for (const v of ['D', 'P']) {
+      expect(script.match(new RegExp(`(?<![\\w$.])${v}\\s*=(?![=>])`, 'g')), v + ' declared once').to.have.length(1)
+      expect(new RegExp(`(?<![\\w$.])${v}\\s*=>|[(,]\\s*${v}\\s*[,)]\\s*=>|function[^(]*\\([^)]*(?<![\\w$])${v}(?![\\w$])`).test(script), v + ' as a parameter').to.equal(false)
+    }
     for (const l of ['0x0c080808ff004a64', '0x0d000000f2004a64', '0x0000000001005aaa']) expect(await r4.validLook(l)).to.equal(await r3.validLook(l))
   })
 
   it('refuses a launch in the past or in milliseconds', async () => {
     const R4 = await ethers.getContractFactory('KLabRenderer4')
     const now = (await ethers.provider.getBlock('latest')).timestamp
-    await expect(R4.deploy(await r3.art(), await r3.viewer(), await klab.getAddress(), now - 10, false)).to.be.revertedWithCustomError(R4, 'BadLaunch')
-    await expect(R4.deploy(await r3.art(), await r3.viewer(), await klab.getAddress(), (now + 100) * 1000, false)).to.be.revertedWithCustomError(R4, 'BadLaunch')
+    await expect(R4.deploy(await r3.art(), await r3.viewer(), await klab.getAddress(), await kpaint.getAddress(), now - 10, false)).to.be.revertedWithCustomError(R4, 'BadLaunch')
+    await expect(R4.deploy(await r3.art(), await r3.viewer(), await klab.getAddress(), await kpaint.getAddress(), (now + 100) * 1000, false)).to.be.revertedWithCustomError(R4, 'BadLaunch')
+  })
+
+  it('draws K PAINT in the image and the 3D piece, tells who painted it, never as a trait', async () => {
+    const plain = json(await klab.tokenURI(2345))
+    const runs = [], add = (slot, n) => { while (n > 0) { const k = Math.min(287, n); runs.push(...(k <= 31 ? [slot << 5 | (k - 1)] : [slot << 5 | 31, k - 32])); n -= k } }
+    add(1, 6000); add(2, 3000); add(4, 1000)
+    const data = '0x' + Buffer.from(runs).toString('hex')
+    const holder = await ethers.getSigner(await klab.ownerOf(2345))
+    const image = await pa.imageFor(data) // what the painting tool makes, and keeps with the paint
+    await (await kpaint.connect(holder).paint(2345, data, image)).wait()
+    const m = json(await klab.tokenURI(2345))
+    expect(Buffer.from(m.image.split(',')[1], 'base64').toString()).to.include('data:image/bmp;base64,')
+    expect(Buffer.from(m.animation_url.split(',')[1], 'base64').toString()).to.include('",P="' + Buffer.from('0023' + data.slice(2), 'hex').toString('base64') + '"')
+    expect(m.description).to.include('K PAINT: painted on-chain by ' + holder.address.toLowerCase())
+    expect(m.attributes).to.deep.equal(plain.attributes) // paint is never a trait
+    // an artist's skin, then back to the clay
+    await (await kpaint.setArtist(owner.address, true)).wait()
+    await (await kpaint.startSkin('Night Garden', 150)).wait()
+    const skinRuns = []; for (let n = 0; n < 1200; n++) skinRuns.push(((n % 5) << 5) | 30)
+    await (await kpaint.addToSkin(1, '0x' + Buffer.from(skinRuns).toString('hex'))).wait()
+    await (await kpaint.finishSkin(1, image)).wait() // its image: here the holder's above
+    await (await kpaint.connect(holder).applySkin(2345, 1)).wait()
+    const sk = json(await klab.tokenURI(2345))
+    expect(sk.image).to.equal(m.image) // the image shows the skin's image
+    expect(Buffer.from(sk.animation_url.split(',')[1], 'base64').toString()).to.include('",P="' + Buffer.from('0096' + skinRuns.map(b => b.toString(16).padStart(2, '0')).join(''), 'hex').toString('base64') + '"')
+    expect(sk.description).to.include('K PAINT: “Night Garden”, a skin by ' + owner.address.toLowerCase())
+    expect(Buffer.from(sk.image.split(',')[1], 'base64').toString()).to.include('data:image/bmp;base64,')
+    await (await kpaint.connect(holder).clear(2345)).wait()
+    expect(json(await klab.tokenURI(2345))).to.deep.equal(plain)
   })
 
   it('keeps rarity when the look changes, and stays valid JSON with every combination', async () => {
@@ -113,6 +155,7 @@ describe('KLabRenderer4 · permanent rarity', function () {
     await (await klab.setLook(111, '0x0c0606066a004a64')).wait()
     const after = json(await klab.tokenURI(111))
     for (const k of ['Head', 'Number', 'Revealed', 'Background', 'Centre']) expect(trait(after, k)).to.equal(trait(before, k))
+    expect(after.attributes.length).to.equal(before.attributes.length)
     expect(after.description).to.include('(this K1N0 has had 2 looks)')
     expect(after.description).to.include('Its look now: Scan beam background, Neon centre')
     await (await klab.setRenderer(await r4look.getAddress())).wait()
@@ -132,7 +175,7 @@ describe('KLabRenderer4 · permanent rarity', function () {
   it('cuts the eras exactly at their edges', async () => {
     const R4 = await ethers.getContractFactory('KLabRenderer4')
     const t0 = (await ethers.provider.getBlock('latest')).timestamp + 100
-    const r = await R4.deploy(await r3.art(), await r3.viewer(), await klab.getAddress(), t0, false)
+    const r = await R4.deploy(await r3.art(), await r3.viewer(), await klab.getAddress(), await kpaint.getAddress(), t0, false)
     const edges = [[t0 - 1, 'Origin'], [t0, 'Launch day'], [t0 + DAY - 1, 'Launch day'], [t0 + DAY, 'Launch week'], [t0 + 7 * DAY, 'Launch month'],
       [t0 + 30 * DAY, 'Year one'], [t0 + 365 * DAY - 1, 'Year one'], [t0 + 365 * DAY, 'Later']]
     let id = 3000, bgc = 0
@@ -141,6 +184,44 @@ describe('KLabRenderer4 · permanent rarity', function () {
       await mintAt(++id, C(2 + (bgc % 2) * 2, 5 + (bgc++ >> 1), 7, 9))
       expect(await r.revealed(id), `${era} at ${t - t0}s`).to.equal(era)
     }
+  })
+
+  it('keeps the worst paints under the call gas cap (EIP-7825: 16,777,216) with room to spare', async () => {
+    const holder = await ethers.getSigner(await klab.ownerOf(2345))
+    const to = await klab.getAddress(), data = klab.interface.encodeFunctionData('tokenURI', [2345])
+    const ok = async g => { try { await ethers.provider.call({ to, data, gasLimit: g }); return true } catch { return false } }
+    const tu = async label => {
+      let lo = 1_000_000, hi = 16_777_216 // the least gas tokenURI runs with (estimates are not reliable this high)
+      expect(await ok(hi), label + ' over the cap').to.equal(true)
+      while (hi - lo > 50_000) { const g = Math.floor((lo + hi) / 2); if (await ok(g)) hi = g; else lo = g }
+      const m = json(await klab.tokenURI(2345))
+      console.log('      ' + label, (hi / 1e6).toFixed(2) + 'M gas,', Math.round(m.image.length / 1024), 'KB image,', Math.round(m.animation_url.length / 1024), 'KB 3D piece')
+      expect(hi <= 15_000_000, `${label} ${hi}`).to.equal(true)
+    }
+    // the metadata reads the paint and its image as they are kept: what it costs depends on their sizes only
+    const img = n => '0x' + '0301'.repeat((n - 2) / 2) + '0001'
+    const rnd = i => Math.abs((Math.sin(i * 12.9898) * 43758.5453) % 1)
+    const noise = n => '0x' + Buffer.from(Array.from({ length: n }, (_, i) => Math.floor(rnd(i) * 5) << 5)).toString('hex')
+    const max = n => Number(n)
+    await (await kpaint.connect(holder).paint(2345, noise(max(await kpaint.MAX_HOLDER_BYTES())), img(max(await kpaint.MAX_IMAGE_BYTES())))).wait()
+    await tu('holder paint and image at their limits:')
+    // an artist's skin at its limit: 24 KB at 300 px, in parts, and its image at its limit
+    await (await kpaint.setArtist(owner.address, true)).wait()
+    await (await kpaint.startSkin('Heavy', 300)).wait()
+    const id = Number(await kpaint.skinCount())
+    const skinMax = max(await kpaint.MAX_SKIN_BYTES()), both = max(await kpaint.MAX_TOTAL_BYTES())
+    await (await kpaint.addToSkin(id, noise(skinMax))).wait()
+    await expect(kpaint.finishSkin(id, img(both - skinMax + 2))).to.be.revertedWithCustomError(kpaint, 'TooBig')
+    await (await kpaint.finishSkin(id, img(both - skinMax))).wait()
+    await (await kpaint.connect(holder).applySkin(2345, id)).wait()
+    await tu('skin at its limit, with its image:')
+    // and the other way round: the biggest image, with the skin the rest
+    await (await kpaint.startSkin('Heavy image', 300)).wait()
+    await (await kpaint.addToSkin(id + 1, noise(both - max(await kpaint.MAX_IMAGE_BYTES())))).wait()
+    await (await kpaint.finishSkin(id + 1, img(max(await kpaint.MAX_IMAGE_BYTES())))).wait()
+    await (await kpaint.connect(holder).applySkin(2345, id + 1)).wait()
+    await tu('image at its limit, with its skin:')
+    await (await kpaint.connect(holder).clear(2345)).wait()
   })
 
   it('describes the collection with the pass and its rarity', async () => {

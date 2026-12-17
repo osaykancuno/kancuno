@@ -1,0 +1,309 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.24;
+
+interface IKLabForPaint {
+    function ownerOf(uint256 id) external view returns (address);
+    function isLookOperator(address holder, address operator) external view returns (bool);
+    function owner() external view returns (address);
+    function refreshMetadata(uint256 from, uint256 to) external;
+}
+
+/// @title THE K.LAB · K PAINT
+/// @author K4NCUN0 (kancuno.com)
+/// @notice Paint on a K1N0, stored on-chain. Only the black base is painted (the X and the four black
+/// blocks of the head); the three coloured blocks never change. A paint uses five slots, not colours:
+/// 0 ink, 1 background, 2 centre, 3 front left, 4 front right, so every K1N0 shows it in its own colours.
+///
+/// - A holder (or a look operator they chose: an app they trust with their K1N0's looks, and so with
+///   its paint too) paints their K1N0 at HOLDER_DENSITY px per world unit, or
+///   applies an artist's skin, or clears it back to the clay, for the gas only. The paint stays with
+///   the K1N0 when it changes hands, like its look.
+/// - Every paint comes with its image: what the K1N0's image shows, the pixels of a small BMP (RLE8) made
+///   by the painting tool from the paint at HOLDER_DENSITY with KLabPaintArt.imageFor's rule. It is kept,
+///   so the metadata never redraws it (light for every marketplace); for a holder's paint anyone can
+///   check that imageFor(the paint) is the image kept.
+/// - Artists approved by THE K.LAB's owner publish skins, at up to 300 px per world unit, in as many
+///   parts as they need, then finish them with their image (the skin at HOLDER_DENSITY, made by the
+///   artist's tool; the 3D piece shows the skin in full): a finished skin never changes and anyone can apply it.
+///
+/// Format: the 30 faces of the base in a fixed order (faceSize), rows top to bottom, in runs of one
+/// slot: a byte slot << 5 | n, where n 0-30 is a run of n+1 px and n = 31 is followed by a byte m for a
+/// run of 32 + m px. The data is kept as the code of small contracts (no storage slots per byte).
+/// Renderers read it with paintOf; nothing here draws.
+contract KLabPaint {
+    IKLabForPaint public immutable klab;
+
+    uint16 public constant HOLDER_DENSITY = 35;
+    uint16 public constant MAX_DENSITY = 300;
+    uint256 public constant CHUNK = 24_000; // bytes per data contract (under the 24,576 code limit)
+    /// The most a paint may weigh, so a K1N0's metadata stays light enough for every marketplace to read
+    /// (EIP-7825 caps a call at 16,777,216 gas; the metadata of the heaviest paint takes under 15M): a
+    /// holder's paint, an artist's skin, an image, and a paint or skin with its image. A rich paint at
+    /// 35 px is 2-7 KB, its image about twice that; a line-art skin at 300 px about 16 KB.
+    uint256 public constant MAX_HOLDER_BYTES = 12_000;
+    uint256 public constant MAX_SKIN_BYTES = 24_000;
+    uint256 public constant MAX_IMAGE_BYTES = 20_000;
+    uint256 public constant MAX_TOTAL_BYTES = 32_000;
+    uint256 public constant FACES = 30;
+
+    struct Skin {
+        address artist;
+        uint16 density;
+        bool finished;
+        string name;
+        address[] chunks;
+        address image;
+    }
+
+    struct TokenPaint {
+        uint32 skin; // 0: the holder's own paint (chunks), else the skin applied
+        uint16 density;
+        uint40 time;
+        address by;
+        address[] chunks;
+        address image; // a holder's paint; a skin's is the skin's
+    }
+
+    mapping(address => bool) public isArtist;
+    Skin[] private _skins; // skin id = index + 1
+    mapping(uint256 => TokenPaint) private _paint;
+
+    event ArtistSet(address indexed artist, bool approved);
+    event SkinStarted(uint32 indexed skin, address indexed artist, string name, uint16 density);
+    event SkinFinished(uint32 indexed skin, uint256 bytes_);
+    event Painted(uint256 indexed id, address indexed by, uint32 indexed skin, uint16 density, uint256 bytes_);
+    event Cleared(uint256 indexed id, address indexed by);
+
+    error NotOwner();
+    error NotHolder();
+    error NotArtist();
+    error BadDensity();
+    error NoData();
+    error TooBig();
+    error NoSkin();
+    error SkinFinishedAlready();
+    error SkinNotFinished();
+    error BadName();
+    error BadImage();
+
+    constructor(IKLabForPaint klab_) {
+        klab = klab_;
+    }
+
+    // ── Holders ───────────────────────────────────────────────────────────
+
+    /// @notice Paint K1N0 #id with `data` (HOLDER_DENSITY, see the format above) and its image
+    /// (KLabPaintArt.imageFor(data)). Replaces any paint.
+    function paint(uint256 id, bytes calldata data, bytes calldata image) external {
+        _onlyHolder(id);
+        if (data.length == 0) revert NoData();
+        if (data.length > MAX_HOLDER_BYTES || data.length + image.length > MAX_TOTAL_BYTES) revert TooBig();
+        _checkImage(image);
+        TokenPaint storage p = _paint[id];
+        p.skin = 0;
+        p.density = HOLDER_DENSITY;
+        p.time = uint40(block.timestamp);
+        p.by = msg.sender;
+        delete p.chunks;
+        p.image = _write(image);
+        for (uint256 at = 0; at < data.length; at += CHUNK) {
+            uint256 end = at + CHUNK < data.length ? at + CHUNK : data.length;
+            p.chunks.push(_write(data[at:end]));
+        }
+        emit Painted(id, msg.sender, 0, HOLDER_DENSITY, data.length);
+        _refresh(id);
+    }
+
+    /// @notice Dress K1N0 #id in a finished skin (free: gas only). Replaces any paint.
+    function applySkin(uint256 id, uint32 skin) external {
+        _onlyHolder(id);
+        Skin storage s = _skin(skin);
+        if (!s.finished) revert SkinNotFinished();
+        TokenPaint storage p = _paint[id];
+        p.skin = skin;
+        p.density = s.density;
+        p.time = uint40(block.timestamp);
+        p.by = msg.sender;
+        delete p.chunks;
+        p.image = address(0);
+        emit Painted(id, msg.sender, skin, s.density, 0);
+        _refresh(id);
+    }
+
+    /// @notice Back to the clay: K1N0 #id has no paint.
+    function clear(uint256 id) external {
+        _onlyHolder(id);
+        delete _paint[id];
+        emit Cleared(id, msg.sender);
+        _refresh(id);
+    }
+
+    // ── Artists ───────────────────────────────────────────────────────────
+
+    /// @notice THE K.LAB's owner approves (or removes) an artist. Their finished skins stay.
+    function setArtist(address artist, bool approved) external {
+        if (msg.sender != klab.owner()) revert NotOwner();
+        isArtist[artist] = approved;
+        emit ArtistSet(artist, approved);
+    }
+
+    /// @notice Start a skin; add its data with addToSkin, then finishSkin. Returns its id.
+    function startSkin(string calldata name, uint16 density) external returns (uint32 skin) {
+        if (!isArtist[msg.sender]) revert NotArtist();
+        if (density < HOLDER_DENSITY || density > MAX_DENSITY) revert BadDensity();
+        if (bytes(name).length == 0 || bytes(name).length > 48) revert BadName();
+        for (uint256 i = 0; i < bytes(name).length; i++) {
+            bytes1 c = bytes(name)[i];
+            // as K1N0 titles: letters, digits, space and - _ . ' ! # (plain text in JSON, markdown and HTML)
+            bool ok = (c >= "a" && c <= "z") || (c >= "A" && c <= "Z") || (c >= "0" && c <= "9") || c == " " || c == "-" ||
+                c == "_" || c == "." || c == "'" || c == "!" || c == "#";
+            if (!ok) revert BadName();
+        }
+        _skins.push();
+        Skin storage s = _skins[_skins.length - 1];
+        s.artist = msg.sender;
+        s.density = density;
+        s.name = name;
+        skin = uint32(_skins.length);
+        emit SkinStarted(skin, msg.sender, name, density);
+    }
+
+    /// @notice Add up to CHUNK bytes to an unfinished skin of yours (in order)
+    function addToSkin(uint32 skin, bytes calldata data) external {
+        Skin storage s = _skin(skin);
+        if (s.artist != msg.sender || !isArtist[msg.sender]) revert NotArtist();
+        if (s.finished) revert SkinFinishedAlready();
+        if (data.length == 0) revert NoData();
+        if (data.length > CHUNK) revert TooBig();
+        if (_length(s.chunks) + data.length > MAX_SKIN_BYTES) revert TooBig();
+        s.chunks.push(_write(data));
+    }
+
+    /// @notice Finish a skin of yours with its image (the skin at HOLDER_DENSITY through
+    /// KLabPaintArt.imageFor's rule): from now on it never changes and anyone can apply it
+    function finishSkin(uint32 skin, bytes calldata image) external {
+        Skin storage s = _skin(skin);
+        if (s.artist != msg.sender || !isArtist[msg.sender]) revert NotArtist(); // a removed artist finishes nothing
+        if (s.finished) revert SkinFinishedAlready();
+        if (s.chunks.length == 0) revert NoData();
+        _checkImage(image);
+        if (_length(s.chunks) + image.length > MAX_TOTAL_BYTES) revert TooBig();
+        s.image = _write(image);
+        s.finished = true;
+        emit SkinFinished(skin, _length(s.chunks));
+    }
+
+    // ── Reading ───────────────────────────────────────────────────────────
+
+    /// @notice The paint of K1N0 #id: density 0 means none (the clay)
+    function paintOf(uint256 id) external view returns (uint16 density, bytes memory data, uint32 skin, address by, uint40 time) {
+        TokenPaint storage p = _paint[id];
+        if (p.density == 0) return (0, "", 0, address(0), 0);
+        address[] storage chunks = p.skin == 0 ? p.chunks : _skins[p.skin - 1].chunks;
+        return (p.density, _read(chunks), p.skin, p.by, p.time);
+    }
+
+    /// @notice The image of K1N0 #id's paint (the pixels of a BMP in RLE8, see KLabPaintArt; "" for the clay)
+    function imageOf(uint256 id) external view returns (bytes memory) {
+        TokenPaint storage p = _paint[id];
+        if (p.density == 0) return "";
+        return _code(p.skin == 0 ? p.image : _skins[p.skin - 1].image);
+    }
+
+    function skinInfo(uint32 skin) external view returns (address artist, string memory name, uint16 density, bool finished, uint256 bytes_) {
+        Skin storage s = _skin(skin);
+        return (s.artist, s.name, s.density, s.finished, _length(s.chunks));
+    }
+
+    function skinData(uint32 skin) external view returns (bytes memory) {
+        return _read(_skin(skin).chunks);
+    }
+
+    /// @notice A skin's image ("" until it is finished)
+    function skinImage(uint32 skin) external view returns (bytes memory) {
+        address t = _skin(skin).image;
+        return t == address(0) ? bytes("") : _code(t);
+    }
+
+    function skinCount() external view returns (uint256) {
+        return _skins.length;
+    }
+
+    /// @notice The size in px of face f (0-29) at `density`: the X's two bars then the black head
+    /// blocks 0, 1, 2, 4; each: top, front, back, right, left. Sizes in thousandths, rounded half up.
+    function faceSize(uint256 f, uint256 density) public pure returns (uint256 w, uint256 h) {
+        bool bar = f < 10;
+        uint256 k = f % 5; // 0 top, 1 front, 2 back, 3 right, 4 left
+        (uint256 sx, uint256 sy, uint256 sz) = bar ? (3620, 620, 1000) : (1000, 800, 1000);
+        (uint256 a, uint256 b) = k == 0 ? (sx, sz) : k < 3 ? (sx, sy) : (sz, sy);
+        w = (a * density + 500) / 1000;
+        h = (b * density + 500) / 1000;
+        if (w == 0) w = 1;
+        if (h == 0) h = 1;
+    }
+
+    /// @notice The pixels of the whole base at `density` (the most a paint can cover)
+    function maxBytes(uint256 density) public pure returns (uint256 n) {
+        for (uint256 f = 0; f < FACES; f++) {
+            (uint256 w, uint256 h) = faceSize(f, density);
+            n += w * h;
+        }
+    }
+
+    // ── Inside ────────────────────────────────────────────────────────────
+
+    function _onlyHolder(uint256 id) private view {
+        address o = klab.ownerOf(id);
+        if (msg.sender != o && !klab.isLookOperator(o, msg.sender)) revert NotHolder();
+    }
+
+    /// an image must end its bitmap (0 1) and stay light; what it draws is the painter's
+    function _checkImage(bytes calldata image) private pure {
+        if (image.length < 2 || image[image.length - 2] != 0x00 || image[image.length - 1] != 0x01) revert BadImage();
+        if (image.length > MAX_IMAGE_BYTES) revert TooBig();
+    }
+
+    function _skin(uint32 skin) private view returns (Skin storage) {
+        if (skin == 0 || skin > _skins.length) revert NoSkin();
+        return _skins[skin - 1];
+    }
+
+    /// marketplaces refresh the K1N0 (needs this contract to be a KLab extension; never blocks painting)
+    function _refresh(uint256 id) private {
+        try klab.refreshMetadata(id, id) {} catch {}
+    }
+
+    /// data kept as the code of a new contract: a STOP byte, then the data (SSTORE2)
+    function _write(bytes calldata data) private returns (address ptr) {
+        bytes memory code = abi.encodePacked(hex"61", uint16(data.length + 1), hex"80600a3d393df300", data);
+        assembly ("memory-safe") {
+            ptr := create(0, add(code, 32), mload(code))
+        }
+        if (ptr == address(0)) revert TooBig();
+    }
+
+    function _length(address[] storage chunks) private view returns (uint256 n) {
+        for (uint256 i = 0; i < chunks.length; i++) n += chunks[i].code.length - 1;
+    }
+
+    function _read(address[] storage chunks) private view returns (bytes memory out) {
+        out = new bytes(_length(chunks));
+        uint256 at = 0;
+        for (uint256 i = 0; i < chunks.length; i++) {
+            address c = chunks[i];
+            uint256 len = c.code.length - 1;
+            assembly ("memory-safe") {
+                extcodecopy(c, add(add(out, 32), at), 1, len)
+            }
+            at += len;
+        }
+    }
+
+    function _code(address c) private view returns (bytes memory out) {
+        uint256 len = c.code.length - 1;
+        out = new bytes(len);
+        assembly ("memory-safe") {
+            extcodecopy(c, add(out, 32), 1, len)
+        }
+    }
+}
