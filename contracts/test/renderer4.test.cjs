@@ -6,6 +6,7 @@ const PRICE = ethers.parseEther('0.0024')
 const LOGO = '0x00030202'
 const LOOK0 = '0x0000000001004a64'
 const C = (...i) => '0x' + i.map(v => v.toString(16).padStart(2, '0')).join('')
+const { idat, chunkOfSize } = require('../art3d/png-idat.cjs')
 const json = uri => JSON.parse(Buffer.from(uri.split(',')[1], 'base64').toString('utf8'))
 const trait = (m, n) => m.attributes.find(a => a.trait_type === n)?.value
 const DAY = 86400
@@ -127,10 +128,10 @@ describe('KLabRenderer4 · permanent rarity', function () {
     add(1, 6000); add(2, 3000); add(4, 1000)
     const data = '0x' + Buffer.from(runs).toString('hex')
     const holder = await ethers.getSigner(await klab.ownerOf(2345))
-    const image = await pa.imageFor(data) // what the painting tool makes, and keeps with the paint
+    const image = idat(await pa.imageFor(data)) // what the painting tool makes from these rows, and KLabPaint keeps
     await (await kpaint.connect(holder).paint(2345, data, image)).wait()
     const m = json(await klab.tokenURI(2345))
-    expect(Buffer.from(m.image.split(',')[1], 'base64').toString()).to.include('data:image/bmp;base64,')
+    expect(Buffer.from(m.image.split(',')[1], 'base64').toString()).to.include('data:image/png;base64,')
     expect(Buffer.from(m.animation_url.split(',')[1], 'base64').toString()).to.include('",P="' + Buffer.from('0023' + data.slice(2), 'hex').toString('base64') + '"')
     expect(m.description).to.include('K PAINT: painted on-chain by ' + holder.address.toLowerCase())
     expect(m.attributes).to.deep.equal(plain.attributes) // paint is never a trait
@@ -156,7 +157,7 @@ describe('KLabRenderer4 · permanent rarity', function () {
     expect(e.description).to.include('K PAINT: “Night Edition”, a skin by ' + owner.address.toLowerCase() + ', edition 1 of 3, in its own colours.')
     expect(e.attributes).to.deep.equal(plain.attributes)
     await (await kpaint.connect(holder).applySkin(2345, 1, 0)).wait()
-    expect(Buffer.from(sk.image.split(',')[1], 'base64').toString()).to.include('data:image/bmp;base64,')
+    expect(Buffer.from(sk.image.split(',')[1], 'base64').toString()).to.include('data:image/png;base64,')
     await (await kpaint.connect(holder).clear(2345)).wait()
     expect(json(await klab.tokenURI(2345))).to.deep.equal(plain)
   })
@@ -210,7 +211,7 @@ describe('KLabRenderer4 · permanent rarity', function () {
       expect(hi <= 15_000_000, `${label} ${hi}`).to.equal(true)
     }
     // the metadata reads the paint and its image as they are kept: what it costs depends on their sizes only
-    const img = n => '0x' + '0301'.repeat((n - 2) / 2) + '0001'
+    const img = chunkOfSize
     const rnd = i => Math.abs((Math.sin(i * 12.9898) * 43758.5453) % 1)
     const noise = n => '0x' + Buffer.from(Array.from({ length: n }, (_, i) => Math.floor(rnd(i) * 5) << 5)).toString('hex')
     const max = n => Number(n)

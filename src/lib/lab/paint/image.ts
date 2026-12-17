@@ -1,19 +1,49 @@
-// K PAINT: the image of a paint, exactly as KLabPaintArt.imageFor makes it on-chain (keep the two the
-// same: contracts/test/paintart.test.cjs checks this file against the contract). A K1N0's image shows 18
-// faces of its black base, laid out in one small BMP; its pixels, run-length encoded (BI_RLE8), are kept
-// on-chain with the paint, so the metadata never has to redraw them.
+// K PAINT: the image of a paint, as a K1N0's image shows it. KLabPaintArt.imageFor gives the rows of a
+// small PNG on-chain; this file makes the very same rows (contracts/test/paintart.test.cjs checks the two
+// against each other) and compresses them into the PNG's IDAT chunk, which KLabPaint keeps with the paint,
+// so the metadata never has to redraw it. The contract adds the K1N0's colours and wraps it into the PNG.
 import { IMAGE_FACES, IMAGE_H, IMAGE_W } from './image-faces'
 
 const FACES = Uint8Array.from(IMAGE_FACES.match(/../g) ?? [], h => parseInt(h, 16))
+const ROW = IMAGE_W + 1 // a filter byte (0: none), then a palette index per pixel
 
-/** The image of a paint's runs (KLabPaint's format, at IMAGE_D px): the BMP's pixels in RLE8 */
-export function paintImage(runs: Uint8Array): Uint8Array {
-  return encode(raster(runs))
+/** The PNG's IDAT chunk of a paint's runs (KLabPaint's format, at IMAGE_D px): what KLabPaint keeps */
+export async function paintImage(runs: Uint8Array): Promise<Uint8Array> {
+  const data = await deflate(paintRows(runs))
+  const chunk = new Uint8Array(12 + data.length)
+  const view = new DataView(chunk.buffer)
+  view.setUint32(0, data.length)
+  chunk.set([73, 68, 65, 84], 4) // IDAT
+  chunk.set(data, 8)
+  view.setUint32(8 + data.length, crc32(chunk.subarray(4, 8 + data.length)))
+  return chunk
 }
 
-/** The runs, face after face; on a face the image shows, source pixel t lands at (x + t % w, y + t / w) */
-function raster(runs: Uint8Array): Uint8Array {
-  const r = new Uint8Array(IMAGE_W * IMAGE_H) // top row first, one palette index per pixel
+/** zlib (RFC 1950), the PNG's compression, as the browser does it */
+async function deflate(data: Uint8Array): Promise<Uint8Array> {
+  const stream = new Blob([data as BlobPart]).stream().pipeThrough(new CompressionStream('deflate'))
+  return new Uint8Array(await new Response(stream).arrayBuffer())
+}
+
+let table: Uint32Array | null = null
+function crc32(b: Uint8Array): number {
+  if (!table) {
+    table = new Uint32Array(256)
+    for (let n = 0; n < 256; n++) {
+      let c = n
+      for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1
+      table[n] = c >>> 0
+    }
+  }
+  let c = 0xffffffff
+  for (let i = 0; i < b.length; i++) c = table[(c ^ b[i]) & 255] ^ (c >>> 8)
+  return (c ^ 0xffffffff) >>> 0
+}
+
+/** The PNG's rows, as KLabPaintArt.imageFor gives them: the runs, face after face; on a face the image
+ *  shows, source pixel t lands at (x + t % w, y + t / w), each row after its filter byte */
+export function paintRows(runs: Uint8Array): Uint8Array {
+  const r = new Uint8Array(ROW * IMAGE_H) // top row first
   let j = 0, len = 0, slot = 0
   // a long run's v: 1-3 bytes of 7 bits, lowest first, the top bit set when another follows
   const varint = () => {
@@ -39,55 +69,10 @@ function raster(runs: Uint8Array): Uint8Array {
         slot = b >> 5 > 4 ? 0 : b >> 5
       }
       const take = Math.min(len, n - src)
-      if (slot && shown) for (let t = src; t < src + take; t++) r[(y + Math.floor(t / w)) * IMAGE_W + x + (t % w)] = slot
+      if (slot && shown) for (let t = src; t < src + take; t++) r[(y + Math.floor(t / w)) * ROW + 1 + x + (t % w)] = slot
       src += take
       len -= take
     }
   }
   return r
-}
-
-/** RLE8, rows bottom-up: runs of 3+ pixels as a count and an index, stretches of shorter runs in
- *  absolute mode (0, n, the n indexes, padded to even), 0 0 at each row's end, 0 1 at the end */
-function encode(r: Uint8Array): Uint8Array {
-  const out: number[] = []
-  const runEnd = (i: number, lim: number) => {
-    let k = i + 1
-    while (k < lim && r[k] === r[i]) k++
-    return k
-  }
-  for (let y = IMAGE_H - 1; y >= 0; y--) {
-    let i = y * IMAGE_W
-    const e = i + IMAGE_W
-    while (i < e) {
-      const lim = Math.min(i + 255, e)
-      let k = runEnd(i, lim)
-      if (k - i >= 3) {
-        out.push(k - i, r[i])
-        i = k
-        continue
-      }
-      const s = i
-      i = k
-      while (i < lim) {
-        k = runEnd(i, lim)
-        if (k - i >= 3) break
-        i = k
-      }
-      const n = i - s
-      if (n < 3) {
-        for (let p = s; p < i; p = k) {
-          k = runEnd(p, i)
-          out.push(k - p, r[p])
-        }
-      } else {
-        out.push(0, n)
-        for (let p = s; p < i; p++) out.push(r[p])
-        if (n & 1) out.push(0)
-      }
-    }
-    out.push(0, 0)
-  }
-  out.push(0, 1)
-  return Uint8Array.from(out)
 }

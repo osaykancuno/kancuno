@@ -7,7 +7,7 @@ import {KLabPaintArt} from "./KLabPaintArt.sol";
 
 /// @title THE K.LAB · the K1N0 image, fourth edition (update 6: K PAINT)
 /// @notice KLabArt3D, with the K1N0's K PAINT when it has one: data may go on after the title with the
-/// paint's image (KLabPaint.imageOf: the pixels of a BMP in RLE8), drawn on the faces of the black base by
+/// paint's image (KLabPaint.imageOf: a PNG's IDAT chunk), drawn on the faces of the black base by
 /// KLabPaintArt in the K1N0's own colours, inside the figure (it moves, glows and is shaded with it).
 /// Without paint the image is byte for byte the one of KLabArt3D. Same backgrounds (KLabArtBg).
 contract KLabArt3D2 is KLabArtBase {

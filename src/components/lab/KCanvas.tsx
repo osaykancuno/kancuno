@@ -104,9 +104,12 @@ export default function KCanvas() {
   const [stats, setStats] = useState<{ bytes: number; image: number; painted: number } | null>(null)
   const lastSlots = useRef<Uint8Array | null>(null) // the latest bake, for the NFT preview and saving
   /** a bake's on-chain size: the paint and the image saved with it */
+  const measureSeq = useRef(0) // the image is compressed after the bake: only the latest one is shown
   const measure = useCallback((b: Baked) => {
     lastSlots.current = b.slots
-    setStats({ bytes: b.bytes, image: b.painted ? paintImage(b.runs).length : 0, painted: b.painted })
+    const n = ++measureSeq.current
+    if (!b.painted) return setStats({ bytes: 0, image: 0, painted: 0 })
+    paintImage(b.runs).then(img => { if (measureSeq.current === n) setStats({ bytes: b.bytes, image: img.length, painted: b.painted }) }, () => undefined)
   }, [])
   // the chosen K1N0 has K PAINT on-chain: null while it is read, 'unknown' if it could not be read
   const [chainPainted, setChainPainted] = useState<boolean | 'unknown' | null>(null)
@@ -276,7 +279,7 @@ export default function KCanvas() {
         const b = bake(doc.comp, palette)
         if (!b.painted) throw plain('Nothing painted yet: paint a stroke first.')
         runs = b.runs
-        image = paintImage(runs)
+        image = await paintImage(runs)
         if (!fitsOnChain(runs.length, image.length)) throw plain('Too detailed to save on-chain. Simplify it a little: fewer tiny marks, more flat areas.')
       }
       setSaving('Checking…')

@@ -184,7 +184,7 @@ export default function KSkins({ comp, palette, version, heldId, onPreview, onWo
     snap.getContext('2d')!.drawImage(c, 0, 0)
     const base = bake(snap, palette)
     if (!base.painted) throw plain('Nothing painted yet: paint the skin first.')
-    const image = paintImage(base.runs)
+    const image = await paintImage(base.runs)
     if (image.length > MAX_IMAGE_BYTES || base.runs.length + image.length > MAX_TOTAL_BYTES) throw plain(TOO_DETAILED)
     const fits = (runs: Uint8Array) => runs.length <= MAX_SKIN_BYTES && runs.length + image.length <= MAX_TOTAL_BYTES
     // the size grows with the detail: halve the range until the finest fit is found (35 px always fits here)

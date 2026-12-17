@@ -18,10 +18,10 @@ interface IKLabForPaint {
 ///   its paint too) paints their K1N0 at HOLDER_DENSITY px per world unit, or
 ///   applies an artist's skin, or clears it back to the clay, for the gas only. The paint stays with
 ///   the K1N0 when it changes hands, like its look.
-/// - Every paint comes with its image: what the K1N0's image shows, the pixels of a small BMP (RLE8) made
-///   by the painting tool from the paint at HOLDER_DENSITY with KLabPaintArt.imageFor's rule. It is kept,
-///   so the metadata never redraws it (light for every marketplace); for a holder's paint anyone can
-///   check that imageFor(the paint) is the image kept.
+/// - Every paint comes with its image: what the K1N0's image shows, the IDAT chunk of a small PNG made by
+///   the painting tool, compressing the rows KLabPaintArt.imageFor gives for the paint at HOLDER_DENSITY. It
+///   is kept, so the metadata never redraws it (light for every marketplace); for a holder's paint anyone
+///   can inflate it and check it against imageFor(the paint).
 /// - Artists approved by THE K.LAB's owner publish skins, at up to 300 px per world unit, in as many
 ///   parts as they need, then finish them with their image (the skin at HOLDER_DENSITY, made by the
 ///   artist's tool; the 3D piece shows the skin in full): a finished skin never changes and anyone can apply it.
@@ -297,7 +297,7 @@ contract KLabPaint {
         return (p.density, _read(chunks), p.skin, p.by, p.time);
     }
 
-    /// @notice The image of K1N0 #id's paint (the pixels of a BMP in RLE8, see KLabPaintArt; "" for the clay)
+    /// @notice The image of K1N0 #id's paint (a PNG's IDAT chunk, see KLabPaintArt; "" for the clay)
     function imageOf(uint256 id) external view returns (bytes memory) {
         TokenPaint storage p = _paint[id];
         if (p.density == 0) return "";
@@ -362,9 +362,9 @@ contract KLabPaint {
         if (msg.sender != o && !klab.isLookOperator(o, msg.sender)) revert NotHolder();
     }
 
-    /// an image must end its bitmap (0 1) and stay light; what it draws is the painter's
+    /// an image is one PNG IDAT chunk (length, "IDAT", the data, its CRC) and stays light; what it draws is the painter's
     function _checkImage(bytes calldata image) private pure {
-        if (image.length < 2 || image[image.length - 2] != 0x00 || image[image.length - 1] != 0x01) revert BadImage();
+        if (image.length < 12 || uint32(bytes4(image[0:4])) != image.length - 12 || bytes4(image[4:8]) != "IDAT") revert BadImage();
         if (image.length > MAX_IMAGE_BYTES) revert TooBig();
     }
 

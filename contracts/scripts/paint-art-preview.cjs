@@ -1,6 +1,6 @@
 // K PAINT in the image, rehearsed on Hardhat's in-process network: renders out/paint/sample.json
-// (a K Canvas paint: density then runs) with KLabArt3D2, through its image (KLabPaintArt.imageFor, what
-// KLabPaint keeps), plus a fine-detail paint (one-pixel stripes: the BMP's absolute mode), and checks that
+// (a K Canvas paint: density then runs) with KLabArt3D2, through its image (the rows of KLabPaintArt.imageFor
+// compressed into the PNG IDAT chunk KLabPaint keeps), plus a fine-detail paint (one-pixel stripes: the BMP's absolute mode), and checks that
 // without paint the image is KLabArt3D's, byte for byte.
 //   npx hardhat run scripts/paint-art-preview.cjs   → out/paint/*.svg, out/paint/index.html
 const { ethers } = require('hardhat')
@@ -13,9 +13,10 @@ const fs = require('fs'), path = require('path')
   const pa = await (await f('KLabPaintArt')).deploy()
   const art2 = await (await f('KLabArt3D2')).deploy(await bg.getAddress(), await pa.getAddress())
   const out = path.join(__dirname, '../out/paint')
-  const image = (await pa.imageFor('0x' + s.paint.slice(4))).slice(2)
+  const { idat } = require('../art3d/png-idat.cjs')
+  const image = idat(await pa.imageFor('0x' + s.paint.slice(4))).slice(2)
   const fine = Buffer.from(Array.from({ length: 12000 }, (_, i) => ((1 + (i % 4)) << 5))) // 1, 2, 3, 4, 1, ... one pixel each
-  const fineImage = (await pa.imageFor(fine)).slice(2)
+  const fineImage = idat(await pa.imageFor(fine)).slice(2)
   console.log('image', image.length / 2, 'bytes for', s.paint.length / 2 - 2, 'bytes of paint · fine detail', fineImage.length / 2, 'bytes')
   const svg = b => Buffer.from(b.slice(2), 'hex').toString('utf8')
   const looks = ['0600010101004a64', '0000000001004a64', '00000000a1004a64', '0b06010295004a64'] // grid · plain · pop art · neon+bounce

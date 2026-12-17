@@ -1,8 +1,10 @@
-// KLabPaintArt (update 6): K PAINT in the K1N0 image. The image of a paint (imageFor), decoded here pixel
-// by pixel, must be exactly the paint laid out on the 18 faces the image shows; and the site's painting
-// tool (src/lib/lab/paint/image.ts) must make it byte for byte, since KLabPaint keeps what the tool made.
+// KLabPaintArt (update 6): K PAINT in the K1N0 image, a small PNG. The rows of a paint (imageFor) must be
+// exactly the paint laid out on the 18 faces the image shows; the site's painting tool (src/lib/lab/paint/
+// image.ts) must make the same rows and compress them into the IDAT chunk KLabPaint keeps; and the PNG the
+// contract wraps around it must be whole and valid (signature, header, palette and their CRCs, the rows).
 const fs = require('fs')
 const path = require('path')
+const zlib = require('zlib')
 const { expect } = require('chai')
 const { ethers } = require('hardhat')
 
@@ -20,7 +22,7 @@ const load = (file, mods = {}) => {
   return m.exports
 }
 const SITE = path.join(__dirname, '..', '..', 'src', 'lib', 'lab', 'paint')
-const { paintImage } = load(path.join(SITE, 'image.ts'), { './image-faces': load(path.join(SITE, 'image-faces.ts')) })
+const { paintImage, paintRows } = load(path.join(SITE, 'image.ts'), { './image-faces': load(path.join(SITE, 'image-faces.ts')) })
 const face = f => {
   const o = f * 7
   return { shown: RECTS[o] === 1, x: RECTS.readUInt16BE(o + 1), y: RECTS.readUInt16BE(o + 3), w: RECTS[o + 5], h: RECTS[o + 6] }
@@ -46,7 +48,7 @@ const enc = runs => Buffer.from(runs.flatMap(([s, n]) => run(s, n)))
 
 // what the raster must be: each run, face after face; pixel t of a shown face at (x + t % w, y + t / w)
 const reference = bytes => {
-  const r = new Uint8Array(TW * TH)
+  const r = new Uint8Array((TW + 1) * TH) // each row after its filter byte (0)
   let j = 0, len = 0, slot = 0
   for (let f = 0; f < 30; f++) {
     const { shown, x, y, w, h } = face(f)
@@ -63,7 +65,7 @@ const reference = bytes => {
         slot = b >> 5 > 4 ? 0 : b >> 5
       }
       const take = Math.min(len, w * h - src)
-      if (shown && slot) for (let t = src; t < src + take; t++) r[(y + Math.floor(t / w)) * TW + x + (t % w)] = slot
+      if (shown && slot) for (let t = src; t < src + take; t++) r[(y + Math.floor(t / w)) * (TW + 1) + 1 + x + (t % w)] = slot
       src += take
       len -= take
     }
@@ -71,54 +73,39 @@ const reference = bytes => {
   return r
 }
 
-// a BMP (BI_RLE8) decoder, strict: every row ends exactly at its width, the file ends with 0 1
-const decode = bmp => {
-  expect(bmp.toString('latin1', 0, 2)).to.equal('BM')
-  expect(bmp.readUInt32LE(2)).to.equal(bmp.length)
-  expect(bmp.readUInt32LE(10)).to.equal(74)
-  expect([bmp.readInt32LE(18), bmp.readInt32LE(22), bmp.readUInt16LE(28), bmp.readUInt32LE(30)]).to.deep.equal([TW, TH, 8, 1])
-  expect(bmp.readUInt32LE(34)).to.equal(bmp.length - 74)
-  const r = new Uint8Array(TW * TH).fill(255)
-  let i = 74, x = 0, y = TH - 1
-  for (;;) {
-    const a = bmp[i++], b = bmp[i++]
-    if (a > 0) {
-      expect(x + a <= TW, `run past the row at ${x},${y}`).to.equal(true)
-      for (let k = 0; k < a; k++) r[y * TW + x++] = b
-    } else if (b === 0) {
-      expect(x, `row ${y} ends at ${x}`).to.equal(TW)
-      x = 0
-      y--
-    } else if (b === 1) {
-      expect(y).to.equal(-1)
-      expect(i).to.equal(bmp.length)
-      return r
-    } else {
-      expect(b >= 3, 'absolute mode of 3+').to.equal(true)
-      expect(x + b <= TW, `absolute run past the row at ${x},${y}`).to.equal(true)
-      for (let k = 0; k < b; k++) r[y * TW + x++] = bmp[i++]
-      if (b & 1) expect(bmp[i++]).to.equal(0)
-    }
+// a PNG reader, strict: the signature, then IHDR, PLTE, IDAT, IEND, each chunk's CRC right
+const readPng = png => {
+  expect(png.subarray(0, 8).toString('hex')).to.equal('89504e470d0a1a0a')
+  const chunks = []
+  for (let i = 8; i < png.length; ) {
+    const n = png.readUInt32BE(i), type = png.toString('latin1', i + 4, i + 8), body = png.subarray(i + 8, i + 8 + n)
+    expect(png.readUInt32BE(i + 8 + n), type + ' CRC').to.equal(zlib.crc32(png.subarray(i + 4, i + 8 + n)))
+    chunks.push({ type, body, raw: png.subarray(i, i + 12 + n) })
+    i += 12 + n
   }
+  expect(chunks.map(c => c.type)).to.deep.equal(['IHDR', 'PLTE', 'IDAT', 'IEND'])
+  const h = chunks[0].body
+  expect([h.readUInt32BE(0), h.readUInt32BE(4), h[8], h[9], h[10], h[11], h[12]]).to.deep.equal([TW, TH, 8, 3, 0, 0, 0])
+  return { palette: chunks[1].body, idat: chunks[2].raw, rows: zlib.inflateSync(chunks[2].body) }
 }
 
-describe('KLabPaintArt · the paint in the image (BMP RLE8)', function () {
+describe('KLabPaintArt · the paint in the image (PNG)', function () {
   this.timeout(180000)
   let pa
-  const bmpOf = async (image, colours = '0x05060708') => {
+  const pngOf = async (image, colours = '0x05060708') => {
     const out = Buffer.from((await pa.defs(image, colours)).slice(2), 'hex').toString('latin1')
-    const b64 = out.match(/href="data:image\/bmp;base64,([^"]+)"/)[1]
+    const b64 = out.match(/href="data:image\/png;base64,([^"]+)"/)[1]
     return Buffer.from(b64, 'base64')
   }
   const check = async (label, bytes) => {
-    const image = await pa.imageFor(bytes)
-    expect('0x' + Buffer.from(paintImage(Uint8Array.from(bytes))).toString('hex'), `${label}: the site's image`).to.equal(image)
-    const bmp = await bmpOf(image)
-    const got = decode(bmp), want = reference(bytes)
-    let bad = -1
-    for (let i = 0; i < want.length; i++) if (got[i] !== want[i]) { bad = i; break }
-    expect(bad, `${label}: first wrong pixel ${bad % TW},${Math.floor(bad / TW)}`).to.equal(-1)
-    return bmp.length
+    const rows = await pa.imageFor(bytes), want = reference(bytes)
+    expect(rows, `${label}: the contract's rows`).to.equal('0x' + Buffer.from(want).toString('hex'))
+    expect('0x' + Buffer.from(paintRows(Uint8Array.from(bytes))).toString('hex'), `${label}: the site's rows`).to.equal(rows)
+    const idat = Buffer.from(await paintImage(Uint8Array.from(bytes)))
+    const png = readPng(await pngOf('0x' + idat.toString('hex')))
+    expect(png.idat.equals(idat), `${label}: the kept IDAT inside the PNG`).to.equal(true)
+    expect('0x' + png.rows.toString('hex'), `${label}: the PNG's rows`).to.equal(rows)
+    return idat.length
   }
   const rnd = i => Math.abs((Math.sin(i * 12.9898) * 43758.5453) % 1)
 
@@ -151,9 +138,17 @@ describe('KLabPaintArt · the paint in the image (BMP RLE8)', function () {
   })
 
   it('gives the five slots the colours of the K1N0', async () => {
-    const bmp = await bmpOf(await pa.imageFor(enc([[1, 10]])), '0x0b02090f')
-    const colour = i => bmp.subarray(54 + i * 4, 57 + i * 4).reverse().toString('hex') // BGR0 in the file
+    const idat = Buffer.from(await paintImage(Uint8Array.from(enc([[1, 10]]))))
+    const { palette } = readPng(await pngOf('0x' + idat.toString('hex'), '0x0b02090f'))
     const pal = i => PAL.subarray(i * 3, i * 3 + 3).toString('hex')
-    expect([0, 1, 2, 3, 4].map(colour)).to.deep.equal([pal(1), pal(11), pal(2), pal(9), pal(15)])
+    expect([0, 1, 2, 3, 4].map(i => palette.subarray(i * 3, i * 3 + 3).toString('hex'))).to.deep.equal([pal(1), pal(11), pal(2), pal(9), pal(15)])
+  })
+
+  it('stays light: the image of the heaviest paints', async () => {
+    const sizes = []
+    for (const [label, bytes] of [['a real paint', Buffer.from(JSON.parse(fs.readFileSync(path.join(__dirname, '../out/paint/sample.json'), 'utf8')).paint.slice(4), 'hex')],
+      ['noise', Buffer.from(Array.from({ length: 12000 }, (_, i) => Math.floor(rnd(i) * 5) << 5))],
+      ['alternating', Buffer.from(Array.from({ length: 12000 }, (_, i) => (1 + (i & 1)) << 5))]]) sizes.push(label + ' ' + (await check(label, bytes)) + ' bytes')
+    console.log('      ' + sizes.join(' · '))
   })
 })

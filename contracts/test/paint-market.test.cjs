@@ -5,7 +5,7 @@ const { ethers } = require('hardhat')
 
 const PRICE = ethers.parseEther('0.0024')
 const LOOK0 = '0x0000000001004a64'
-const IMG = '0x030100000001'
+const IMG = require('../art3d/png-idat.cjs').chunkOfSize(40)
 const RUNS = '0x3f8f01' // one long run of slot 1
 const ETH = v => ethers.parseEther(v)
 

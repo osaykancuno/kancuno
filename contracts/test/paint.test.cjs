@@ -15,8 +15,8 @@ const run = (slot, n) => { // n = 31 then the rest in 1-3 bytes of 7 bits
 }
 const enc = runs => '0x' + Buffer.from(runs.flatMap(([s, n]) => run(s, n))).toString('hex')
 // an image (the pixels of a BMP in RLE8, made by the painting tool): here any rows, then the end (0 1)
-const IMG = '0x03010000' + '0001'
-const img = n => '0x' + '0301'.repeat((n - 2) / 2) + '0001'
+const { chunkOfSize: img } = require('../art3d/png-idat.cjs')
+const IMG = img(40) // a PNG IDAT chunk (here its size only matters)
 
 describe('KLabPaint · K PAINT', function () {
   this.timeout(180000)
@@ -56,6 +56,7 @@ describe('KLabPaint · K PAINT', function () {
     expect([p.density, p.data, p.skin, p.by]).to.deep.equal([35n, data, 0n, alice.address])
     expect(await paint.imageOf(7)).to.equal(IMG)
     await expect(paint.connect(alice).paint(7, data, '0x0301')).to.be.revertedWithCustomError(paint, 'BadImage')
+    await expect(paint.connect(alice).paint(7, data, '0x')).to.be.revertedWithCustomError(paint, 'BadImage')
     await expect(paint.connect(alice).paint(7, data, img(20002))).to.be.revertedWithCustomError(paint, 'TooBig')
     await (await klab.connect(alice).setLookOperator(bob.address, true)).wait()
     await expect(paint.connect(bob).paint(7, enc([[3, 10]]), IMG)).to.emit(paint, 'Painted')
@@ -81,7 +82,9 @@ describe('KLabPaint · K PAINT', function () {
     // its 35 px version, for the image: needed, and no bigger than a holder's paint
     // its image: a whole bitmap (ending 0 1), and light
     await expect(paint.finishSkin(id, '0x', 0, 0)).to.be.revertedWithCustomError(paint, 'BadImage')
-    await expect(paint.finishSkin(id, '0x030100', 0, 0)).to.be.revertedWithCustomError(paint, 'BadImage')
+    await expect(paint.finishSkin(id, '0x' + '00'.repeat(11), 0, 0)).to.be.revertedWithCustomError(paint, 'BadImage') // shorter than a chunk
+    await expect(paint.finishSkin(id, img(40).replace('49444154', '49454e44'), 0, 0)).to.be.revertedWithCustomError(paint, 'BadImage') // not IDAT
+    await expect(paint.finishSkin(id, img(40) + '00', 0, 0)).to.be.revertedWithCustomError(paint, 'BadImage') // its length is wrong
     await expect(paint.finishSkin(id, img(8002), 0, 0)).to.be.revertedWithCustomError(paint, 'TooBig') // 24,000 + 8,002 > 32,000
     await (await paint.finishSkin(id, img(8000), 0, 0)).wait()
     await (await paint.setArtist(owner.address, false)).wait()
