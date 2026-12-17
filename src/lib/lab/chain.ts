@@ -37,11 +37,32 @@ const DEPLOYED: Record<number, string> = {
   11155111: '0x0e8ae80b24eb212fc9e7232f53fb726af561dfd9', // test deployment of v2 with extensions (2026-11-18, before the K1N0 rename), owner: a throwaway test wallet
 }
 
+// The K1N0 Pass: minted on an OpenSea drop, revealed here into a K1N0 of the holder's design by
+// KLabPassRedeem (a KLab extension). Empty until the drop and the redeem contract exist: the Lab
+// then says the pass is coming soon. `fromBlock` = the block the pass contract was deployed in
+// (where the search for a holder's passes starts); `drop` = the OpenSea drop page.
+interface PassConfig { pass: string; redeem: string; is1155: boolean; passId1155?: number; fromBlock: number; drop: string }
+const PASS_DEPLOYED: Record<number, PassConfig> = {}
+const PASS_ENV: PassConfig | null = (() => {
+  // a local or test setup: NEXT_PUBLIC_KLAB_PASS="pass,redeem,fromBlock"
+  const [pass, redeem, from] = (process.env.NEXT_PUBLIC_KLAB_PASS || '').toLowerCase().split(',')
+  return /^0x[0-9a-f]{40}$/.test(pass ?? '') && /^0x[0-9a-f]{40}$/.test(redeem ?? '')
+    ? { pass, redeem, is1155: false, fromBlock: Number(from) || 0, drop: '' } : null
+})()
+
 export const KLAB = {
   chainId: ENV_CHAIN in CHAINS ? ENV_CHAIN : 1,
   get chain() { return CHAINS[this.chainId] },
   get address(): string { return /^0x[0-9a-f]{40}$/.test(ENV_ADDRESS) ? ENV_ADDRESS : (DEPLOYED[this.chainId] || '').toLowerCase() },
   get live(): boolean { return /^0x[0-9a-f]{40}$/.test(this.address) },
+}
+
+export const PASS = {
+  get config(): PassConfig | null { return PASS_ENV ?? PASS_DEPLOYED[KLAB.chainId] ?? null },
+  /** the pass exists and can be revealed here */
+  get live(): boolean { return KLAB.live && !!this.config },
+  /** where the pass is minted (the OpenSea drop), once it exists */
+  get dropUrl(): string { return this.config?.drop || '' },
 }
 export const txUrl = (hash: string) => `${KLAB.chain.explorer}/tx/${hash}`
 export const tokenMarketUrl = (id: number | bigint) => `${KLAB.chain.opensea}/${KLAB.address}/${id}`
@@ -180,6 +201,70 @@ export async function ownedBy(who: string, onFound?: (ids: number[]) => void): P
   return found
 }
 
+// ── The K1N0 Pass ─────────────────────────────────────────────────────────
+const callAt = (to: string, data: string) => rpc('eth_call', [{ to, data }, 'latest'])
+
+/** The K1N0 Passes `who` holds, ready to reveal (pass numbers; for an ERC-1155 pass, the same id
+ *  once per pass held). An ERC-721 drop has no list of a holder's tokens: tokensOfOwner when the
+ *  contract has it, else the pass's Transfer logs to `who`, each checked with ownerOf. */
+export async function passesOf(who: string): Promise<number[]> {
+  const cfg = PASS.config
+  if (!cfg) return []
+  const me = who.toLowerCase()
+  if (cfg.is1155) {
+    const id = cfg.passId1155 ?? 0
+    const n = Number(decUint(await callAt(cfg.pass, '0x00fdd58e' + word(BigInt(me)) + word(id))))
+    return Array.from({ length: Math.min(n, 50) }, () => id)
+  }
+  const total = Number(decUint(await callAt(cfg.pass, '0x' + SEL.balanceOf + word(BigInt(me)))))
+  if (!total) return []
+  try {
+    const h = (await callAt(cfg.pass, '0x8462151c' + word(BigInt(me)))).slice(2) // ERC721AQueryable
+    const n = Number(BigInt('0x' + h.slice(64, 128)))
+    if (n === total) return Array.from({ length: n }, (_, i) => Number(BigInt('0x' + h.slice(128 + i * 64, 192 + i * 64))))
+  } catch { /* not queryable: read the logs */ }
+  const latest = Number(BigInt(await rpc<string>('eth_blockNumber', [])))
+  const seen = new Set<number>()
+  const STEP = 40_000 // public RPCs limit the block range of one log query
+  for (let from = cfg.fromBlock; from <= latest; from += STEP) {
+    const logs = await rpc<{ topics: string[] }[]>('eth_getLogs', [{
+      address: cfg.pass, topics: [TRANSFER, null, '0x' + word(BigInt(me))],
+      fromBlock: '0x' + from.toString(16), toBlock: '0x' + Math.min(latest, from + STEP - 1).toString(16),
+    }])
+    logs.forEach(l => { if (l.topics[3]) seen.add(Number(BigInt(l.topics[3]))) })
+  }
+  const mine: number[] = []
+  for (const id of seen) {
+    const o = await callAt(cfg.pass, encUint(SEL.ownerOf, id)).catch(() => '')
+    if (o.length >= 66 && '0x' + o.slice(-40).toLowerCase() === me) mine.push(id)
+  }
+  return mine.sort((a, b) => a - b)
+}
+
+// abi.encode(bytes4 colours, string title, bytes8 look, uint256 id): the design a pass becomes
+function encDesign(c: Colours, title: string, look: Look, id: number): string {
+  const t = utf(title)
+  return left(coloursHex(c)) + word(128) + left(encodeLook(look)) + word(id) + word(t.length / 2) + t.padEnd(Math.ceil(t.length / 64) * 64, '0')
+}
+
+/** Reveal: send pass #passId to the redeem contract with the design; K1N0 #id comes back in the
+ *  same transaction (or nothing happens and the pass stays). */
+export function sendReveal(w: Eip1193, from: string, passId: number, c: Colours, title: string, look: Look, id: number) {
+  const cfg = PASS.config
+  if (!cfg) throw Object.assign(new Error('The K1N0 Pass is not out yet.'), { explained: true })
+  const design = encDesign(c, title, look, id)
+  const bytes = word(design.length / 2) + design
+  const data = cfg.is1155
+    ? '0xf242432a' + word(BigInt(from)) + word(BigInt(cfg.redeem)) + word(passId) + word(1) + word(160) + bytes
+    : '0xb88d4fde' + word(BigInt(from)) + word(BigInt(cfg.redeem)) + word(passId) + word(128) + bytes
+  return send(w, { from, to: cfg.pass, data }, REVEAL_ERRORS)
+}
+const REVEAL_ERRORS: Record<string, string> = {
+  '0xea8e4eb5': 'The reveal is not open yet. Keep your pass: it will work as soon as it opens.',
+  '0x30f8b362': 'This is not a K1N0 Pass.',
+  '0x41b77e37': 'One pass at a time: each pass becomes one K1N0.',
+}
+
 /** KLab.dataOf: colours (4) · look (8) · looks (2) · title — what the image and the 3D piece draw */
 export async function dataOf(id: number): Promise<string> {
   return toHex(decBytes(await call(encUint(SEL.dataOf, id))))
@@ -223,7 +308,12 @@ export async function canSetLook(id: number, who: string): Promise<boolean> {
 }
 
 // ── Wallets (EIP-6963: every installed wallet announces itself) ───────────
-export interface Eip1193 { request(a: { method: string; params?: unknown[] }): Promise<unknown> }
+export interface Eip1193 {
+  request(a: { method: string; params?: unknown[] }): Promise<unknown>
+  on?(event: string, cb: (...a: unknown[]) => void): void
+  removeListener?(event: string, cb: (...a: unknown[]) => void): void
+  disconnect?(): Promise<void>
+}
 export interface WalletInfo { id: string; name: string; icon: string; provider: Eip1193 }
 
 // Wallets the Lab does not list (user choice): Magic Eden
@@ -256,6 +346,9 @@ function walletConnect(): WalletInfo {
         if (a.method === 'eth_requestAccounts' && !p.session) await p.connect() // opens the QR code / wallet list
         return p.request(a)
       },
+      on(event, cb) { void load().then(p => p.on?.(event, cb)) },
+      removeListener(event, cb) { void wcProvider?.then(p => p.removeListener?.(event, cb)) },
+      async disconnect() { const p = await wcProvider?.catch(() => null); if (p?.session) await p.disconnect?.() },
     },
   }
 }
@@ -307,12 +400,13 @@ export async function ensureChain(w: Eip1193) {
   if (parseInt(now, 16) !== KLAB.chainId) throw new Error(`Switch your wallet to ${KLAB.chain.name} and try again.`)
 }
 
-async function send(w: Eip1193, tx: { from: string; to: string; data: string; value?: string }): Promise<string> {
+async function send(w: Eip1193, tx: { from: string; to: string; data: string; value?: string }, errors: Record<string, string> = {}): Promise<string> {
   // a dry run first: a clear reason instead of a failed transaction
   try {
     await rpc('eth_call', [tx, 'latest'])
   } catch (e) {
-    throw Object.assign(new Error(explain(e)), { explained: true })
+    const d = String((e as { data?: unknown }).data ?? '')
+    throw Object.assign(new Error(errors[d.slice(0, 10)] ?? explain(e)), { explained: true })
   }
   // the wallet may have changed network since ensureChain: check again, and name the chain in the
   // transaction so a wallet on another network refuses it instead of sending the ETH there

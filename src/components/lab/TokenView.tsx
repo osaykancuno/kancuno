@@ -11,9 +11,10 @@ import {
   BG_FX, coloursFrom, dataHex, decodeLook, designFromColours, encodeLook, FINISHES, HEAD_FX, K1N0, MAX_SUPPLY, MOTIONS, NAMES, SLOTS, SPEEDS, type Colours, type Look,
 } from '@/lib/lab/onchain'
 import {
-  canSetLook, collectionUrl, connect, contractUrl, dataOf, discoverWallets, ensureChain, explain, isMinted, KLAB, lookHistory, looksTotal, ownerOf, sendLook, short,
-  tokenMarketUrl, tokenMeta, txUrl, waitTx, type LookEntry, type WalletInfo,
+  canSetLook, collectionUrl, contractUrl, dataOf, ensureChain, explain, isMinted, KLAB, lookHistory, looksTotal, ownerOf, sendLook, short,
+  tokenMarketUrl, tokenMeta, txUrl, waitTx, type LookEntry,
 } from '@/lib/lab/chain'
+import { useSession } from '@/lib/lab/session'
 import { useLab } from '@/lib/lab/store'
 import K1N0Piece from './K1N0Piece'
 import { Range, Seg } from './controls'
@@ -76,7 +77,7 @@ export default function TokenView() {
   const [draft, setDraft] = useState<Look | null>(null) // the look being tried
   const [fromLink, setFromLink] = useState(false)
   const [tab, setTab] = useState<Tab>('look')
-  const [wallets, setWallets] = useState<WalletInfo[]>([])
+  const { wallets, wallet: loggedIn, account, login } = useSession()
   const [walletId, setWalletId] = useState('')
   const [addr, setAddr] = useState('')
   const [holder, setHolder] = useState<boolean | null>(null) // may the connected address save looks?
@@ -89,7 +90,8 @@ export default function TokenView() {
   idNow.current = id
   const appliedLink = useRef('') // the ?look= already applied, so a new shared link is applied once
 
-  useEffect(() => discoverWallets(setWallets), [])
+  // logged in from the bar: that address is the one that saves (it can still be changed below)
+  useEffect(() => { if (account) setAddr(account) }, [account])
 
   // a new K1N0 on screen: nothing of the previous one carries over
   useEffect(() => { setSaveError(''); setHash(''); setSaving(''); setCopied('') }, [id])
@@ -149,7 +151,7 @@ export default function TokenView() {
   const edit = (p: Partial<Look>) => setDraft(d => ({ ...(d ?? data!.look), ...p }))
   const setFx = (slot: number, v: number) => edit({ fx: (look!.fx.map((x, i) => (i === slot ? v : x)) as Look['fx']) })
   const same = !!draft && !!data && encodeLook(draft) === encodeLook(data.look)
-  const wallet = () => wallets.find(x => x.id === walletId) ?? wallets[0]
+  const wallet = () => (walletId ? wallets.find(x => x.id === walletId) : loggedIn) ?? loggedIn ?? wallets[0]
 
   const connectWallet = async () => {
     const w = wallet()
@@ -157,7 +159,8 @@ export default function TokenView() {
     setSaveError('')
     setSaving('Connecting…')
     try {
-      const a = await connect(w.provider)
+      const a = await login(w) // the Lab remembers it, like a login from the bar
+      if (!a) throw Object.assign(new Error('The wallet did not connect. Nothing changed.'), { code: 1 })
       setAddr(a)
       return a
     } finally {

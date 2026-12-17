@@ -7,6 +7,7 @@ import { usePathname } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState, type PointerEvent as RPointerEvent } from 'react'
 import { LAB_NEXT, LAB_SECTIONS, LAB_TOOLS } from '@/lib/lab/tools'
 import LabMark from './LabMark'
+import LabLogin from './LabLogin'
 import { Zt } from './Zt'
 
 export { LAB_TOOLS }
@@ -177,7 +178,7 @@ export default function LabHeader() {
         </nav>
 
         <div className="lab-head__end">
-          <Link href="/mine" className="lab-head__mine" aria-current={path === '/mine' ? 'page' : undefined}><Zt>My K1N0</Zt></Link>
+          <LabLogin />
           <Link href="/editor" className="lab-head__go">
             <span>Open the Lab</span>
             <span aria-hidden="true" className="lab-head__arrow">→</span>
@@ -209,6 +210,7 @@ export default function LabHeader() {
               </li>
             ))}
             <li style={{ '--i': 4 } as React.CSSProperties}><Link href="/mine" onClick={() => setSheet(false)}><span className="lab-label">05</span><Zt>My K1N0</Zt></Link></li>
+            <li style={{ '--i': 5 } as React.CSSProperties}><Link href="/reveal" onClick={() => setSheet(false)}><span className="lab-label">06</span><Zt>Reveal a pass</Zt></Link></li>
           </ul>
           <span className="lab-label lab-sheet__title">Tools</span>
           {board}

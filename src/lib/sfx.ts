@@ -131,3 +131,36 @@ export function sfxDrawer(open: boolean) {
   air(c, t, { from: open ? 500 : 2200, to: open ? 2200 : 500, dur: 0.3, gain: 0.07, q: 1.1 })
   tone(c, t + 0.05, open ? 392.0 : 293.66, { gain: 0.07, attack: 0.01, decay: 0.35 })
 }
+
+// ── The reveal (THE K.LAB): K1N0's parts join, its three blocks switch it on ──
+
+/** A part of K1N0 lands in its place: a soft clay thud (the X lower, the blocks higher). */
+export function sfxRevealLand(i: number) {
+  const c = live()
+  if (!c) return
+  const t = c.currentTime
+  const f = i < 2 ? 150 : 230 + i * 12
+  tone(c, t, jitter(f, 0.03), { type: 'triangle', gain: 0.26, attack: 0.003, decay: 0.16, drop: 0.55 })
+  air(c, t, { from: 1800, to: 700, dur: 0.07, gain: 0.08, q: 1.1, attack: 0.003 })
+}
+
+/** One of the three blocks switches on: its note (C, E, G), a fifth above, and a few sparks. */
+export function sfxRevealIgnite(i: number) {
+  const c = live()
+  if (!c) return
+  const t = c.currentTime
+  const note = [523.25, 659.25, 783.99][i % 3]
+  air(c, t, { from: 400, to: 3200, dur: 0.22, gain: 0.07, q: 0.8 })
+  tone(c, t + 0.05, note, { gain: 0.2, attack: 0.01, decay: 1.6 })
+  tone(c, t + 0.07, note * 1.5, { gain: 0.07, attack: 0.02, decay: 1.2 })
+  for (let k = 0; k < 3; k++) tone(c, t + 0.1 + k * 0.06, jitter(note * 4, 0.02), { type: 'triangle', gain: 0.04, attack: 0.002, decay: 0.08, drop: 0.8 })
+}
+
+/** The light floods the room: a warm chord that swells and settles. */
+export function sfxRevealFlood() {
+  const c = live()
+  if (!c) return
+  const t = c.currentTime
+  ;[261.63, 329.63, 392.0, 523.25].forEach((f, k) => tone(c, t + k * 0.03, f, { gain: 0.1, attack: 0.45, decay: 2.6 }))
+  air(c, t, { from: 300, to: 1200, dur: 1.4, gain: 0.05, q: 0.5 })
+}

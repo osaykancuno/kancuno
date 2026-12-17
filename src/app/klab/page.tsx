@@ -21,7 +21,7 @@ const NEXT = LAB_NEXT
 // phase = where K1N0 stands on its way from sketch to chain while the row is hovered (stage.ts)
 const MODEL = [
   { layer: 'Off-chain', phase: '0.15', role: 'The Lab', text: 'Create and experiment. Open to everyone, no wallet, no gas. Every tool and every export.' },
-  { layer: 'Bridge', phase: '0.5', role: 'Mint this K1N0', text: 'An optional button on every creation. Nothing changes if you never press it.' },
+  { layer: 'Bridge', phase: '0.5', role: 'Reveal this K1N0', text: 'An optional button on every creation: a K1N0 Pass turns the design into a K1N0. Nothing changes if you never press it.' },
   { layer: 'On-chain', phase: '0.9', role: 'K1N0', text: `Your K1N0 in 3D on Ethereum, four colours that are yours alone, and a look you keep changing. ${MAX_SUPPLY.toLocaleString('en')} in all.` },
 ]
 
@@ -53,7 +53,7 @@ export default function LabHome() {
           <p className="kl-lead">
             <Zt>K1N0 is an open character: seven blocks, one X, no owner.</Zt>
             <br />Take it, remix it, animate it and make it yours, with tools that run in the browser.
-            <br />CC0, no wallet needed. Mint yours on-chain only if you want.
+            <br />CC0, no wallet needed. Make yours on-chain with a K1N0 Pass, only if you want.
           </p>
           <div className="kl-cta">
             <Link href="/editor" className="lab-btn lab-btn--primary">Enter the Lab <span aria-hidden="true">→</span></Link>
@@ -205,22 +205,23 @@ export default function LabHome() {
       <section className="kl-st kl-st--l" data-stage="mint" id="mint" aria-labelledby="kl-mint">
         <div className="kl-panel" data-n="05">
           <header className="kl-sec__head">
-            <span className="lab-label">05 · Mint · K1N0 <MintSoon /></span>
+            <span className="lab-label">05 · K1N0 Pass · Reveal <MintSoon /></span>
             <h2 id="kl-mint" className="kl-h2">Your colours. A look that lives.</h2>
-            <p className="kl-sub">{MAX_SUPPLY.toLocaleString('en')} <Zt>K1N0</Zt> in all, {MINT_PRICE_ETH} ETH each, fully on-chain on Ethereum. Yours to design, yours to keep changing.</p>
+            <p className="kl-sub">{MAX_SUPPLY.toLocaleString('en')} <Zt>K1N0</Zt> in all, fully on-chain on Ethereum. A K1N0 Pass, minted on OpenSea for {MINT_PRICE_ETH} ETH, becomes the one you design here. Yours to design, yours to keep changing.</p>
           </header>
           <ol className="kl-steps kl-steps--four">
-            <li><span className="kl-steps__n">01</span><strong>Create</strong><span><Zt>Make your K1N0 in any tool of the Lab. No wallet needed.</Zt></span></li>
+            <li><span className="kl-steps__n">01</span><strong>Create</strong><span><Zt>Make your K1N0 in any tool of the Lab. No wallet needed. To make it on-chain, get a K1N0 Pass on OpenSea.</Zt></span></li>
             <li><span className="kl-steps__n">02</span><strong>Four colours</strong><span>The background, the centre block and the two front blocks, from the 16 below; the X and four blocks stay black. Each combination can be minted once.</span></li>
-            <li><span className="kl-steps__n">03</span><strong><Zt>Mint this K1N0</Zt></strong><span>Pick your number or press Random. The Lab tells you before paying that your colours are still free.</span></li>
+            <li><span className="kl-steps__n">03</span><strong><Zt>Reveal this K1N0</Zt></strong><span>Log in with the wallet that holds your pass, pick your number or press Random. The Lab tells you before you sign that your colours are still free. One transaction, gas only.</span></li>
             <li><span className="kl-steps__n">04</span><strong>Give it a look</strong><span>Effects, speed and view on top of its colours, for the gas only, as often as you like. Anyone can propose a look with a link; only the holder saves it.</span></li>
           </ol>
           <div className="kl-palette" role="img" aria-label={`The K1N0 palette, 16 colours: ${NAMES.join(', ')}`}>
             {K1N0.map(c => <i key={c} style={{ background: c }} title={c} />)}
           </div>
-          <p className="kl-sub">Minting is optional. The Lab works fully without it. Nobody votes on your <Zt>K1N0</Zt>.</p>
+          <p className="kl-sub">The pass is optional. The Lab works fully without it. Nobody votes on your <Zt>K1N0</Zt>.</p>
           <div className="kl-cta">
             <a href={COLLECTION_URL} className="lab-btn lab-btn--primary" target="_blank" rel="noopener noreferrer"><span><Zt>See every K1N0 on OpenSea</Zt></span> <span aria-hidden="true">↗</span><span className="lab-sr"> (opens in a new tab)</span></a>
+            <Link href="/reveal" className="lab-btn"><span><Zt>Hold a pass? Reveal it</Zt></span> <span aria-hidden="true">→</span></Link>
             <Link href="/mine" className="lab-btn"><span><Zt>Already hold a K1N0? Change its look</Zt></span> <span aria-hidden="true">→</span></Link>
           </div>
         </div>

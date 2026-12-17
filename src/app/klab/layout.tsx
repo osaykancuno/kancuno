@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { LabProvider } from '@/lib/lab/store'
+import { SessionProvider } from '@/lib/lab/session'
 import LabHeader from '@/components/lab/LabHeader'
 import { Zt } from '@/components/lab/Zt'
 import { COLLECTION_URL } from '@/lib/lab/chain'
@@ -22,6 +23,7 @@ export const metadata: Metadata = {
 export default function LabLayout({ children }: { children: React.ReactNode }) {
   return (
     <LabProvider>
+      <SessionProvider>
       <div className="lab">
         <a className="lab-skip" href="#lab-main">Skip to content</a>
         <LabHeader />
@@ -36,6 +38,7 @@ export default function LabLayout({ children }: { children: React.ReactNode }) {
           </span>
         </footer>
       </div>
+      </SessionProvider>
     </LabProvider>
   )
 }

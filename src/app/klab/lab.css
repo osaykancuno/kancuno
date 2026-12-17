@@ -212,8 +212,27 @@ a.lab-label:hover { color: var(--lab-text); }
 .lab-board__tile:hover .lab-board__go, .lab-board__tile:focus-visible .lab-board__go { opacity: 1; transform: none; }
 
 .lab-head__end { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
-.lab-head__mine { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.06em; color: var(--lab-dim); text-decoration: none; padding: 9px 12px; border-radius: 9px; transition: color 0.2s, background 0.2s; }
-.lab-head__mine:hover, .lab-head__mine[aria-current='page'] { color: var(--lab-text); background: rgba(255, 246, 220, 0.08); }
+
+/* Login / logout: the wallet is the login */
+.lab-login { position: relative; }
+.lab-login__btn { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 13px; border: 1px solid var(--lab-line); border-radius: 9px; background: none; color: var(--lab-dim); font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.06em; cursor: pointer; transition: color 0.2s, border-color 0.2s, background 0.2s; }
+.lab-login__btn:hover, .lab-login__btn[aria-expanded='true'] { color: var(--lab-text); border-color: var(--lab-line-2); background: rgba(255, 246, 220, 0.06); }
+.lab-login__btn i { width: 8px; height: 8px; border-radius: 2px; background: var(--lab-faint); transition: background 0.2s, box-shadow 0.2s; }
+.lab-login__btn[data-in] { color: var(--lab-text); }
+.lab-login__btn[data-in] i { background: var(--k-yellow); box-shadow: 0 0 10px rgba(251, 197, 0, 0.55); }
+.lab-login__btn:disabled { cursor: progress; }
+.lab-login__btn:focus-visible { outline: 2px solid var(--k-yellow); outline-offset: 2px; }
+.lab-login__menu { position: absolute; top: calc(100% + 12px); right: 0; z-index: 5; display: grid; gap: 10px; width: min(330px, calc(100vw - 2 * var(--pad))); padding: 16px; border: 1px solid var(--lab-line-2); border-radius: 14px; background: rgba(15, 13, 10, 0.97); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); box-shadow: 0 40px 90px -30px rgba(0, 0, 0, 0.95); animation: lab-pop 0.26s var(--ease-out); }
+@keyframes lab-pop { from { opacity: 0; transform: translateY(-6px) scale(0.98); } }
+.lab-login__menu .mint__wallets { display: grid; gap: 6px; }
+.lab-login__menu .mint__wallets .lab-btn { justify-content: flex-start; width: 100%; }
+.lab-login__addr { font-family: var(--font-mono); font-size: 15px; color: var(--lab-text); }
+.lab-login__links { display: grid; border-top: 1px solid var(--lab-line); }
+.lab-login__links a { padding: 11px 2px; border-bottom: 1px solid var(--lab-line); color: var(--lab-text); text-decoration: none; font-weight: 700; }
+.lab-login__links a:hover { color: var(--k-yellow); }
+.lab-login__out { justify-self: start; }
+@media (max-width: 520px) { .lab-login__btn span { max-width: 9ch; overflow: hidden; text-overflow: ellipsis; } }
+@media (prefers-reduced-motion: reduce) { .lab-login__menu { animation: none; } }
 .lab-head__go {
   position: relative;
   display: inline-flex;
@@ -277,7 +296,7 @@ a.lab-label:hover { color: var(--lab-text); }
 html[data-lab-sheet], html[data-lab-sheet] body { overflow: hidden; }
 
 @media (max-width: 1040px) {
-  .lab-nav, .lab-head__mine { display: none; }
+  .lab-nav { display: none; }
   .lab-head__burger { display: grid; }
   .lab-head__end { margin-left: auto; }
 }
@@ -752,3 +771,47 @@ html[data-lab-sheet], html[data-lab-sheet] body { overflow: hidden; }
 .k1s-swatches .k1-sw { width: 22px; height: 22px; }
 @media (max-width: 420px) { .k1s-slot { grid-template-columns: 1fr; gap: 6px; } }
 .lab-tool__title:focus:not(:focus-visible) { outline: none; }
+
+/* Reveal: the passes a wallet holds, the four steps */
+.rv-passes { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.rv-passes li { display: inline-flex; align-items: baseline; gap: 8px; padding: 9px 13px; border: 1px solid var(--lab-line-2); border-radius: 9px; font-family: var(--font-mono); font-size: 14px; color: var(--lab-text); }
+.rv-steps { list-style: none; display: grid; gap: 14px; margin-bottom: 14px; }
+.rv-steps li { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; }
+.rv-steps li > span:last-child { grid-column: 2; color: var(--lab-dim); font-size: 14px; line-height: 1.5; }
+.mint__phone { display: block; margin-top: 6px; color: var(--lab-faint); font-size: 13px; }
+
+/* The reveal moment: full screen, K1N0 in the dark, then its blocks switch it on */
+.rvs { position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #0f0d0a; color: var(--lab-text); overflow: hidden; }
+.rvs::backdrop { background: #0f0d0a; }
+.rvs__canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; transition: opacity 1.1s ease; }
+html[data-reveal], html[data-reveal] body { overflow: hidden; }
+.rvs { transition: background-color 0.8s ease; }
+.rvs[data-piece] { background: var(--rvs-bg, #0f0d0a); }
+.rvs[data-piece] .rvs__canvas { opacity: 0; }
+.rvs__tools { position: absolute; top: 18px; right: 18px; z-index: 3; display: flex; gap: 8px; }
+.rvs__btn { display: grid; place-items: center; width: 42px; height: 42px; border: 1px solid rgba(255, 246, 220, 0.22); border-radius: 10px; background: rgba(15, 13, 10, 0.55); color: var(--lab-text); font-size: 22px; cursor: pointer; }
+.rvs__btn svg { width: 20px; height: 20px; fill: currentColor; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+.rvs__btn:focus-visible { outline: 2px solid var(--k-yellow); outline-offset: 2px; }
+/* the real on-chain piece takes over at the end, framed like an artwork */
+.rvs__piece { position: absolute; left: 50%; top: max(18px, 3dvh); z-index: 1; width: min(46dvh, 84vw); aspect-ratio: 1; transform: translateX(-50%); border-radius: 16px; overflow: hidden; box-shadow: 0 50px 120px -40px rgba(0, 0, 0, 0.7); animation: rvs-piece 1.2s var(--ease-out) both; }
+.rvs__piece .k1-piece { width: 100%; height: 100%; border: 0; display: block; }
+@keyframes rvs-piece { from { opacity: 0; transform: translateX(-50%) scale(0.94); } }
+.rvs__words { z-index: 2; }
+.rvs__words { position: absolute; left: 0; right: 0; bottom: max(36px, 6dvh); z-index: 1; display: grid; justify-items: center; gap: 10px; padding: 0 var(--pad, 20px); text-align: center; pointer-events: none; }
+.rvs__words a, .rvs__words button { pointer-events: auto; }
+.rvs__big { font-size: clamp(40px, 8vw, 96px); font-weight: 900; font-stretch: 118%; letter-spacing: -0.03em; line-height: 0.95; text-shadow: 0 4px 30px rgba(0, 0, 0, 0.55); animation: rvs-in 0.9s var(--ease-out) both; }
+.rvs__line { font-size: clamp(16px, 2.2vw, 22px); color: rgba(255, 246, 220, 0.82); text-shadow: 0 2px 14px rgba(0, 0, 0, 0.6); animation: rvs-in 0.9s var(--ease-out) 0.15s both; }
+.rvs__line--on { font-family: var(--font-mono); letter-spacing: 0.3em; text-transform: uppercase; font-size: 14px; }
+.rvs[data-alive] .rvs__words { bottom: max(18px, 3dvh); gap: 8px; }
+/* once the on-chain piece is up, the words sit right under it */
+.rvs[data-piece] .rvs__words { top: calc(max(18px, 3dvh) + min(46dvh, 84vw) + 18px); bottom: auto; }
+.rvs .rvs__cta .lab-btn--ghost { background: #0f0d0a; color: var(--lab-text); border-color: #0f0d0a; }
+.rvs[data-alive] .rvs__big { font-size: clamp(32px, 6vw, 64px); }
+.rvs[data-alive] .rvs__big, .rvs[data-alive] .rvs__line--alive { color: var(--lab-text); background: rgba(15, 13, 10, 0.72); padding: 4px 14px; border-radius: 10px; }
+.rvs__cta { justify-content: center; animation: rvs-in 0.9s var(--ease-out) 0.35s both; }
+.rvs__say { font-size: clamp(30px, 5.6vw, 68px); font-weight: 900; font-stretch: 118%; letter-spacing: -0.02em; color: var(--lab-text); text-shadow: 0 4px 30px rgba(0, 0, 0, 0.6); animation: rvs-say 0.7s var(--ease-out) both; }
+@keyframes rvs-say { from { opacity: 0; transform: translateY(14px); filter: blur(6px); } }
+.rvs__motto { margin-top: 4px; padding: 4px 16px; border-radius: 10px; background: #0f0d0a; color: var(--k-yellow); font-size: clamp(26px, 4.6vw, 54px); font-weight: 900; font-stretch: 118%; letter-spacing: -0.01em; animation: rvs-say 0.9s var(--ease-out) both; }
+.rvs__tx { pointer-events: auto; color: rgba(255, 246, 220, 0.66); }
+@keyframes rvs-in { from { opacity: 0; transform: translateY(10px); } }
+@media (prefers-reduced-motion: reduce) { .rvs__big, .rvs__line, .rvs__cta, .rvs__motto, .rvs__say, .rvs__piece { animation: none; } }

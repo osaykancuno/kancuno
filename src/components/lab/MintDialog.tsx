@@ -1,23 +1,29 @@
 'use client'
-// "Mint this K": your K becomes a K1N0: the black X and blocks, and four colours of its own.
-// One dialog, one button that moves forward on its own. The visitor sees the K1N0 exactly as the
-// NFT will show it (the contract's own 3D piece), adjusts its four colours right here, picks a
-// number, and knows before paying whether the colours are still free.
+// "Reveal this K1N0": a K1N0 Pass (minted on OpenSea) becomes the K1N0 designed in the Lab: the black
+// X and blocks, and four colours of its own. One dialog, one button that moves forward on its own.
+// The holder sees the K1N0 exactly as the NFT will show it (the contract's own 3D piece), adjusts its
+// four colours right here, picks a number, and knows before signing whether the colours are free.
+// The reveal sends one pass to the redeem contract, which mints the K1N0 in the same transaction
+// (gas only: the pass was the price). The direct mint is closed for good.
 import { Zt } from './Zt'
 import Link from 'next/link'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
-  coloursFromDesign, cleanName, isDefaultName, dataHex, hasArtistName, INK, K1N0, lookFromDesign, MAX_SUPPLY, MINT_PRICE_ETH, mintCheck, mintReady, NAMES, SLOTS, validColours, withColours, type Colours,
+  coloursFromDesign, cleanName, isDefaultName, dataHex, hasArtistName, INK, K1N0, lookFromDesign, MAX_SUPPLY, mintCheck, mintReady, NAMES, SLOTS, validColours, withColours, type Colours,
 } from '@/lib/lab/onchain'
 import {
-  coloursTaken, connect, contractUrl, discoverWallets, ensureChain, eth, explain, freeNumbers, KLAB, readMintState, sendMint,
-  tokenMarketUrl, txUrl, waitMinted, type MintState, type WalletInfo,
+  coloursTaken, connect, contractUrl, ensureChain, explain, freeNumbers, KLAB, PASS, passesOf, readMintState, sendReveal,
+  short, tokenMarketUrl, txUrl, waitMinted, type MintState,
 } from '@/lib/lab/chain'
 import { useLab } from '@/lib/lab/store'
+import { useSession } from '@/lib/lab/session'
 import K1N0Piece from './K1N0Piece'
-import { useMintOpen } from './MintSoon'
+import RevealStage from './RevealStage'
+import { unlockSfx } from '@/lib/sfx'
+import { WalletList } from './LabLogin'
+import { usePassLive } from './MintSoon'
 
-type Phase = 'check' | 'pick' | 'connecting' | 'signing' | 'pending' | 'done'
+type Phase = 'check' | 'connecting' | 'signing' | 'pending' | 'done'
 
 /** The nearest free combination: keep the background and change one block (front right first) */
 async function findFreeColours(c: Colours): Promise<Colours | null> {
@@ -38,18 +44,17 @@ async function findFreeColours(c: Colours): Promise<Colours | null> {
 
 export function MintButton({ className = 'lab-btn lab-btn--primary' }: { className?: string }) {
   const [open, setOpen] = useState(false)
-  const mintOpen = useMintOpen()
-  // Mint paused on the contract: the button says so and opens nothing
-  if (!mintOpen) return <button type="button" className={`${className} lab-btn--soon`} disabled><span>Mint · Coming soon</span></button>
+  // no pass yet: the button says so and opens nothing
+  if (!usePassLive()) return <button type="button" className={`${className} lab-btn--soon`} disabled><span>Reveal · Coming soon</span></button>
   return (
     <>
-      <button type="button" className={className} onClick={() => setOpen(true)}><span><Zt>Mint this K1N0</Zt></span></button>
+      <button type="button" className={className} onClick={() => setOpen(true)}><span><Zt>Reveal this K1N0</Zt></span></button>
       {open && <MintDialog onClose={() => setOpen(false)} />}
     </>
   )
 }
 
-/** The mint rules, live, next to every "Mint this K1N0" button: whether the design can be minted as
+/** The mint rules, live, next to every "Reveal this K1N0" button: whether the design can be minted as
  *  it is, what the mint would change, what must change first, and whether its colours are still free. */
 export function MintPanel({ note }: { note?: string }) {
   const { design, set } = useLab()
@@ -61,7 +66,7 @@ export function MintPanel({ note }: { note?: string }) {
   const [finding, setFinding] = useState(false)
   const [findError, setFindError] = useState('')
   const key = check.colours.join('.')
-  const mintOpen = useMintOpen()
+  const passLive = usePassLive()
   const findFree = async () => {
     setFinding(true)
     setFindError('')
@@ -119,9 +124,9 @@ export function MintPanel({ note }: { note?: string }) {
       )}
       <div className="lab-row">
         <MintButton />
-        {mintOpen
-          ? <span className="lab-note">{note ?? `Optional · ${MINT_PRICE_ETH} ETH · ${design.look ? 'its look comes with it' : 'the 3D view comes with it'}`}<br />Next: choose your number (1–{MAX_SUPPLY.toLocaleString('en')}) and a title.</span>
-          : <span className="lab-note">The mint date is coming soon.<br />Until then, create, remix and export: no wallet needed.</span>}
+        {passLive
+          ? <span className="lab-note">{note ?? `With a K1N0 Pass · gas only · ${design.look ? 'its look comes with it' : 'the 3D view comes with it'}`}<br />Next: choose your number (1–{MAX_SUPPLY.toLocaleString('en')}) and a title.</span>
+          : <span className="lab-note">The K1N0 Pass is coming soon: a pass becomes the K1N0 you design here.<br />Until then, create, remix and export: no wallet needed.</span>}
       </div>
     </div>
   )
@@ -148,13 +153,15 @@ export default function MintDialog({ onClose }: { onClose: () => void }) {
 
   const [state, setState] = useState<MintState | null>(null)
   const [taken, setTaken] = useState<number | false | null>(null) // false free, n = K1N0 #n, null = unknown
-  const [wallets, setWallets] = useState<WalletInfo[]>([])
-  const [account, setAccount] = useState<WalletInfo | null>(null)
+  const { account, wallet } = useSession()
+  const [passes, setPasses] = useState<number[] | null>(null) // the passes the logged-in wallet holds
+  const [passError, setPassError] = useState(false)
   const [phase, setPhase] = useState<Phase>('check')
   const [error, setError] = useState('')
   const [netError, setNetError] = useState(false)
   const [hash, setHash] = useState('')
   const [minted, setMinted] = useState(0)
+  const [stage, setStage] = useState(false) // the full-screen reveal, from the moment the transaction is sent
   const abort = useRef<AbortController | null>(null)
   const typed = useRef(false)
   const alive = useRef(true)
@@ -184,10 +191,9 @@ export default function MintDialog({ onClose }: { onClose: () => void }) {
   useEffect(() => {
     const d = ref.current
     d?.showModal()
-    const stop = discoverWallets(setWallets)
     random()
     if (KLAB.live) readChain()
-    return () => { stop(); abort.current?.abort(); d?.close() }
+    return () => { abort.current?.abort(); d?.close() }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -200,8 +206,18 @@ export default function MintDialog({ onClose }: { onClose: () => void }) {
     return () => { alive = false; clearTimeout(t) }
   }, [colours, valid])
 
+  // the passes of the logged-in wallet (again after each reveal)
+  const readPasses = (who: string | null) => {
+    setPasses(null)
+    setPassError(false)
+    if (!who || !PASS.live) return
+    passesOf(who).then(p => { if (alive.current) setPasses(p) }, () => { if (alive.current) setPassError(true) })
+  }
+  useEffect(() => readPasses(account), [account]) // eslint-disable-line react-hooks/exhaustive-deps
+  const pass = passes?.[0] ?? null
+
   const busy = phase === 'connecting' || phase === 'signing' || phase === 'pending'
-  const ready = KLAB.live && valid && !titleBad && taken === false && !!state?.open && numFree && !!free
+  const ready = PASS.live && valid && !titleBad && taken === false && numFree && !!free && !!account && pass !== null
 
   const follow = async (h: string) => {
     setError('')
@@ -212,31 +228,31 @@ export default function MintDialog({ onClose }: { onClose: () => void }) {
       setPhase('done')
     } catch (e) {
       const failed = /failed on-chain/.test(explain(e))
-      setError(failed ? 'The transaction failed on-chain: nothing was minted (only the gas was spent). Check the colours and the number, then try again.' : `${explain(e)} Your transaction was sent: check it on Etherscan before minting again.`)
+      setStage(false)
+      setError(failed ? 'The transaction failed on-chain: nothing was revealed and your pass is still yours (only the gas was spent). Check the colours and the number, then try again.' : `${explain(e)} Your transaction was sent: check it on Etherscan before revealing again.`)
       if (failed) { setPhase('check'); refreshFree(false); recheck() }
     }
   }
 
-  const mintWith = async (w: WalletInfo) => {
+  const reveal = async () => {
     setError('')
-    if (!ready) return // colours, number or title changed since: the checks must pass again first
+    unlockSfx() // this click is the gesture that lets the reveal play its sounds
+    if (!ready || !wallet || !account || pass === null) return // something changed since: the checks must pass again first
     try {
       setPhase('connecting')
-      const addr = await connect(w.provider) // every time: the account in the wallet may have changed
-      setAccount(w)
-      await ensureChain(w.provider)
-      const fresh = await readMintState() // the current price
-      setState(fresh)
-      if (state && fresh.price !== state.price) {
-        // never charge a price the visitor has not seen on the button
-        setError(`The price is now ${eth(fresh.price)}. Press the button again to mint at this price.`)
+      const addr = await connect(wallet.provider) // every time: the account in the wallet may have changed
+      if (addr !== account) {
+        setError(`Your wallet is now on ${short(addr)}. Log in again with that account from the bar, then reveal.`)
         setPhase('check')
         return
       }
+      await ensureChain(wallet.provider)
       setPhase('signing')
-      const h = await sendMint(w.provider, addr, colours, title, look, num, fresh.price)
+      const h = await sendReveal(wallet.provider, addr, pass, colours, title, look, num)
       setHash(h)
+      setStage(true)
       await follow(h)
+      readPasses(account)
     } catch (e) {
       setError(explain(e))
       setPhase('check')
@@ -245,20 +261,15 @@ export default function MintDialog({ onClose }: { onClose: () => void }) {
     }
   }
 
-  const primary = () => {
-    if (wallets.length === 1) return mintWith(wallets[0])
-    if (account) return mintWith(account)
-    setPhase('pick')
-  }
-
   const label =
     phase === 'connecting' ? 'Connecting…'
       : phase === 'signing' ? 'Confirm in your wallet…'
-        : phase === 'pending' ? 'Minting…'
-          : !KLAB.live ? 'Mint opens soon'
-            : state && !state.open ? 'Mint opens soon'
-              : wallets.length === 0 ? 'Mint (needs a wallet)'
-                : `Mint for ${state ? eth(state.price) : '…'}`
+        : phase === 'pending' ? 'Revealing…'
+          : !PASS.live ? 'Reveal opens soon'
+            : !account ? 'Log in to reveal'
+              : passes === null ? 'Looking for your pass…'
+                : pass === null ? 'No K1N0 Pass in this wallet'
+                  : `Reveal with pass #${pass}`
 
   const setSlot = (slot: number, v: number) => setColours(c => { const n = [...c] as Colours; n[slot] = v; return n })
   const [finding, setFinding] = useState(false)
@@ -280,8 +291,9 @@ export default function MintDialog({ onClose }: { onClose: () => void }) {
   return (
     // Closing is always possible: a transaction already sent goes on in the wallet
     <dialog ref={ref} className="mint" aria-labelledby="mint-title" onCancel={onClose}>
+      {stage && <RevealStage colours={colours} look={look} id={minted || num} title={title} hash={hash} confirmed={phase === 'done'} onClose={() => setStage(false)} />}
       <div className="mint__head">
-        <h2 id="mint-title" className="mint__title"><Zt>{phase === 'done' ? `K1N0 #${minted} is yours` : 'Mint this K1N0'}</Zt></h2>
+        <h2 id="mint-title" className="mint__title"><Zt>{phase === 'done' ? `K1N0 #${minted} is yours` : 'Reveal this K1N0'}</Zt></h2>
         <button type="button" className="mint__x" onClick={onClose} aria-label="Close">×</button>
       </div>
 
@@ -297,6 +309,7 @@ export default function MintDialog({ onClose }: { onClose: () => void }) {
               <p className="mint__big">These colours are yours. Now give it a look: an effect for each colour, changeable whenever you like.</p>
               <div className="lab-row">
                 <Link className="lab-btn lab-btn--primary" href={`/token?id=${minted}`} onClick={onClose}>Give it a look</Link>
+                <button type="button" className="lab-btn" onClick={() => setStage(true)}>Watch the reveal again</button>
                 <a className="lab-btn" href={`https://x.com/intent/post?text=${shareText}&url=${shareUrl}`} target="_blank" rel="noopener noreferrer">Share on X</a>
                 <a className="lab-btn lab-btn--ghost" href={tokenMarketUrl(minted)} target="_blank" rel="noopener noreferrer">OpenSea</a>
               </div>
@@ -372,33 +385,29 @@ export default function MintDialog({ onClose }: { onClose: () => void }) {
                     </div>
                   </details>
                 </li>
-                <li>
-                  <strong>Price</strong>
-                  <span>{state ? `${eth(state.price)} + gas · ${state.supply.toLocaleString('en')} of ${MAX_SUPPLY.toLocaleString('en')} minted` : `${MAX_SUPPLY.toLocaleString('en')} K1N0 in all, fully on-chain on Ethereum.`}</span>
+                <li data-ok={pass !== null || undefined} data-bad={(!!account && passes !== null && pass === null) || undefined}>
+                  <strong>Your pass</strong>
+                  {!account ? (
+                    <>
+                      <span>Log in with the wallet that holds your K1N0 Pass.</span>
+                      <WalletList />
+                      <span className="mint__phone">On a phone, open this page in your wallet app: <a href={`https://metamask.app.link/dapp/k1n0.art/editor${carry}`}>MetaMask</a> · <a href={`https://go.cb-w.com/dapp?cb_url=${encodeURIComponent(`https://k1n0.art/editor${carry}`)}`}>Coinbase</a>. Your colours come along.</span>
+                    </>
+                  ) : passError ? (
+                    <span>Your passes could not be read. <button type="button" className="tv-linkbtn" onClick={() => readPasses(account)}>Try again</button></span>
+                  ) : passes === null ? (
+                    <span>Looking for K1N0 Passes in {short(account)}…</span>
+                  ) : pass === null ? (
+                    <span>No K1N0 Pass in {short(account)}. {PASS.dropUrl ? <a href={PASS.dropUrl} target="_blank" rel="noopener noreferrer">Get one on OpenSea ↗</a> : 'The pass is minted on OpenSea.'}</span>
+                  ) : (
+                    <span>Pass #{pass} becomes this K1N0{passes.length > 1 ? ` (you hold ${passes.length} passes)` : ''}. Gas only: the pass was the price.{state ? ` ${state.supply.toLocaleString('en')} of ${MAX_SUPPLY.toLocaleString('en')} K1N0 so far.` : ''}</span>
+                  )}
                 </li>
               </ol>
 
-              {phase === 'pick' && (
-                <div className="mint__wallets" role="group" aria-label="Choose a wallet">
-                  {wallets.map(w => (
-                    <button key={w.id} type="button" className="lab-btn" onClick={() => mintWith(w)} disabled={!ready}>
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      {w.icon && <img src={w.icon} alt="" width={18} height={18} />} {w.name}
-                    </button>
-                  ))}
-                </div>
-              )}
-
-              <button type="button" className="lab-btn lab-btn--primary mint__go" onClick={primary} disabled={!ready || busy || wallets.length === 0}>
+              <button type="button" className="lab-btn lab-btn--primary mint__go" onClick={reveal} disabled={!ready || busy}>
                 {busy && <span className="mint__spin" aria-hidden="true" />}{label}
               </button>
-
-              {KLAB.live && wallets.length === 0 && (
-                <p className="lab-note">
-                  To mint you need an Ethereum wallet: <a href="https://rabby.io/" target="_blank" rel="noopener noreferrer">Rabby</a>, <a href="https://metamask.io/download/" target="_blank" rel="noopener noreferrer">MetaMask</a>, <a href="https://www.coinbase.com/wallet" target="_blank" rel="noopener noreferrer">Coinbase Wallet</a> or <a href="https://rainbow.me/" target="_blank" rel="noopener noreferrer">Rainbow</a>.
-                  On a phone, open this page in your wallet app: <a href={`https://metamask.app.link/dapp/k1n0.art/editor${carry}`}>MetaMask</a> · <a href={`https://go.cb-w.com/dapp?cb_url=${encodeURIComponent(`https://k1n0.art/editor${carry}`)}`}>Coinbase</a>. Your colours come along.
-                </p>
-              )}
               {phase === 'pending' && (
                 <p className="lab-note">
                   <a href={txUrl(hash)} target="_blank" rel="noopener noreferrer">Follow it on Etherscan ↗</a> · it usually takes under a minute.
@@ -413,8 +422,8 @@ export default function MintDialog({ onClose }: { onClose: () => void }) {
               {error && <p className="lab-error" role="alert">{error}</p>}
               <p className="lab-status" role="status">
                 {phase === 'connecting' ? 'Connecting to your wallet…'
-                  : phase === 'signing' ? 'Your wallet shows the price and the gas. Nothing moves until you confirm.'
-                    : phase === 'pending' && !error ? 'Minting your K1N0: waiting for the block.' : ''}
+                  : phase === 'signing' ? 'Your wallet shows the pass going to THE K.LAB and the gas. Nothing moves until you confirm.'
+                    : phase === 'pending' && !error ? 'Revealing your K1N0: waiting for the block.' : ''}
               </p>
 
               <details className="mint__more">
@@ -423,6 +432,7 @@ export default function MintDialog({ onClose }: { onClose: () => void }) {
                   <li>A <Zt>K1N0</Zt> in your four colours, fixed forever and drawn by the contract: a 3D image and an interactive 3D piece you can turn, no IPFS, no server.</li>
                   <li>A living look: after the mint, give each colour an effect (glow, pulse, float, neon, metal…), the whole K1N0 a motion and a finish made of its own colours (neon, toon, pixel, pop art, sketch, riso, stained glass…), set the speed and the view. The colours never change. Each new look costs only gas, shows on-chain and on OpenSea, and stays in its story with your name on it.</li>
                   <li>When it changes hands, its story goes on: the next holder adds their looks.</li>
+                  <li>The pass stays with THE K.LAB&apos;s redeem contract for good, so it can never be used twice. If anything is wrong (a number or colours just taken), nothing happens and the pass stays yours.</li>
                   {KLAB.live && <li><a href={contractUrl()} target="_blank" rel="noopener noreferrer">The contract on Etherscan ↗</a></li>}
                 </ul>
               </details>

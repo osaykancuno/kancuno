@@ -8,7 +8,8 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { ORIGINAL_LOOK } from '@/lib/lab/design'
 import { coloursFrom, coloursFromDesign, dataHex, designFromColours, encodeLook, K1N0, NAMES, SLOTS, type Colours } from '@/lib/lab/onchain'
-import { connect, dataOf, discoverWallets, explain, KLAB, ownedBy, short, type WalletInfo } from '@/lib/lab/chain'
+import { dataOf, explain, KLAB, ownedBy, short } from '@/lib/lab/chain'
+import { useSession } from '@/lib/lab/session'
 import { addressIn, canReadWallets, ECHO_MAX, echoLook, echoParts, readCollection, sortSources, walletCollections, type EchoSource, type WalletCursor } from '@/lib/lab/echo'
 import { useLab } from '@/lib/lab/store'
 import K1N0Piece from './K1N0Piece'
@@ -29,7 +30,7 @@ export default function EchoView() {
   const params = useSearchParams()
   const { design: d, set } = useLab()
   const [picked, setPicked] = useState<EchoSource[]>([])
-  const [wallets, setWallets] = useState<WalletInfo[]>([])
+  const { wallets, account, login } = useSession()
   const [walletId, setWalletId] = useState('')
   const [who, setWho] = useState('')
   const [typedWho, setTypedWho] = useState('')
@@ -44,7 +45,8 @@ export default function EchoView() {
   const [status, setStatus] = useState('')
   const linked = useRef(false)
 
-  useEffect(() => discoverWallets(setWallets), [])
+  // logged in from the bar: read that wallet (read only), unless another address was asked for
+  useEffect(() => { if (account) setWho(w => w || account) }, [account])
 
   // an echo shared as a link (?c=0x…,0x…): read the names from the contracts themselves
   useEffect(() => {
@@ -143,7 +145,9 @@ export default function EchoView() {
     setError('')
     setBusy('Connecting (read only)…')
     try {
-      setWho(await connect(w.provider))
+      const a = await login(w) // remembered like a login from the bar
+      if (a) setWho(a)
+      else setBusy('')
     } catch (e) {
       setBusy('')
       setError(explain(e))

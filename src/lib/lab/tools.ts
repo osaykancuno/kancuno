@@ -19,5 +19,5 @@ export const LAB_SECTIONS = [
   { id: 'manifesto', name: 'Manifesto' },
   { id: 'framework', name: 'Base form' },
   { id: 'gallery', name: 'Gallery' },
-  { id: 'mint', name: 'Mint' },
+  { id: 'mint', name: 'Reveal' },
 ] as const

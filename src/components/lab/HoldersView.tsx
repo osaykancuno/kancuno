@@ -1,5 +1,5 @@
 'use client'
-// The holders' page: connect the wallet that holds a K1N0 (or paste any address to just look),
+// The holders' page: log in with the wallet that holds a K1N0 (or paste any address to just look),
 // see every K1N0 it holds and open one in its Look studio to change its look on-chain.
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -8,7 +8,9 @@ import { Zt } from './Zt'
 import { KThumb } from './KArt'
 import { defaultDesign, type KDesign } from '@/lib/lab/design'
 import { coloursFrom, decodeLook, designFromColours, MAX_SUPPLY, type Colours, type Look } from '@/lib/lab/onchain'
-import { collectionUrl, connect, dataOf, discoverWallets, explain, KLAB, ownedBy, short, type WalletInfo } from '@/lib/lab/chain'
+import { collectionUrl, dataOf, explain, KLAB, ownedBy, short } from '@/lib/lab/chain'
+import { useSession } from '@/lib/lab/session'
+import { WalletList } from './LabLogin'
 
 interface Piece { id: number; colours: Colours; look: Look; title: string; design: KDesign }
 
@@ -33,7 +35,7 @@ const CAN = [
 
 export default function HoldersView() {
   const router = useRouter()
-  const [wallets, setWallets] = useState<WalletInfo[]>([])
+  const { account } = useSession()
   const [who, setWho] = useState('')
   const [typed, setTyped] = useState('')
   const [busy, setBusy] = useState('')
@@ -42,7 +44,8 @@ export default function HoldersView() {
   const [goto, setGoto] = useState('')
   const [run, setRun] = useState(0) // bumped on every lookup, so the same address can be read again
 
-  useEffect(() => discoverWallets(setWallets), [])
+  // logged in from the bar (now or on an earlier visit): show that wallet's pieces
+  useEffect(() => { if (account) { setWho(account); setRun(r => r + 1) } }, [account])
 
   useEffect(() => {
     if (!who) return
@@ -69,19 +72,6 @@ export default function HoldersView() {
     return () => { alive = false }
   }, [who, run])
 
-  const connectWith = async (w: WalletInfo) => {
-    setError('')
-    try {
-      setBusy('Connecting…')
-      const a = await connect(w.provider)
-      if (!/^0x[0-9a-fA-F]{40}$/.test(a)) throw new Error('The wallet did not share an address.')
-      setWho(a)
-      setRun(r => r + 1)
-    } catch (e) {
-      setBusy('')
-      setError(e instanceof Error && !(e as { code?: number }).code ? e.message : explain(e))
-    }
-  }
   const lookUp = (e: FormEvent) => {
     e.preventDefault()
     const a = typed.trim()
@@ -108,21 +98,16 @@ export default function HoldersView() {
           <div className="hv-main">
             <section className="lab-panel lab-section" aria-labelledby="hv-find">
               <h2 id="hv-find" className="lab-section__title">Find your pieces</h2>
-              {wallets.length > 0 ? (
-                <div className="mint__wallets" role="group" aria-label="Connect a wallet">
-                  {wallets.map(w => (
-                    <button key={w.id} type="button" className="lab-btn lab-btn--primary" onClick={() => connectWith(w)} disabled={!!busy}>
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      {w.icon && <img src={w.icon} alt="" width={18} height={18} />} Connect {w.name}
-                    </button>
-                  ))}
-                </div>
+              {account ? (
+                <p className="lab-note"><Zt>{`Logged in as ${short(account)}: its K1N0 are below. Log out from the bar at the top.`}</Zt></p>
               ) : (
-                <p className="lab-note">
-                  No wallet found in this browser: install <a href="https://rabby.io/" target="_blank" rel="noopener noreferrer">Rabby</a> or <a href="https://metamask.io/download/" target="_blank" rel="noopener noreferrer">MetaMask</a>, or paste your address below. On a phone, open this page in your wallet app: <a href="https://metamask.app.link/dapp/k1n0.art/mine">MetaMask</a> · <a href={`https://go.cb-w.com/dapp?cb_url=${encodeURIComponent('https://k1n0.art/mine')}`}>Coinbase</a>.
-                </p>
+                <>
+                  <WalletList />
+                  <p className="lab-note">
+                    Logging in only reads which pieces you hold, through public Ethereum nodes: nothing is signed or sent. On a phone, open this page in your wallet app: <a href="https://metamask.app.link/dapp/k1n0.art/mine">MetaMask</a> · <a href={`https://go.cb-w.com/dapp?cb_url=${encodeURIComponent('https://k1n0.art/mine')}`}>Coinbase</a>.
+                  </p>
+                </>
               )}
-              <p className="lab-note">Connecting only reads which pieces you hold, through public Ethereum nodes: nothing is signed or sent.</p>
               <form className="lab-row" onSubmit={lookUp}>
                 <label className="lab-label" htmlFor="hv-addr">Or an address</label>
                 <input id="hv-addr" className="hv-addr" value={typed} onChange={e => setTyped(e.target.value)} placeholder="0x…" spellCheck={false} autoComplete="off" />
@@ -140,9 +125,10 @@ export default function HoldersView() {
                 {pieces.length === 0 ? (
                   <div className="lab-panel lab-section">
                     <p><Zt>No K1N0 in this wallet yet.</Zt></p>
-                    <p className="lab-note">Make one in the Lab, no wallet needed, and mint it only if you want.</p>
+                    <p className="lab-note">Design one in the Lab, no wallet needed. A K1N0 Pass turns your design into a K1N0.</p>
                     <div className="lab-row">
-                      <Link className="lab-btn lab-btn--primary" href="/editor">Open the K Editor</Link>
+                      <Link className="lab-btn lab-btn--primary" href="/reveal">Reveal a pass</Link>
+                      <Link className="lab-btn" href="/editor">Open the K Editor</Link>
                       <a className="lab-btn" href={collectionUrl()} target="_blank" rel="noopener noreferrer">Browse the collection ↗<span className="lab-sr"> (OpenSea, opens in a new tab)</span></a>
                     </div>
                   </div>

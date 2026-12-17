@@ -18,7 +18,7 @@ const SHARE_DESCRIPTION =
   'THE K.LAB: one symbol, infinite variations, with K1N0 on Ethereum.'
 const DESCRIPTION =
   'Osay Kancuno (K4NCUN0, @OsayKancuno) is an artist and builder on-chain. ' +
-  'He made THE K.LAB, an open lab around K1N0, an open CC0 character anyone can remix, with an optional mint of 8,362 fully on-chain on Ethereum. ' +
+  'He made THE K.LAB, an open lab around K1N0, an open CC0 character anyone can remix, with 8,362 K1N0 fully on-chain on Ethereum, revealed from an optional K1N0 Pass. ' +
   'Also side quests like Not Fungible Avatars, a pixel-art party game with an on-chain collection, and JAMVERSE, a live music universe in 3D, plus games, tools and video for the communities he belongs to.'
 const IMAGE_ALT = 'Osay Kancuno (K4NCUN0), artist and builder on-chain, with the K4NCUN0 logo'
 
@@ -138,7 +138,7 @@ const JSON_LD = {
       description:
         'K1N0 is an open character with no owner, public domain under CC0. One symbol, infinite variations: browser tools to create, remix and animate your own K1N0, ' +
         'in 3D: K Editor, Pixel Forge, Animation Bench (GIF and video), SVG Suite, Touch Field, Image Wrap, Echo (K1N0 echoes up to three collections you carry), Aura (K1N0 as a badge next to your PFP) and K Canvas (paint right on K1N0 in 3D, its black base turned white). Creation is off-chain, no wallet needed. ' +
-        'Optional mint: 8,362 K1N0 fully on-chain on Ethereum, four colours of your own that never change and a look you keep changing, kept on-chain with its story.',
+        'Optional K1N0 Pass, minted on OpenSea and revealed in the Lab: 8,362 K1N0 fully on-chain on Ethereum, four colours of your own that never change and a look you keep changing, kept on-chain with its story.',
       applicationCategory: 'DesignApplication',
       operatingSystem: 'Web browser',
       isAccessibleForFree: true,
