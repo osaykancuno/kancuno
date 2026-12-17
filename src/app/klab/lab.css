@@ -738,7 +738,7 @@ html[data-lab-sheet], html[data-lab-sheet] body { overflow: hidden; }
 .tv-wallet { height: 40px; border: 1px solid var(--lab-line-2); border-radius: 999px; background: var(--lab-bg); color: var(--lab-text); font: inherit; padding: 0 12px; }
 
 /* ── Holders (/klab/mine) ── */
-.hv-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.hv-grid { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 24px; align-items: start; } /* the whole width of the page, not the tool layout's first column */
 .hv-main, .hv-side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .hv-addr { flex: 1 1 220px; min-width: 0; height: 34px; padding: 0 10px; border: 1px solid var(--lab-line-2); border-radius: var(--lab-r); background: var(--lab-panel-2); color: var(--lab-text); font-family: var(--font-mono); font-size: 13px; }
 .hv-list__title { display: block; margin-bottom: 10px; }
