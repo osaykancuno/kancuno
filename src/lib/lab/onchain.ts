@@ -3,7 +3,7 @@
 // background, centre block, front left and front right blocks; plus a look the holder can change
 // (an effect per colour, speed, 3D view).
 // Pure and dependency-free (type imports only), shared by the site and the contract tests.
-import type { KDesign } from './design'
+import { SPEED_PERIODS, type KDesign } from './design'
 
 export const MAX_SUPPLY = 8362
 export const MINT_PRICE_ETH = '0.0024' // the contract's starting price (the mint dialog reads the live one)
@@ -102,10 +102,18 @@ export function coloursFromDesign(d: KDesign): { colours: Colours; exact: boolea
 export function lookFromDesign(d: KDesign): Look {
   // K1N0 mode: the effects and speed chosen in the editor; the view is where the design is turned
   // to now (any tool may have moved the camera), as in every other case
-  const base: Look = d.look ? { ...d.look, fx: [...d.look.fx] as Look['fx'] } : { ...LOOK_DEFAULT, fx: [0, 0, 0, 0] }
-  if (d.view !== '3d' || !d.cam || ![d.cam.yaw, d.cam.pitch, d.cam.zoom].every(Number.isFinite)) return d.look ? base : { ...LOOK_DEFAULT }
+  // a free remix brings the NFT's effects it uses: the background, the three coloured blocks, motion, finish, speed
+  const base: Look = d.look ? { ...d.look, fx: [...d.look.fx] as Look['fx'] } : d.art ? lookFromArt(d) : { ...LOOK_DEFAULT, fx: [0, 0, 0, 0] }
+  if (d.view !== '3d' || !d.cam || ![d.cam.yaw, d.cam.pitch, d.cam.zoom].every(Number.isFinite)) return d.look || d.art ? base : { ...LOOK_DEFAULT }
   const yaw = ((((d.cam.yaw + 180) % 360) + 360) % 360) - 180
   return { ...base, yaw: Math.min(178, Math.round(yaw / 2) * 2), pitch: clamp(d.cam.pitch, 20, 89), zoom: clamp(d.cam.zoom * 100, 60, 190) }
+}
+
+/** The look a free remix's NFT effects make: centre, front left, front right = head squares 3, 5, 6 */
+function lookFromArt(d: KDesign): Look {
+  const a = d.art!
+  const speed = SPEED_PERIODS.reduce((b, p, i) => (Math.abs(p - d.anim.period) < Math.abs(SPEED_PERIODS[b] - d.anim.period) ? i : b), 0)
+  return { ...LOOK_DEFAULT, fx: [a.bg, a.fx[3] ?? 0, a.fx[5] ?? 0, a.fx[6] ?? 0], speed, motion: a.motion, finish: a.finish }
 }
 
 export interface MintCheck {
@@ -140,8 +148,9 @@ export function mintCheck(d: KDesign): MintCheck {
   const src = [d.bg.visible ? d.bg.fill.a : K1N0[0], headSrc(3), headSrc(5), headSrc(6)]
   src.forEach((c, i) => { if (!inPalette(c)) changes.push(`${SLOTS[i]} ${c.toUpperCase()} becomes ${NAMES[colours[i]]}, the nearest K1N0 colour.`) })
   const fx = d.fx
-  if (fx.glow || fx.glitch || fx.pixel || fx.grain || fx.scan || fx.depth) notMinted.push('Effects')
-  if (d.anim.loops.length) notMinted.push('Motion')
+  if (fx.glow || fx.glitch || fx.pixel || fx.grain || fx.scan || fx.depth) notMinted.push('Older Lab effects')
+  if (d.anim.loops.length) notMinted.push('Extra loops')
+  if (d.art && [0, 1, 2, 4, 7].some(i => d.art!.fx[i])) notMinted.push('Effects on the X and the black blocks')
   if (d.img) notMinted.push('Picture')
   return { colours, exact: !changes.length && !problems.length, changes, problems, notMinted }
 }
@@ -180,6 +189,7 @@ export function designFromColours(c: Colours, base: KDesign, look: Look = LOOK_D
     anim: { ...base.anim, loops: [] },
     cam: { yaw: look.yaw, pitch: look.pitch, zoom: look.zoom / 100 },
     img: null,
+    art: undefined, // in K1N0 mode the look holds the effects
     look: { ...look, fx: [...look.fx] as Look['fx'] }, // K1N0 mode
   }
 }

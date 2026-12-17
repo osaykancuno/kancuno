@@ -15,7 +15,7 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js'
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 import { CANVAS } from './base'
-import type { Fill, KDesign, PartId } from './design'
+import { artOf, periodOf, type Fill, type KDesign, type PartId } from './design'
 import { CAM_DEFAULT, type Cam } from './orbit'
 import { composeImage, loadedImage, loadImage, type KImage } from './image'
 import { BAR_ANGLE, BAR_SIZE, BAR_Y, BODY_BOX3D, CUBE_SIZE, FIG_BOX3D, FLAT_CENTER, HEAD3D as HEAD, HEAD_BOX3D, LEVEL, S } from './layout3d'
@@ -32,6 +32,8 @@ const hash = (k: number) => {
   return x - Math.floor(x)
 }
 const col = (c: string) => new Color(isHex(c) ? c : '#000000')
+/** a → b by t, in sRGB hex (the Dyed and Tinted finishes lay the K1N0's own colours on other blocks) */
+const mixHex = (a: string, b: string, t: number) => '#' + new Color(isHex(a) ? a : '#000000').lerp(new Color(isHex(b) ? b : '#000000'), t).getHexString()
 
 // ── Fills → canvas textures (gradients and patterns, same look as the flat renderer) ──
 function paintFill(fill: Fill, region: { x: number; y: number; w: number; h: number }, px: number): HTMLCanvasElement {
@@ -120,7 +122,69 @@ const FX_SHADER = {
     }`,
 }
 
+// ── The NFT's effects (renderer update 5) in this engine ──
+// Same numbers as the on-chain 3D piece (contracts/viewer/viewer2.js), in three.js linear colour:
+// every material of the figure gets a block effect (uFx) and the finish of the whole K1N0 (uFin).
+// vLoc is the position inside the block (-1..1 on each axis): near ±1 on two axes = an edge.
+const INK_L = 'vec3(.0025)' // the ink #0f0d0a, linear
+const ART_VERT_HEAD = /* glsl */ `uniform vec3 uHalf; varying vec3 vLoc; varying vec3 vWp;`
+const ART_VERT = /* glsl */ `#include <begin_vertex>
+vLoc = position / uHalf;`
+const ART_VERT_WP = /* glsl */ `#include <worldpos_vertex>
+vWp = (modelMatrix * vec4(transformed, 1.0)).xyz;`
+const ART_FRAG_HEAD = /* glsl */ `uniform float uT, uFin, uPx, uFx; uniform vec3 uLd, uEdge; varying vec3 vLoc; varying vec3 vWp;
+float ah2(vec2 q) { return fract(sin(dot(q, vec2(12.9898, 78.233))) * 43758.5453); }`
+// (the Shimmer and Metal sweeps travel ±6 here, ±3 on-chain: they start and end off the figure, so GIF loops never jump)
+const ART_FRAG = /* glsl */ `#include <dithering_fragment>
+{
+  vec3 k = diffuseColor.rgb, lit = gl_FragColor.rgb;
+  float d = max(dot(normalize(normal), uLd), 0.0), pu = 0.5 - 0.5 * cos(6.2832 * uT), F = uFin, e = uFx;
+  vec3 av = abs(vLoc), m = step(vec3(0.9), av), o = step(vec3(0.94), av), m8 = step(vec3(0.8), av);
+  float ed = step(1.5, m.x + m.y + m.z);
+  // flat, toon, pop art: two tones of the block's own colour instead of the clay's soft light
+  if (F > 7.5 && F < 10.5) lit = k * (step(0.5, d) > 0.5 ? 1.0 : 0.62);
+  if (e == 1.0) lit += k * 0.45;
+  if (e == 2.0) lit += k * 0.7 * pu;
+  if (e == 3.0) lit *= 1.0 - 0.85 * (1.0 - smoothstep(0.0, 0.06, abs(uT - 0.5)));
+  if (e == 5.0) lit += vec3(0.55) * smoothstep(0.12, 0.0, abs(fract(uT) * 12.0 - 6.0 - (vWp.x + vWp.z)));
+  if (e == 6.0 && ed > 0.5) lit += k * 0.6 + 0.3;
+  if (e == 7.0) lit += vec3(0.4) * smoothstep(0.08, 0.0, abs(fract(uT) * 12.0 - 6.0 - (vWp.x - vWp.z))) + vec3(0.12) * pow(d, 8.0);
+  if (e == 8.0) lit.r += 0.25 * step(0.8, fract(sin(floor(uT * 14.0) * 12.9) * 437.5));
+  if (F == 1.0) lit += ed * (uEdge * 0.8 + 0.2) + k * 0.2;
+  if (F == 2.0) lit = mix(lit, vec3(1.0), 0.85 * step(1.5, o.x + o.y + o.z));
+  if (F == 3.0) lit *= 0.62 + 0.5 * d;
+  vec2 g = gl_FragCoord.xy / uPx;
+  if (F == 9.0 || F == 10.0 || F == 11.0) lit = mix(lit, ${INK_L}, ed);
+  if (F == 10.0) lit = mix(lit, ${INK_L}, 0.35 * step(length(fract(g / 3.0) - 0.5), 0.28));
+  if (F == 11.0) lit = mix(lit, ${INK_L}, 0.22 * max(step(fract(g.x / 1.8), 0.2), step(fract(g.y / 1.8), 0.2)));
+  if (F == 13.0) lit = mix(lit + k * 0.3, ${INK_L}, step(1.5, m8.x + m8.y + m8.z));
+  if (F == 14.0) lit = mix(lit, vec3(1.0, 0.92, 0.71), 0.85 * max(step(fract(g.x / 2.5), 0.14), step(fract(g.y / 2.5), 0.14)));
+  if (F == 15.0) lit = mix(lit, ${INK_L}, 0.4 * step(fract(g.y / 1.2), 0.375));
+  if (F == 4.0) lit += (ah2(floor(gl_FragCoord.xy * 0.7)) - 0.5) * 0.18;
+  gl_FragColor.rgb = lit;
+}`
+// The floor: the background effects, in canvas units around the K (c) or on the screen
+const FLOOR_FRAG_HEAD = /* glsl */ `uniform float uBg, uT; uniform vec3 uPat, uK1; varying vec3 vWp;
+float fh2(vec2 q) { return fract(sin(dot(q, vec2(12.9898, 78.233))) * 43758.5453); }`
+const FLOOR_FRAG = /* glsl */ `#include <dithering_fragment>
+{
+  vec3 k = gl_FragColor.rgb; vec2 c = vWp.xz * ${S.toFixed(1)}; float B = uBg, pu = 0.5 - 0.5 * cos(6.2832 * uT);
+  if (B == 1.0) k = mix(k, vec3(1.0), 0.42 * (1.0 - smoothstep(0.0, 60.0, length(c))));
+  if (B == 2.0) k = mix(k, vec3(1.0), 0.2 * pu);
+  if (B == 3.0) k = mix(k, uPat, 0.2 * step(0.5, fract(gl_FragCoord.y / 3.0)));
+  if (B == 4.0) k += (fh2(floor(gl_FragCoord.xy)) - 0.5) * 0.16;
+  if (B == 6.0) k = mix(k, uPat, 0.22 * float(fract(c.x / 6.0) < 0.06 || fract(c.y / 6.0) < 0.06));
+  if (B == 7.0) k = mix(k, uPat, 0.14 * step(0.5, fract((c.x + c.y) * 0.7071 / 6.0)));
+  if (B == 8.0) k = mix(k, uPat, 0.16 * step(length(fract(c / 6.0) - 0.5), 0.15));
+  if (B == 9.0) k = mix(k, uK1, 0.6 * clamp(0.5 + (c.x - c.y) / 110.0, 0.0, 1.0));
+  if (B == 10.0) k = mix(k, uPat, 0.12 * mod(floor(c.x / 6.0) + floor(c.y / 6.0), 2.0));
+  if (B == 11.0) k *= 1.0 - 0.62 * smoothstep(14.0, 62.0, length(c));
+  if (B == 12.0) k = mix(k, vec3(1.0), 0.4 * smoothstep(6.0, 0.0, abs(c.y - fract(uT) * 170.0 + 85.0)));
+  gl_FragColor.rgb = k;
+}`
+
 type Picked = PartId | 'pixels'
+
 
 // Touch Field: the pointer pushes the blocks, with the home page's physics (radius 1.9, strength 1.1, ease 6)
 export type TouchMode = 'push' | 'lift' | 'pull' | 'ripple'
@@ -158,6 +222,11 @@ export class KRenderer {
   private voxels: InstancedMesh | null = null
   private rain: InstancedMesh | null = null
   private disposables: { dispose(): void }[] = []
+  private ghosts: Mesh[] = [] // the Riso finish: the figure printed again, a little off register
+
+  // The NFT's effects: uniforms shared by every material of the figure, updated per frame
+  private artU = { uT: { value: 0 }, uFin: { value: 0 }, uPx: { value: 5 }, uLd: { value: new Vector3(0, 1, 0) }, uRes: { value: new Vector2(512, 512) } }
+  private floorU = { uBg: { value: 0 }, uT: this.artU.uT, uPat: { value: new Color() }, uK1: { value: new Color() } }
 
   // Called when an asset (the Image Wrap picture) finished loading: render again
   onAsset: (() => void) | null = null
@@ -230,6 +299,11 @@ export class KRenderer {
     this.floor = new Mesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({ toneMapped: false }))
     this.floor.rotation.x = -Math.PI / 2
     this.floor.scale.set(FLOOR / S, FLOOR / S, 1)
+    this.floor.material.onBeforeCompile = sh => {
+      Object.assign(sh.uniforms, this.floorU)
+      sh.vertexShader = 'varying vec3 vWp;\n' + sh.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWp = (modelMatrix * vec4(transformed, 1.0)).xyz;')
+      sh.fragmentShader = FLOOR_FRAG_HEAD + '\n' + sh.fragmentShader.replace('#include <dithering_fragment>', FLOOR_FRAG)
+    }
     this.floor.visible = false
     this.catcher = new Mesh(new PlaneGeometry(30, 30), new ShadowMaterial({ color: 0x5a3c00, opacity: 0.3 }))
     this.catcher.rotation.x = -Math.PI / 2
@@ -265,6 +339,34 @@ export class KRenderer {
     this.composer.setSize(this.size, this.size)
     this.bloom.resolution.set(this.size, this.size)
     this.fxPass.uniforms.uRes.value.set(this.size, this.size)
+    this.artU.uPx.value = this.size / 100
+    this.artU.uRes.value.set(this.size, this.size)
+  }
+
+  /** The NFT's block effect and the K1N0's finish on one material of the figure (half = the block's half size) */
+  private artify(mat: Material, half: [number, number, number], fx: number, edge: Color) {
+    const own = { uHalf: { value: new Vector3(...half) }, uFx: { value: fx }, uEdge: { value: edge } }
+    mat.onBeforeCompile = sh => {
+      Object.assign(sh.uniforms, this.artU, own)
+      sh.vertexShader = ART_VERT_HEAD + '\n' + sh.vertexShader.replace('#include <begin_vertex>', ART_VERT).replace('#include <worldpos_vertex>', ART_VERT_WP)
+      sh.fragmentShader = ART_FRAG_HEAD + '\n' + sh.fragmentShader.replace('#include <dithering_fragment>', ART_FRAG)
+    }
+    mat.customProgramCacheKey = () => 'k1n0-art'
+  }
+
+  /** Riso: a flat copy of a block in the front-left colour, drawn behind it and shifted on the screen */
+  private ghost(mesh: Mesh, colour: string) {
+    const mat = this.track(new MeshBasicMaterial({ color: col(colour), transparent: true, opacity: 0.8, polygonOffset: true, polygonOffsetFactor: 4, polygonOffsetUnits: 8 }))
+    mat.onBeforeCompile = sh => {
+      Object.assign(sh.uniforms, this.artU)
+      sh.vertexShader = 'uniform float uPx; uniform vec2 uRes;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\ngl_Position.xy += vec2(1.2, -0.8) * uPx * 2.0 / uRes * gl_Position.w;')
+    }
+    mat.customProgramCacheKey = () => 'k1n0-riso'
+    const g = new Mesh(mesh.geometry, mat)
+    g.userData.ghost = true
+    g.raycast = () => undefined // never picked
+    mesh.add(g)
+    this.ghosts.push(g)
   }
 
   // ── Build ───────────────────────────────────────────────────
@@ -280,6 +382,7 @@ export class KRenderer {
     this.disposables = []
     this.bars = []
     this.cubes = []
+    this.ghosts = []
     this.edges = null
     this.voxels = null
     this.rain = null
@@ -337,6 +440,10 @@ export class KRenderer {
     this.clearBuild()
     this.built = d
     const glow = d.fx.glow
+    // the NFT's effects: the finish may lay the K1N0's own colours (centre, front left, front right) on other blocks
+    const art = artOf(d), fin = art.finish
+    const [k1, k2, k3] = [d.head.cubes[3], d.head.cubes[5], d.head.cubes[6]]
+    const dark = (c: string) => { const v = col(c); return 0.2126 * v.r + 0.7152 * v.g + 0.0722 * v.b < 0.02 }
     const edgeList: { m: Matrix4; size: [number, number, number]; color: Color; owner: number }[] = []
     const z = (y: number) => -(y - FLAT_CENTER)
     const figBox = { x: 28, y: 18, w: 44, h: 64 }
@@ -377,6 +484,7 @@ export class KRenderer {
       const cells = d.grid.cells.map((c, i) => ({ c, i })).filter(x => x.c && isHex(x.c))
       const mat = this.track(new MeshStandardMaterial({ color: 0xffffff, roughness: 0.52, metalness: 0 }))
       if (glow > 0) { mat.emissive = new Color(0xffffff); mat.emissiveIntensity = 0 }
+      this.artify(mat, [0.5, 0.5, 0.5], 0, new Color(0xffffff))
       const mesh = this.track(new InstancedMesh(KRenderer.voxelGeo, mat, Math.max(1, cells.length)))
       mesh.count = cells.length
       const s = cell * (1 - d.grid.gap)
@@ -409,7 +517,7 @@ export class KRenderer {
           const pictured = wants('body')
           const { mat, textured } = pictured
             ? { mat: imageMaterial('body', d.body.fill.kind === 'solid' ? d.body.fill.a : '#0f0d0a', BAR_SIZE[0], BAR_SIZE[2]), textured: im!.mode === 'print' }
-            : this.partMaterial(d.body.fill, null, d.body.line, glow, figBox)
+            : this.partMaterial(d.body.fill, fin === 5 ? k1 : fin === 6 && d.body.fill.kind === 'solid' ? mixHex(d.body.fill.a, k2, 0.6) : null, d.body.line, glow, figBox)
           const region = pictured ? printBox : figBox
           const geo = textured ? this.planarUV(KRenderer.barGeo, this.o.matrix, region) : KRenderer.barGeo
           const line = d.body.line && !pictured
@@ -417,6 +525,8 @@ export class KRenderer {
           mesh.matrixAutoUpdate = false
           mesh.matrix.copy(this.o.matrix)
           mesh.userData = { part: 'body', base: this.o.matrix.clone(), i }
+          this.artify(mat, [BAR_SIZE[0] / 2, BAR_SIZE[1] / 2, BAR_SIZE[2] / 2], art.fx[7] ?? 0, fin === 1 ? col(k2) : mat.color.clone())
+          if (fin === 12 && !line) this.ghost(mesh, k2) // a neon tube is glass: no solid print behind it
           mesh.castShadow = !line
           mesh.receiveShadow = true
           this.bars.push(mesh)
@@ -430,7 +540,8 @@ export class KRenderer {
           this.o.rotation.set(0, 0, 0)
           this.o.scale.set(1, 1, 1)
           this.o.updateMatrix()
-          const colour = d.head.useFill ? null : d.head.cubes[i]
+          const own = d.head.useFill ? null : d.head.cubes[i]
+          const colour = own && fin === 6 && ![3, 5, 6].includes(i) ? mixHex(own, k3, 0.6) : own
           const pictured = wants('head')
           const { mat, textured } = pictured
             ? { mat: imageMaterial('head', colour ?? (d.head.fill.kind === 'solid' ? d.head.fill.a : '#0f0d0a')), textured: im!.mode === 'print' }
@@ -442,6 +553,9 @@ export class KRenderer {
           mesh.matrixAutoUpdate = false
           mesh.matrix.copy(this.o.matrix)
           mesh.userData = { part: 'head', base: this.o.matrix.clone(), i, row: h.level }
+          const edge = own ?? (d.head.fill.kind === 'solid' ? d.head.fill.a : k1)
+          this.artify(mat, [CUBE_SIZE[0] / 2, CUBE_SIZE[1] / 2, CUBE_SIZE[2] / 2], art.fx[i] ?? 0, col(fin === 1 && dark(edge) ? k1 : edge))
+          if (fin === 12 && !line) this.ghost(mesh, k2) // a neon tube is glass: no solid print behind it
           mesh.castShadow = !line
           mesh.receiveShadow = true
           this.cubes.push(mesh)
@@ -511,7 +625,7 @@ export class KRenderer {
     if (this.touch?.field) this.buildField(d)
 
     // Pixel rain: voxels falling onto the floor in the K's colours, around the figure, never through it
-    if (d.anim.loops.includes('rain')) {
+    if (d.anim.loops.includes('rain') || art.bg === 5) {
       const n = 30
       const mat = this.track(new MeshStandardMaterial({ color: 0xffffff, roughness: 0.52 }))
       const mesh = this.track(new InstancedMesh(KRenderer.voxelGeo, mat, n))
@@ -683,7 +797,8 @@ export class KRenderer {
     this.keyFor = d
     this.keyWaiting = waiting
     const img = d.img ? { ...d.img, src: d.img.src.length + d.img.src.slice(-48), ok: !waiting } : 0
-    this.keyStr = JSON.stringify([d.form, d.body, d.head, d.fx.glow, d.anim.loops.includes('rain'), d.form === 'pixel' ? d.grid : 0, img])
+    const a = artOf(d)
+    this.keyStr = JSON.stringify([d.form, d.body, d.head, d.fx.glow, d.anim.loops.includes('rain') || a.bg === 5, d.form === 'pixel' ? d.grid : 0, img, a.fx, a.finish])
     return this.keyStr
   }
 
@@ -693,8 +808,10 @@ export class KRenderer {
     this.built = d
     this.placeCamera(o.cam ?? d.cam ?? CAM_DEFAULT)
     const has = (l: KDesign['anim']['loops'][number]) => d.anim.loops.includes(l)
-    const P = d.anim.period > 0 ? d.anim.period : 1
+    const P = periodOf(d) > 0 ? periodOf(d) : 1
     const ph = (((t % P) + P) % P) / P
+    const art = artOf(d)
+    const u5 = 0.5 - 0.5 * Math.cos(TAU * ph) // the NFT's motions breathe in and out once per loop
 
     // Background / floor
     const scene = this.scene
@@ -704,7 +821,15 @@ export class KRenderer {
       this.floor.visible = false
     } else if (d.bg.fill.kind === 'solid') {
       scene.background = col(d.bg.fill.a)
-      this.floor.visible = false
+      // a background effect needs the floor: the plain colour, drawn with the effect
+      this.floor.visible = art.bg > 0
+      if (this.floor.visible && this.floor.userData.key !== d.bg.fill.a) {
+        this.floor.material.map?.dispose()
+        this.floor.material.map = null
+        this.floor.material.color.copy(col(d.bg.fill.a))
+        this.floor.material.needsUpdate = true
+        this.floor.userData.key = d.bg.fill.a
+      }
     } else {
       scene.background = col(d.bg.fill.a)
       const key = JSON.stringify(d.bg.fill)
@@ -716,12 +841,19 @@ export class KRenderer {
         tex.wrapS = tex.wrapT = ClampToEdgeWrapping
         tex.anisotropy = 4
         this.floor.material.map = tex
+        this.floor.material.color.setHex(0xffffff)
         this.floor.material.needsUpdate = true
         this.floor.userData.key = key
       }
       this.floor.visible = true
     }
     const bgc = d.bg.visible ? col(d.bg.fill.a) : this.tmpC.setHex(0xfbc500)
+    // Spotlight: the room is dark around the light on K1N0, the horizon too
+    if (d.bg.visible && art.bg === 11) { bgc.multiplyScalar(0.38); scene.background = bgc.clone() }
+    this.floorU.uBg.value = art.bg
+    this.floorU.uK1.value.copy(col(d.head.cubes[3]))
+    const L = col(d.bg.visible ? d.bg.fill.a : '#fbc500')
+    this.floorU.uPat.value.setHex(0.2126 * L.r + 0.7152 * L.g + 0.0722 * L.b < 0.17 ? 0xffffff : 0x0f0d0a) // setHex already turns sRGB into linear
     this.hemi.groundColor.copy(bgc)
     this.fog.color.copy(bgc)
     scene.fog = d.bg.visible ? this.fog : null // a transparent canvas has no horizon to fade into
@@ -729,7 +861,7 @@ export class KRenderer {
     // yellow glow once the canvas is read back (premultiplied alpha)
     if (d.bg.visible) this.catcher.material.color.copy(bgc).multiplyScalar(0.28)
     else this.catcher.material.color.setHex(0x000000)
-    this.catcher.material.opacity = 0.22 + d.fx.depth * 0.38
+    this.catcher.material.opacity = art.finish === 3 ? 0.8 : 0.22 + d.fx.depth * 0.38
 
     // Motion of the whole figure
     let lift = 0
@@ -738,8 +870,11 @@ export class KRenderer {
     if (has('bounce')) lift += Math.sin(Math.PI * ph) * 1.3
     if (has('float')) { lift += 0.3 + Math.sin(TAU * ph) * 0.3; tilt = Math.sin(TAU * ph + Math.PI / 2) * 0.05 }
     if (has('spin')) turn = ph * TAU // a full turn, seamless
+    if (art.motion === 1) lift += u5 * 0.6
+    if (art.motion === 2) turn += 0.09 * Math.sin(TAU * ph)
     this.figure.position.set(0, lift, 0)
     this.figure.rotation.set(tilt, turn, 0)
+    this.figure.scale.setScalar(art.motion === 3 ? 1 + 0.06 * u5 : 1)
 
     // Head wave and blink
     const offs = this.offs.fill(0)
@@ -748,15 +883,18 @@ export class KRenderer {
       const i = c.userData.i as number
       if (has('wave')) offs[i] = Math.sin(TAU * (ph - i / 7)) * 0.14 + 0.14 // gentle: the head stays one figure
       if (has('blink') && c.userData.row === 2) squash[i] = 1 - 0.55 * Math.max(0, 1 - Math.abs(ph - 0.5) / 0.06) // narrows, never vanishes
+      const jx = this.artMove(art.fx[i] ?? 0, ph, i)
+      offs[i] += jx[1]
       const to = this.cubeOff[i]
-      this.m.makeTranslation(to.x, offs[i] + to.y, to.z).multiply(c.userData.base as Matrix4)
+      this.m.makeTranslation(to.x + jx[0], offs[i] + to.y, to.z).multiply(c.userData.base as Matrix4)
       if (squash[i] !== 1) this.m.multiply(this.scaleM.makeScale(1, squash[i], 1))
       c.matrix.copy(this.m)
       c.matrixWorldNeedsUpdate = true
     }
+    const xm = this.artMove(art.fx[7] ?? 0, ph, 7)
     for (const b of this.bars) {
       const to = this.barOff[b.userData.i as number]
-      b.matrix.copy(this.m.makeTranslation(to.x, to.y, to.z).multiply(b.userData.base as Matrix4))
+      b.matrix.copy(this.m.makeTranslation(to.x + xm[0], to.y + xm[1], to.z).multiply(b.userData.base as Matrix4))
       b.matrixWorldNeedsUpdate = true
     }
     if (this.edges) {
@@ -764,7 +902,8 @@ export class KRenderer {
       base.forEach((b, k) => {
         const i = owner[k]
         const to = i >= 100 ? this.barOff[i - 100] : this.cubeOff[i]
-        this.m.makeTranslation(to.x, (i >= 100 ? 0 : offs[i]) + to.y, to.z).multiply(b)
+        const jx = i >= 100 ? xm : [this.artMove(art.fx[i] ?? 0, ph, i)[0], offs[i]]
+        this.m.makeTranslation(to.x + jx[0], jx[1] + to.y, to.z).multiply(b)
         mesh.setMatrixAt(k, this.m)
       })
       mesh.instanceMatrix.needsUpdate = true
@@ -808,7 +947,7 @@ export class KRenderer {
     let glow = d.fx.glow
     if (has('pulse')) glow = (glow || 0.6) * (0.3 + 0.7 * (0.5 - 0.5 * Math.cos(TAU * ph)))
     const neon = d.form === 'vector' && ((d.body.visible && d.body.line) || (d.head.visible && d.head.line))
-    this.bloom.strength = neon ? Math.max(0.55, glow * 1.3) : glow * 0.75
+    this.bloom.strength = neon ? Math.max(0.55, glow * 1.3) : art.finish === 1 ? Math.max(0.28, glow * 1.3) : glow * 0.75
     let glitch = d.fx.glitch
     let seed = d.fx.seed % 997
     if (has('glitch')) {
@@ -818,16 +957,27 @@ export class KRenderer {
     }
     const u = this.fxPass.uniforms
     // at most ~3 pixels across a head block, so the K keeps its shape
-    u.uPixel.value = d.fx.pixel > 0 ? Math.max(2, (this.size / 100) * (1 + d.fx.pixel * 2.6)) : 0
+    u.uPixel.value = d.fx.pixel > 0 ? Math.max(2, (this.size / 100) * (1 + d.fx.pixel * 2.6)) : art.finish === 7 ? Math.max(2, this.size / 50) : 0
     u.uGlitch.value = glitch
     u.uGrain.value = d.fx.grain
     u.uScan.value = d.fx.scan
     u.uBand.value = has('scan') ? 1 - (ph * 1.12 - 0.06) : -1
     u.uSeed.value = seed
 
+    // the NFT's effects: loop phase, finish and the key light as seen from the camera
+    this.artU.uT.value = ph
+    this.artU.uFin.value = art.finish
+    this.artU.uLd.value.copy(this.key.position).normalize().transformDirection(this.camera.matrixWorldInverse)
     this.bloom.enabled = this.bloom.strength > 0.001
     this.fxPass.enabled = u.uPixel.value > 0 || glitch > 0 || d.fx.grain > 0 || d.fx.scan > 0 || u.uBand.value >= 0
     this.composer.render()
+  }
+
+  /** A block's own motion from its NFT effect: Float lifts it in turn, Glitch jolts it sideways ([x, y] in world units) */
+  private artMove(fx: number, ph: number, i: number): [number, number] {
+    if (fx === 4) return [0, (0.5 - 0.5 * Math.cos(TAU * (ph - i * 0.12))) * 0.4]
+    if (fx === 8) { const h = Math.sin((Math.floor(ph * 14) + i) * 43.1) * 91.3; return [(h - Math.floor(h)) > 0.86 ? 0.12 : 0, 0] }
+    return [0, 0]
   }
 
   // Which part is under a pointer position (client coords)
@@ -857,6 +1007,7 @@ export class KRenderer {
     this.figure.updateMatrixWorld(true)
     for (const child of this.figure.children) {
       const c = child.clone()
+      c.children.filter(g => g.userData.ghost).forEach(g => c.remove(g)) // the Riso print is a look, not a part
       c.matrixAutoUpdate = false
       c.matrix.copy(child.matrix)
       out.add(c)

@@ -1,6 +1,6 @@
 'use client'
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
-import type { KDesign, PartId } from '@/lib/lab/design'
+import { moves, type KDesign, type PartId } from '@/lib/lab/design'
 import { renderSvg, svgDataUrl } from '@/lib/lab/render'
 import type { KRenderer } from '@/lib/lab/k3d'
 import { attachOrbit, CAM_DEFAULT, camEq, keyCam, type Cam } from '@/lib/lab/orbit'
@@ -75,7 +75,7 @@ export function KPreview(props: PreviewProps) {
   const ref = useRef<HTMLDivElement>(null)
   const reduce = useReducedMotion()
   const d = useDeferredValue(design) // controls stay responsive while the preview catches up
-  const run = animate && !paused && (!reduce || forceMotion) && time === undefined && d.anim.loops.length > 0
+  const run = animate && !paused && (!reduce || forceMotion) && time === undefined && moves(d)
   const clock = useLoopTime(ref, run)
   const t = time ?? (animate && (!reduce || forceMotion) ? clock : 0)
   return (

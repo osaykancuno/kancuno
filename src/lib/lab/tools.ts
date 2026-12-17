@@ -1,9 +1,9 @@
 // The live tools of THE K.LAB, in one place: the header's menu and the landing's suite read this.
 // trick = what K1N0 does in the landing's 3D world while the tool is pointed at (stage.ts).
 export const LAB_TOOLS = [
-  { href: '/editor', code: 'T.01', name: 'K Editor', trick: 'editor', desc: 'Change any part of K1N0 in 3D: colours, patterns, neon, glitch. PNG, GLB, SVG.' },
+  { href: '/editor', code: 'T.01', name: 'K Editor', trick: 'editor', desc: 'Any colour on any block, every effect of the NFT, in 3D. PNG, GLB, SVG.' },
   { href: '/pixel', code: 'T.02', name: 'Pixel Forge', trick: 'pixel', desc: 'Draw K1N0 pixel by pixel, see it as 3D voxels.' },
-  { href: '/animate', code: 'T.03', name: 'Animation Bench', trick: 'animate', desc: 'Loops for K1N0, exported as GIF or video.' },
+  { href: '/animate', code: 'T.03', name: 'Animation Bench', trick: 'animate', desc: 'Make K1N0 move, exported as a GIF or a video.' },
   { href: '/svg', code: 'T.04', name: 'SVG Suite', trick: 'svg', desc: 'The flat K1N0 as clean SVG, plus the base files.' },
   { href: '/touch', code: 'T.05', name: 'Touch Field', trick: 'touch', desc: 'Move your pointer: the blocks make way. Record it.' },
   { href: '/wrap', code: 'T.06', name: 'Image Wrap', trick: 'wrap', desc: 'Dress the whole K1N0 in your picture, in 3D.' },

@@ -44,10 +44,39 @@ export interface KDesign {
   anim: { loops: AnimLoop[]; period: number } // Animation Bench, period in seconds
   cam: Cam // 3D view: where the visitor turned the K to (exports keep it)
   img: KImage | null // Image Wrap: a picture printed on the 3D K (vector form only)
+  /** The effects of the NFT (renderer update 5) in the Lab's own engine, for any colours: a background
+   *  effect (BG_FX), an effect per block (HEAD_FX: the 7 head squares, then the X), a motion of the whole
+   *  K1N0 (MOTIONS) and a finish (FINISHES). The speed is anim.period. Absent: all off. */
+  art?: KArtFx
   /** K1N0 mode: the on-chain look (an effect per colour, speed, 3D view) this design mints with.
    *  Set: the design is exactly a K1N0 (four colours on the black K). null/absent: free remix. */
   look?: Look | null
 }
+
+export interface KArtFx { bg: number; fx: number[]; motion: number; finish: number }
+export const ART_NONE: KArtFx = { bg: 0, fx: [0, 0, 0, 0, 0, 0, 0, 0], motion: 0, finish: 0 }
+/** The on-chain speeds as Lab loop periods (seconds), Slow to Fast, as the NFT plays them */
+export const SPEED_PERIODS = [4.8, 3.2, 2.4, 1.6]
+/** A K1N0's look as the NFT's effects (centre, front left, front right = head squares 3, 5, 6) */
+export function artFromLook(l: Look): KArtFx {
+  return { bg: l.fx[0], fx: [0, 0, 0, l.fx[1], 0, l.fx[2], l.fx[3], 0], motion: l.motion ?? 0, finish: l.finish ?? 0 }
+}
+/** The NFT's effects a design shows in every tool: its own (Open remix) or its K1N0 look (K1N0 mode) */
+export const artOf = (d: KDesign): KArtFx => d.art ?? (d.look ? artFromLook(d.look) : ART_NONE)
+/** One loop in seconds: a K1N0 plays at its look's speed, a free remix at its own period */
+export const periodOf = (d: KDesign) => (d.look ? SPEED_PERIODS[d.look.speed] ?? d.anim.period : d.anim.period)
+/** Change the NFT's effects of a design: a K1N0 keeps them in its look (what the contract can hold),
+ *  a free remix in art */
+export function withArt(d: KDesign, fn: (a: KArtFx) => void): KDesign {
+  const a = { ...artOf(d), fx: artOf(d).fx.slice() }
+  fn(a)
+  if (d.look) return { ...d, look: { ...d.look, fx: [a.bg, a.fx[3], a.fx[5], a.fx[6]] as Look['fx'], motion: a.motion, finish: a.finish } }
+  return { ...d, art: a }
+}
+/** Does anything of the NFT's effects move (so the preview must animate)? */
+export const artMoves = (a: KArtFx | undefined) => !!a && (a.motion > 0 || [2, 5, 12].includes(a.bg) || a.fx.some(v => [2, 3, 4, 5, 7, 8].includes(v)))
+/** Does the design move at all (the Lab's loops or the NFT's effects)? */
+export const moves = (d: KDesign) => d.anim.loops.length > 0 || artMoves(artOf(d))
 
 export const GRID_SIZES = [24, 32, 48, 64] as const
 // Head pitch in cells per grid size (even, so the brick offset is a whole cell)
@@ -156,6 +185,7 @@ type Patch = {
   fx?: Partial<KDesign['fx']>
   anim?: Partial<KDesign['anim']>
   grid?: Partial<KDesign['grid']>
+  art?: Partial<KArtFx>
 }
 
 export function makeDesign(p: Patch): KDesign {
@@ -172,6 +202,7 @@ export function makeDesign(p: Patch): KDesign {
     fx: { ...d.fx, ...p.fx },
     anim: { ...d.anim, ...p.anim },
     grid: p.grid ? { ...d.grid, ...p.grid } : { ...d.grid, cells: presetGrid(d.grid.size, head.cubes, (p.body?.fill?.kind === 'solid' && p.body.fill.a) || BRAND.ink) },
+    art: p.art ? { ...ART_NONE, ...p.art, fx: (p.art.fx ?? ART_NONE.fx).slice() } : undefined,
     look: null, // themes are free remixes
   }
 }
@@ -190,8 +221,7 @@ export const PRESETS: KDesign[] = [
     bg: { fill: solid('#07060b') },
     body: { line: true, fill: solid('#ff4fd8') },
     head: { line: true, cubes: ['#3ff2ff', '#3ff2ff', '#3ff2ff', '#ff4fd8', '#3ff2ff', BRAND.yellow, BRAND.yellow] },
-    fx: { glow: 0.75 },
-    anim: { loops: ['pulse'] },
+    art: { fx: [2, 2, 2, 2, 2, 2, 2, 2] }, // the neon tubes pulse
   }),
   makeDesign({
     name: 'Minimal',
@@ -204,29 +234,28 @@ export const PRESETS: KDesign[] = [
     bg: { fill: { kind: 'gradient', a: '#1b1430', b: '#07060b', angle: 90 } },
     body: { fill: { kind: 'gradient', a: '#3ff2ff', b: '#2f6bff', angle: 120 } },
     head: { cubes: ['#2f6bff', '#2f6bff', '#2f6bff', '#ff4fd8', '#2f6bff', '#3ff2ff', '#3ff2ff'] },
-    fx: { glitch: 0.45, scan: 0.5, glow: 0.25 },
-    anim: { loops: ['glitch', 'scan'] },
+    art: { bg: 12, fx: [0, 0, 0, 8, 0, 8, 8, 8], finish: 1 }, // a scan beam, glitching blocks, neon edges
   }),
   makeDesign({
     name: 'Coffee',
     bg: { fill: solid('#d9b38c') },
     body: { fill: solid('#3a2116') },
     head: { cubes: ['#3a2116', '#3a2116', '#3a2116', '#fff6dc', '#3a2116', '#6b3e26', '#6b3e26'] },
-    fx: { grain: 0.55, depth: 0.5 },
+    art: { finish: 4, motion: 3 }, // grain on the clay, breathing like steam
   }),
   // The clay K with pixel rain falling around it (the pixel form strays too far from the figure)
   makeDesign({
     name: 'Pixel Rain',
     bg: { fill: solid(BRAND.purple) },
     head: { cubes: [BRAND.ink, BRAND.ink, BRAND.ink, BRAND.yellow, BRAND.ink, '#3ff2ff', '#3ff2ff'] },
-    anim: { loops: ['rain'] },
+    art: { bg: 5, motion: 1 },
   }),
   makeDesign({
     name: '1-Bit',
     bg: { fill: { kind: 'pattern', pattern: 'checker', a: '#ffffff', b: '#e6e6e6', scale: 4 } },
     body: { fill: solid('#111111') },
     head: { cubes: ['#111111', '#111111', '#111111', '#ffffff', '#111111', '#111111', '#111111'] },
-    fx: { pixel: 0.3 },
+    art: { finish: 7 },
   }),
   makeDesign({
     name: 'Blueprint',
@@ -239,8 +268,8 @@ export const PRESETS: KDesign[] = [
     bg: { fill: { kind: 'gradient', a: '#ff7a1a', b: '#ff4fd8', angle: 90 } },
     body: { fill: solid('#1b1430') },
     head: { useFill: true, fill: { kind: 'gradient', a: BRAND.yellow, b: '#ff3b30', angle: 90 } },
-    fx: { depth: 0.6 },
-    anim: { loops: ['float', 'spin'] },
+    art: { fx: [4, 4, 4, 4, 4, 4, 4, 0], finish: 3, bg: 9 },
+    anim: { loops: ['spin'] },
   }),
 ]
 
@@ -257,38 +286,55 @@ export const cloneDesign = (d: KDesign): KDesign => ({
   anim: { ...d.anim, loops: d.anim.loops.slice() },
   cam: { ...(d.cam ?? CAM_DEFAULT) },
   img: d.img ? { ...d.img } : null,
+  art: d.art ? { ...d.art, fx: d.art.fx.slice() } : undefined,
   look: d.look ? { ...d.look, fx: [...d.look.fx] as Look['fx'] } : null,
 })
 
-// Random remix that keeps the K recognisable: the silhouette and the head pattern never change
+// Random remix that keeps the K recognisable: the silhouette and the head pattern never change.
+// Colours go anywhere on K1N0 (the X and every block, as the NFT's finishes do), but only four of them,
+// as a K1N0: a background and three accents, with ink often holding the X and the back blocks.
+// Effects come from the whole NFT set, as the mark in the 3D piece picks them.
 export function remix(d: KDesign, rand: () => number = Math.random): KDesign {
   const pick = <T,>(a: readonly T[]) => a[Math.floor(rand() * a.length)]
-  // Like a K1N0: the X and four head blocks stay ink, so the figure always reads as the K.
-  // The background is never a dark colour that would swallow the ink X.
   const ink = BRAND.ink
-  const pal = K1N0_PALETTE.filter(c => c !== ink) // remixes stay mintable as they are
+  const pal = K1N0_PALETTE.filter(c => c !== ink)
+  // the background is never a dark colour that would swallow an ink block
   const bgc = pick(pal.filter(c => !DARK.includes(c)))
   const acc1 = pick(pal.filter(c => c !== bgc))
   const acc2 = pick(pal.filter(c => c !== bgc && c !== acc1))
+  const acc3 = pick(pal.filter(c => c !== bgc && c !== acc1 && c !== acc2))
   // gradients and patterns only shade the background colour, so they never compete with the figure
   const bgFill: Fill = rand() < 0.5 ? solid(bgc) : rand() < 0.5
     ? { kind: 'gradient', a: bgc, b: shade(bgc, 0.22), angle: pick([0, 45, 90, 135]) }
     : { kind: 'pattern', pattern: pick(['stripes', 'dots', 'scan', 'grid'] as const), a: bgc, b: shade(bgc, 0.12), scale: pick([4, 6, 8]) }
+  // half the time the classic K1N0 (ink X and back blocks), else the colours move around the figure
+  const classic = rand() < 0.5
+  const body = classic ? ink : pick([ink, acc1, acc2, acc3])
+  const others = classic ? [ink] : [ink, ink, acc1, acc2, acc3]
+  const cubes = [0, 1, 2, 3, 4, 5, 6].map(i => (i === 3 ? acc2 : i >= 5 ? acc1 : pick(others)))
+  if (!classic && rand() < 0.5) [cubes[5], cubes[6]] = [acc1, acc3] // two different front blocks
   const out = cloneDesign(d)
-  out.look = null // a free remix (gradients, patterns, Lab effects)
+  out.look = null // a free remix: any colour anywhere, the NFT's effects
   out.name = 'Remix ' + Math.floor(rand() * 9000 + 1000)
   out.bg = { ...out.bg, visible: true, fill: bgFill }
-  out.body = { ...out.body, visible: true, line: false, fill: solid(ink) }
-  out.head = { ...out.head, visible: true, line: false, useFill: false, cubes: [ink, ink, ink, acc2, ink, acc1, acc1] }
+  out.body = { ...out.body, visible: true, line: false, fill: solid(body) }
+  out.head = { ...out.head, visible: true, line: false, useFill: false, cubes }
   out.fx = {
     ...out.fx,
-    glow: rand() < 0.2 ? 0.4 : 0,
-    glitch: rand() < 0.15 ? 0.3 : 0,
+    glow: 0, glitch: 0, // the NFT's effects below take their place
     pixel: 0, // pixelation is a choice in the editor, never a random one
-    grain: rand() < 0.25 ? 0.4 : 0,
-    scan: rand() < 0.15 ? 0.5 : 0,
+    grain: 0, scan: 0,
     depth: rand() < 0.3 ? 0.5 : 0,
     seed: Math.floor(rand() * 1e6),
   }
+  // as THE K.LAB mark in the NFT: never Blink (no block is hidden), a third of the blocks plain
+  const blockFx = () => (rand() < 0.3 ? 0 : pick([0, 1, 2, 4, 5, 6, 7, 8]))
+  out.art = {
+    bg: Math.floor(rand() * 13),
+    fx: Array.from({ length: 8 }, blockFx),
+    motion: rand() < 0.45 ? 0 : 1 + Math.floor(rand() * 3),
+    finish: rand() < 0.25 ? 0 : 1 + Math.floor(rand() * 15),
+  }
+  out.anim = { ...out.anim, period: pick(SPEED_PERIODS) }
   return out
 }

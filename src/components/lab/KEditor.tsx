@@ -2,7 +2,7 @@
 import Link from 'next/link'
 import { useMemo, useRef, useState } from 'react'
 import { HEAD } from '@/lib/lab/base'
-import { cloneDesign, PRESETS, remix, type Fill, type KDesign, type PartId } from '@/lib/lab/design'
+import { artFromLook, artOf, cloneDesign, PRESETS, remix, SPEED_PERIODS, type Fill, type KArtFx, type KDesign, type PartId } from '@/lib/lab/design'
 import { exportGlb, exportJson, exportPng, exportSvg } from '@/lib/lab/export'
 import { parseDesignText } from '@/lib/lab/validate'
 import { CAM_DEFAULT, isDefaultCam } from '@/lib/lab/orbit'
@@ -10,7 +10,7 @@ import { useLab } from '@/lib/lab/store'
 import { KPreview, KThumb } from './KArt'
 import { ColorPick, FillEditor, Range, Section, Seg } from './controls'
 import K1N0Studio, { toK1N0 } from './K1N0Studio'
-import { lookFromDesign, mintCheck } from '@/lib/lab/onchain'
+import { BG_FX, FINISHES, HEAD_FX, lookFromDesign, mintCheck, MOTIONS, SPEEDS } from '@/lib/lab/onchain'
 import { Zt } from './Zt'
 
 const PARTS: { id: PartId; name: string; hint: string }[] = [
@@ -18,6 +18,9 @@ const PARTS: { id: PartId; name: string; hint: string }[] = [
   { id: 'body', name: 'Body', hint: 'The X' },
   { id: 'head', name: 'Head', hint: 'Seven squares' },
 ]
+
+// The NFT's effects in Open remix: one per block, as the K1N0 shows them on-chain (squares in HEAD order)
+const BLOCKS = ['Back left', 'Back right', 'Middle left', 'Centre', 'Middle right', 'Front left', 'Front right']
 
 const chip = (f: Fill) =>
   f.kind === 'solid' ? f.a : f.kind === 'gradient' ? `linear-gradient(135deg, ${f.a}, ${f.b})` : `repeating-linear-gradient(45deg, ${f.a} 0 4px, ${f.b} 4px 8px)`
@@ -30,7 +33,6 @@ export default function KEditor() {
   const [status, setStatus] = useState('')
   const [error, setError] = useState('')
   const file = useRef<HTMLInputElement>(null)
-  const lastLook = useRef<KDesign['look']>(null) // the K1N0 look, kept while the visitor tries a free remix
   const pixel = d.form === 'pixel'
 
   const patch = (fn: (x: KDesign) => void, key?: string) => set(x => { fn(x); return x }, key)
@@ -72,7 +74,7 @@ export default function KEditor() {
 
   const visibleFor = (id: PartId) => d[id].visible
   const toMintMode = () => {
-    set(x => toK1N0(x, lastLook.current ?? lookFromDesign(x)))
+    set(x => toK1N0(x, lookFromDesign(x))) // the effects of the background and the coloured blocks carry over
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' })
     // the studio replaces this editor: give focus to its heading
@@ -80,14 +82,22 @@ export default function KEditor() {
   }
   const fillFor = (id: PartId): Fill => (id === 'head' && !d.head.useFill ? { kind: 'solid', a: d.head.cubes[3] } : d[id].fill)
 
-  if (k1) return <K1N0Studio onFree={() => { lastLook.current = d.look ?? null; set(x => ({ ...x, look: null })) }} />
+  // K1N0 mode → Open remix: the look becomes the NFT's effects of the free design, so nothing changes on screen
+  if (k1) return <K1N0Studio onFree={() => set(x => (x.look ? { ...x, art: artFromLook(x.look), anim: { ...x.anim, period: SPEED_PERIODS[x.look.speed] ?? x.anim.period }, look: null } : x))} />
+
+  const art = artOf(d)
+  const legacy = !!(d.fx.glow || d.fx.glitch || d.fx.pixel || d.fx.grain || d.fx.scan || d.fx.depth)
+  const setArt = (p: Partial<KArtFx>, key?: string) => patch(x => { x.art = { ...artOf(x), ...p, fx: (p.fx ?? artOf(x).fx).slice() } }, key)
+  const setBlockFx = (i: number, v: number) => setArt({ fx: art.fx.map((f, j) => (j === i ? v : f)) })
+  const speed = SPEED_PERIODS.reduce((b, p, i) => (Math.abs(p - d.anim.period) < Math.abs(SPEED_PERIODS[b] - d.anim.period) ? i : b), 0)
+  const blockColour = (i: number) => (i === 7 ? d.body.fill.a : d.head.useFill ? d.head.fill.a : d.head.cubes[i])
 
   return (
     <div className="lab-tool">
       <div className="lab-tool__head">
         <span className="lab-label">T.01</span>
         <h1 className="lab-tool__title">K Editor</h1>
-        <p className="lab-note">Pick a part. Change everything but the figure.</p>
+        <p className="lab-note">Pick a part. Any colour on any block, every effect of the NFT: only the figure stays.</p>
       </div>
 
       <div className="lab-tool__stagewrap">
@@ -101,7 +111,7 @@ export default function KEditor() {
           </div>
           <button type="button" className="lab-btn lab-btn--sm" onClick={undo} disabled={!canUndo} title="Undo (Ctrl+Z)">Undo</button>
           <button type="button" className="lab-btn lab-btn--sm" onClick={redo} disabled={!canRedo} title="Redo (Ctrl+Shift+Z)">Redo</button>
-          <button type="button" className="lab-btn lab-btn--sm" onClick={() => set(remix(d))} title="A random variation that keeps K1N0 recognisable">Remix</button>
+          <button type="button" className="lab-btn lab-btn--sm" onClick={() => set(remix(d))} title="Random colours anywhere on K1N0 and random effects: the figure always stays recognisable">Remix</button>
           {d.view === '3d' && !isDefaultCam(d.cam) && (
             <button type="button" className="lab-btn lab-btn--sm" onClick={() => set(x => ({ ...x, cam: { ...CAM_DEFAULT } }))} title="Back to the front view (double-click the stage)">Front view</button>
           )}
@@ -116,7 +126,7 @@ export default function KEditor() {
         <Section title="Mode">
           <Seg label="Editing" value="free" options={[{ value: 'k1n0', label: 'K1N0 · mintable' }, { value: 'free', label: 'Open remix' }]}
             onChange={v => { if (v === 'k1n0') toMintMode() }} />
-          <p className="lab-note"><Zt>Open remix: everything can change, CC0, for your own work. K1N0 mode keeps the black X and blocks and the 16 colours, so the design can be minted exactly as shown (effects, motion and pictures stay here).</Zt></p>
+          <p className="lab-note"><Zt>Open remix: everything can change, any colour on any block and every effect of the NFT, CC0, for your own work. K1N0 mode keeps the black X and blocks and the 16 colours, so the design can be minted exactly as shown.</Zt></p>
         </Section>
 
         <Section title="Layers">
@@ -204,15 +214,54 @@ export default function KEditor() {
           )}
         </Section>
 
-        <Section title="Effects" aside={<button type="button" className="lab-btn lab-btn--sm lab-btn--ghost" onClick={() => patch(x => { x.fx.seed = Math.floor(Math.random() * 1e6) })}>New seed</button>}>
-          <Range label="Neon glow" min={0} max={1} value={d.fx.glow} onChange={v => patch(x => { x.fx.glow = v }, 'fx-glow')} />
-          <Range label="Glitch" min={0} max={1} value={d.fx.glitch} onChange={v => patch(x => { x.fx.glitch = v }, 'fx-glitch')} />
-          <Range label="Pixelate" min={0} max={1} value={d.fx.pixel} onChange={v => patch(x => { x.fx.pixel = v }, 'fx-pixel')} />
-          <Range label="Grain" min={0} max={1} value={d.fx.grain} onChange={v => patch(x => { x.fx.grain = v }, 'fx-grain')} />
-          <Range label="Scanlines" min={0} max={1} value={d.fx.scan} onChange={v => patch(x => { x.fx.scan = v }, 'fx-scan')} />
-          <Range label="Depth" min={0} max={1} value={d.fx.depth} onChange={v => patch(x => { x.fx.depth = v }, 'fx-depth')} />
-          <p className="lab-note">Motion lives in the <Link href="/animate">Animation Bench</Link>.</p>
+        <Section title="Look" aside={<button type="button" className="lab-btn lab-btn--sm lab-btn--ghost" onClick={() => patch(x => { x.art = undefined })} disabled={!d.art}>All off</button>}>
+          <p className="lab-note"><Zt>Every effect of the NFT, on any colour: one for the background and one for each block, a motion and a finish for the whole K1N0.</Zt></p>
+          <div className="tv-fx">
+            <label className="tv-fx__row">
+              <span><i style={{ background: d.bg.fill.a }} />Background</span>
+              <select value={art.bg} onChange={e => setArt({ bg: Number(e.target.value) })}>
+                {BG_FX.map((n, i) => <option key={n} value={i}>{n}</option>)}
+              </select>
+            </label>
+            {[7, 0, 1, 2, 3, 4, 5, 6].map(i => (
+              <label key={i} className="tv-fx__row">
+                <span><i style={{ background: blockColour(i) }} />{i === 7 ? 'The X' : BLOCKS[i]}</span>
+                <select value={art.fx[i] ?? 0} onChange={e => setBlockFx(i, Number(e.target.value))}>
+                  {HEAD_FX.map((n, k) => <option key={n} value={k}>{n}</option>)}
+                </select>
+              </label>
+            ))}
+          </div>
+          <div className="tv-fx">
+            <label className="tv-fx__row">
+              <span>Motion</span>
+              <select value={art.motion} onChange={e => setArt({ motion: Number(e.target.value) })}>
+                {MOTIONS.map((n, i) => <option key={n} value={i}>{n}</option>)}
+              </select>
+            </label>
+            <label className="tv-fx__row">
+              <span>Finish</span>
+              <select value={art.finish} onChange={e => setArt({ finish: Number(e.target.value) })}>
+                {FINISHES.map((n, i) => <option key={n} value={i}>{n}</option>)}
+              </select>
+            </label>
+          </div>
+          <Seg label="Speed" value={String(speed)} options={SPEEDS.map((n, i) => ({ value: String(i), label: n }))} onChange={v => patch(x => { x.anim.period = SPEED_PERIODS[Number(v)] })} />
+          <p className="lab-note">Recipes, extra loops and GIF or video export: <Link href="/animate">Animation Bench</Link>.</p>
         </Section>
+
+        {/* the Lab's first effects: the Look above took their place; a design that still uses them shows them, to tune or clear */}
+        {legacy && (
+          <Section title="Older Lab effects" aside={<button type="button" className="lab-btn lab-btn--sm lab-btn--ghost" onClick={() => patch(x => { x.fx = { ...x.fx, glow: 0, glitch: 0, pixel: 0, grain: 0, scan: 0, depth: 0 } })}>Clear</button>}>
+            <p className="lab-note">This design was made with the Lab&apos;s first effects. They still work; the Look above has the same ideas as the NFT draws them.</p>
+            <Range label="Neon glow" min={0} max={1} value={d.fx.glow} onChange={v => patch(x => { x.fx.glow = v }, 'fx-glow')} />
+            <Range label="Glitch" min={0} max={1} value={d.fx.glitch} onChange={v => patch(x => { x.fx.glitch = v }, 'fx-glitch')} />
+            <Range label="Pixelate" min={0} max={1} value={d.fx.pixel} onChange={v => patch(x => { x.fx.pixel = v }, 'fx-pixel')} />
+            <Range label="Grain" min={0} max={1} value={d.fx.grain} onChange={v => patch(x => { x.fx.grain = v }, 'fx-grain')} />
+            <Range label="Scanlines" min={0} max={1} value={d.fx.scan} onChange={v => patch(x => { x.fx.scan = v }, 'fx-scan')} />
+            <Range label="Depth" min={0} max={1} value={d.fx.depth} onChange={v => patch(x => { x.fx.depth = v }, 'fx-depth')} />
+          </Section>
+        )}
 
         <Section title="Presets">
           <div className="lab-presets">
@@ -250,7 +299,7 @@ export default function KEditor() {
           <p className="lab-note">PNG follows the view (3D or flat). Your design is saved in this browser.</p>
           <div className="mcheck" data-state="free">
             <p className="mcheck__title"><i aria-hidden="true" /><span>An open remix is yours to export, not to mint</span></p>
-            <p className="lab-note"><Zt>To mint, switch to K1N0 mode: your colours move to the nearest of the 16, the X and the other blocks turn black, the view stays. Effects and motion are left out (Undo brings them back).</Zt></p>
+            <p className="lab-note"><Zt>To mint, switch to K1N0 mode: your colours move to the nearest of the 16, the X and the other blocks turn black, the view stays. The look keeps the effects of the background and the three coloured blocks, the motion, the finish and the speed; Lab effects, loops and effects on the X and the black blocks are left out (Undo brings them back).</Zt></p>
             <button type="button" className="lab-btn lab-btn--primary" onClick={toMintMode}><span><Zt>Switch to K1N0 mode</Zt></span></button>
           </div>
         </Section>

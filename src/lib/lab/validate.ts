@@ -96,6 +96,13 @@ export function parseDesign(input: unknown): KDesign {
     const c = input.cam
     d.cam = clampCam({ yaw: num(c.yaw, d.cam.yaw, -360, 360), pitch: num(c.pitch, d.cam.pitch, 0, 90), zoom: num(c.zoom, d.cam.zoom, 0.1, 5) })
   }
+  // the NFT's effects in the Lab: whole numbers in the ranges of the on-chain lists
+  if (isObj(input.art)) {
+    const a = input.art
+    const n = (v: unknown, max: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.min(max, Math.round(v))) : 0)
+    const fx = Array.isArray(a.fx) ? a.fx : []
+    d.art = { bg: n(a.bg, 12), fx: Array.from({ length: 8 }, (_, i) => n(fx[i], 8)), motion: n(a.motion, 3), finish: n(a.finish, 15) }
+  }
   // K1N0 mode only with a look the contract accepts; anything else imports as a free remix
   d.look = null
   if (isObj(input.look) && Array.isArray(input.look.fx) && input.look.fx.length === 4) {
@@ -104,6 +111,7 @@ export function parseDesign(input: unknown): KDesign {
     const fx = (l.fx as unknown[]).map((v, i) => int(v, 0, i ? 8 : 12))
     const look = { speed: int(l.speed, 0, 3), yaw: int(l.yaw, -180, 178), pitch: int(l.pitch, 20, 89), zoom: int(l.zoom, 60, 190), motion: l.motion === undefined ? 0 : int(l.motion, 0, 3), finish: l.finish === undefined ? 0 : int(l.finish, 0, 15) }
     if (fx.every(v => v !== null) && Object.values(look).every(v => v !== null) && (look.yaw as number) % 2 === 0) {
+      d.art = undefined // K1N0 mode: the look holds the effects
       d.look = { fx: fx as [number, number, number, number], speed: look.speed!, yaw: look.yaw!, pitch: look.pitch!, zoom: look.zoom!, motion: look.motion!, finish: look.finish! }
     }
   }

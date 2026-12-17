@@ -3,6 +3,7 @@
 // home page's physics. Tune the effect, then record a clip or save a still.
 import { useEffect, useRef, useState } from 'react'
 import { useLab } from '@/lib/lab/store'
+import { moves } from '@/lib/lab/design'
 import { downloadBlob, slug } from '@/lib/lab/export'
 import type { KRenderer, TouchMode, TouchOptions } from '@/lib/lab/k3d'
 import { attachOrbit, CAM_DEFAULT, isDefaultCam, keyCam, type Cam, type Orbit } from '@/lib/lab/orbit'
@@ -105,7 +106,7 @@ export default function TouchField() {
         } else if (!L.pointer) k.setPointer(0, 0, false)
         const moved = k.step(dt)
         // Render only while something changes: settled blocks and a still K cost nothing
-        const loops = L.design.anim.loops.length > 0 && !L.reduce
+        const loops = moves(L.design) && !L.reduce
         if (moved < 1e-4 && !loops && !L.dirty && !L.rec && shown === L.design) return
         shown = L.design
         L.dirty = false

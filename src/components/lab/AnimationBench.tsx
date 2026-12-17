@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
-import { ANIM_LOOPS, type AnimLoop } from '@/lib/lab/design'
+import { ANIM_LOOPS, artOf, moves, periodOf, SPEED_PERIODS, withArt, type AnimLoop, type KArtFx, type KDesign } from '@/lib/lab/design'
+import { MOTIONS, SPEEDS } from '@/lib/lab/onchain'
 import { useLab } from '@/lib/lab/store'
 import { canvasToBlob, downloadBlob, exportJson, renderFrame, slug } from '@/lib/lab/export'
 import { KPreview, useReducedMotion } from './KArt'
@@ -11,16 +12,26 @@ const LABELS: Record<AnimLoop, string> = {
   pulse: 'Pulse glow', bounce: 'Bounce', float: 'Float', wave: 'Head wave', blink: 'Blink',
   spin: 'Turn', rain: 'Pixel rain', glitch: 'Glitch', scan: 'Scan line',
 }
-const RECIPES: { label: string; loops: AnimLoop[] }[] = [
-  { label: 'Neon pulse', loops: ['pulse'] },
-  { label: 'Pixel rain', loops: ['rain', 'bounce'] },
-  { label: 'Cyber', loops: ['glitch', 'scan'] },
-  { label: 'Calm', loops: ['float', 'spin'] },
+// The motion of K1N0 is its look (the NFT's effects, as in the K Editor); the Bench adds only the
+// two loops the NFT has no word for. Older designs may hold other loops: they still play, and can be removed.
+const EXTRA: AnimLoop[] = ['wave', 'spin']
+const set3 = (a: KArtFx, v: number) => { a.fx[3] = a.fx[5] = a.fx[6] = v } // the centre and the front blocks
+const RECIPES: { label: string; art: (a: KArtFx) => void; loops: AnimLoop[] }[] = [
+  { label: 'Neon pulse', art: a => { set3(a, 2); a.finish = 1; a.motion = 0 }, loops: [] },
+  { label: 'Pixel rain', art: a => { a.bg = 5; a.motion = 1 }, loops: [] },
+  { label: 'Cyber', art: a => { set3(a, 8); a.bg = 12 }, loops: [] },
+  { label: 'Calm', art: a => { set3(a, 4); a.motion = 3 }, loops: ['spin'] },
 ]
+const NONE = (a: KArtFx) => { a.bg = 0; a.fx = a.fx.map(() => 0); a.motion = 0 }
 
 export function AnimationBench() {
   const { design, set } = useLab()
-  const { loops, period } = design.anim
+  const { loops } = design.anim
+  const period = periodOf(design)
+  const art = artOf(design)
+  const older = loops.filter(l => !EXTRA.includes(l))
+  const speed = design.look ? design.look.speed : SPEED_PERIODS.reduce((b, p, i) => (Math.abs(p - period) < Math.abs(SPEED_PERIODS[b] - period) ? i : b), 0)
+  const live = moves(design) // the NFT's effects (K Editor) move too
   const reduced = useReducedMotion()
   const [playing, setPlaying] = useState(!reduced)
   const [pos, setPos] = useState(0) // 0..1 within one loop, used while paused
@@ -43,11 +54,13 @@ export function AnimationBench() {
   }, [])
 
   const t = pos * period
-  const showLive = playing && loops.length > 0
+  const showLive = playing && live
 
   const toggleLoop = (l: AnimLoop) =>
     set(d => ({ ...d, anim: { ...d.anim, loops: d.anim.loops.includes(l) ? d.anim.loops.filter(x => x !== l) : ANIM_LOOPS.filter(x => x === l || d.anim.loops.includes(x)) } }))
-  const setRecipe = (ls: AnimLoop[]) => set(d => ({ ...d, anim: { ...d.anim, loops: ls } }))
+  const setRecipe = (fn: (a: KArtFx) => void, ls: AnimLoop[]) => set(d => { const x = withArt(d, fn); return { ...x, anim: { ...x.anim, loops: x.look ? [] : ls } } }) // a K1N0 stays mintable: its motion is its look
+  const setMotion = (m: number) => set(d => withArt(d, a => { a.motion = m }))
+  const setSpeed = (i: number) => set((d): KDesign => (d.look ? { ...d, look: { ...d.look, speed: i } } : { ...d, anim: { ...d.anim, period: SPEED_PERIODS[i] } }))
 
   // Visual bar updates every frame; the announced status only every 25%
   const announce = (p: number, text: (pct: number) => string) => {
@@ -134,7 +147,7 @@ export function AnimationBench() {
           />
         </div>
         <div className="lab-bar">
-          <button type="button" className="lab-btn lab-btn--sm" onClick={() => setPlaying(p => !p)} disabled={loops.length === 0}>
+          <button type="button" className="lab-btn lab-btn--sm" onClick={() => setPlaying(p => !p)} disabled={!live}>
             {showLive ? 'Pause' : 'Play'}
           </button>
           {design.view === '3d' && !isDefaultCam(design.cam) && (
@@ -149,34 +162,54 @@ export function AnimationBench() {
           <output>{t.toFixed(2)}s</output>
         </div>
         {reduced && <p className="lab-note">Your system asks for reduced motion, so playback starts paused. Press Play to opt in, or use the scrubber. Export still works.</p>}
-        {loops.length === 0 && <p className="lab-note">Pick at least one loop to bring K1N0 to life.</p>}
+        {!live && <p className="lab-note">Pick a motion or a recipe to bring K1N0 to life.</p>}
       </div>
 
       <div className="lab-controls">
-        <section className="lab-panel lab-section" aria-label="Loops">
-          <h2 className="lab-section__title">Loops</h2>
-          <div className="ab-loops">
-            {ANIM_LOOPS.map(l => (
-              <button key={l} type="button" className="ab-loop" aria-pressed={loops.includes(l)} onClick={() => toggleLoop(l)}>
-                {LABELS[l]}
-              </button>
-            ))}
+        <section className="lab-panel lab-section" aria-label="Motion">
+          <h2 className="lab-section__title">Motion</h2>
+          <p className="lab-note">The motion of the NFT, the same as the Look in the K Editor (where each block gets its own effect too).</p>
+          <div className="tv-fx">
+            <label className="tv-fx__row">
+              <span>Motion</span>
+              <select value={art.motion} onChange={e => setMotion(Number(e.target.value))}>
+                {MOTIONS.map((n, i) => <option key={n} value={i}>{n}</option>)}
+              </select>
+            </label>
+          </div>
+          <div className="lab-row">
+            <span className="lab-label">Speed</span>
+            <div className="lab-seg" role="group" aria-label="Speed">
+              {SPEEDS.map((n, i) => <button key={n} type="button" aria-pressed={speed === i} onClick={() => setSpeed(i)}>{n}</button>)}
+            </div>
           </div>
           <div className="lab-label">Recipes</div>
           <div className="ab-recipes">
             {RECIPES.map(r => (
-              <button key={r.label} type="button" className="lab-btn lab-btn--sm lab-btn--ghost" onClick={() => setRecipe(r.loops)}>{r.label}</button>
+              <button key={r.label} type="button" className="lab-btn lab-btn--sm lab-btn--ghost" onClick={() => setRecipe(r.art, r.loops)}>{r.label}</button>
             ))}
-            <button type="button" className="lab-btn lab-btn--sm lab-btn--ghost" onClick={() => setRecipe([])}>None</button>
+            <button type="button" className="lab-btn lab-btn--sm lab-btn--ghost" onClick={() => setRecipe(NONE, [])}>None</button>
           </div>
-          <label className="lab-range">
-            <span className="lab-label">Period</span>
-            <input
-              type="range" min={0.6} max={8} step={0.1} value={period}
-              onChange={e => { const v = Number(e.target.value); set(d => ({ ...d, anim: { ...d.anim, period: v } }), 'period') }}
-            />
-            <output>{period.toFixed(1)}s</output>
-          </label>
+          {!design.look && (
+            <>
+              <div className="lab-label">Extra loops</div>
+              <div className="ab-loops">
+                {EXTRA.map(l => (
+                  <button key={l} type="button" className="ab-loop" aria-pressed={loops.includes(l)} onClick={() => toggleLoop(l)}>{LABELS[l]}</button>
+                ))}
+              </div>
+            </>
+          )}
+          {older.length > 0 && (
+            <>
+              <div className="lab-label">Older loops in this design</div>
+              <div className="ab-loops">
+                {older.map(l => (
+                  <button key={l} type="button" className="ab-loop" aria-pressed onClick={() => toggleLoop(l)} title="Remove this loop">{LABELS[l]} ×</button>
+                ))}
+              </div>
+            </>
+          )}
         </section>
 
         <section className="lab-panel lab-section" aria-label="Export">
@@ -191,15 +224,15 @@ export function AnimationBench() {
             </div>
           </div>
           <div className="ab-export">
-            <button type="button" className="lab-btn lab-btn--primary" disabled={loops.length === 0} aria-disabled={!!busy} onClick={() => { if (!busy) exportGif() }}>GIF</button>
-            {canVideo && <button type="button" className="lab-btn" disabled={loops.length === 0} aria-disabled={!!busy} onClick={() => { if (!busy) exportVid() }}>Video</button>}
+            <button type="button" className="lab-btn lab-btn--primary" disabled={!live} aria-disabled={!!busy} onClick={() => { if (!busy) exportGif() }}>GIF</button>
+            {canVideo && <button type="button" className="lab-btn" disabled={!live} aria-disabled={!!busy} onClick={() => { if (!busy) exportVid() }}>Video</button>}
             <button type="button" className="lab-btn" aria-disabled={!!busy} onClick={() => { if (!busy) exportStill() }}>PNG still</button>
             <button type="button" className="lab-btn" aria-disabled={!!busy} onClick={() => { if (busy) return; exportJson(design); setStatus('JSON saved.') }}>JSON</button>
             {busy && busy !== 'png' && <button type="button" ref={cancelRef} className="lab-btn lab-btn--ghost" onClick={() => abort.current?.abort()}>Cancel</button>}
           </div>
           {busy && busy !== 'png' && <div className="ab-progress" role="progressbar" aria-label={busy === 'gif' ? 'GIF export' : 'Video export'} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}><span style={{ width: `${Math.round(progress * 100)}%` }} /></div>}
           <p className="lab-status" role="status">{status}</p>
-          <p className="lab-note">{loops.length === 0 ? 'Pick a loop to export a GIF or a video.' : 'GIF and video are one seamless loop; video plays it twice.'} The PNG uses the scrubber position.</p>
+          <p className="lab-note">{!live ? 'Pick a motion or a recipe to export a GIF or a video.' : 'GIF and video are one seamless loop; video plays it twice.'} The PNG uses the scrubber position.</p>
           <MintPanel />
         </section>
       </div>

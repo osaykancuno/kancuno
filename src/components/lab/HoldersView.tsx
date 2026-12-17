@@ -24,6 +24,7 @@ const parse = (id: number, hex: string): Piece => {
 
 const CAN = [
   { name: 'Effects', text: 'Give each of its four colours an effect: glow, pulse, blink, float, shimmer, neon, metal, glitch. The background has its own.' },
+  { name: 'Motion and finish', text: 'Give the whole K1N0 a motion (bounce, sway, breathe) and a finish made only of its own colours: neon, toon, pixel, pop art, riso, stained glass and more.' },
   { name: 'Speed and view', text: 'Set how fast it moves and the 3D view it shows: turn, height, zoom.' },
   { name: 'Echo', text: 'Let it echo up to three collections you carry: each lights a block of its head. It is saved like any look.' },
   { name: 'On-chain', text: 'Saving a look costs only gas. The image, the 3D piece and OpenSea show it right away.' },

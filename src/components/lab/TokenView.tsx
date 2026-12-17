@@ -248,7 +248,7 @@ export default function TokenView() {
                   <a className="lab-btn lab-btn--sm" href={tokenMarketUrl(id)} target="_blank" rel="noopener noreferrer">OpenSea<span className="lab-sr"> (opens in a new tab)</span></a>
                   <a className="lab-btn lab-btn--sm" href={`https://x.com/intent/post?text=${share}&url=${encodeURIComponent(pageUrl())}`} target="_blank" rel="noopener noreferrer">Share on X<span className="lab-sr"> (opens in a new tab)</span></a>
                   <button type="button" className="lab-btn lab-btn--sm" onClick={() => copy(pageUrl(), 'Link copied.')}>Copy link</button>
-                  <button type="button" className="lab-btn lab-btn--sm lab-btn--ghost" onClick={remix}>Remix in the Lab</button>
+                  <button type="button" className="lab-btn lab-btn--sm lab-btn--ghost" onClick={remix}>Open in the K Editor</button>
                 </div>
                 <p className="lab-status" role="status" aria-live="polite">{copied}</p>
               </>

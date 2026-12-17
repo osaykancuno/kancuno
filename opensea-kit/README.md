@@ -19,7 +19,7 @@ Everything for the collection page. Images in this folder: `logo.png` (Logo, 350
 
 K1N0 in clay-like 3D: seven blocks for a head over an X. The X and four blocks of the head are always black; the other four colours are its own: the background, the centre block and the two front blocks. 16 colours in the palette, and **every combination can be minted only once.** You pick its number, from 1 to 8,362, or press Random.
 
-**The look is alive.** The four colours are fixed forever at mint; the art keeps moving. Whoever holds a K1N0 gives each of its colours an effect (glow, pulse, blink, float, shimmer, neon, metal, glitch; the background has its own), sets the speed and the 3D view. Each change costs only gas, and every look stays on-chain with who set it and when. A holder can also let it echo up to three collections they carry: each lights a block of the head. When a K1N0 changes hands, its story goes on with the next holder.
+**The look is alive.** The four colours are fixed forever at mint; the art keeps moving. Whoever holds a K1N0 gives each of its colours an effect (glow, pulse, blink, float, shimmer, neon, metal, glitch; the background has its own), a motion and a finish for the whole K1N0 made only of its own colours, the speed and the 3D view. Each change costs only gas, and every look stays on-chain with who set it and when. A holder can also let it echo up to three collections they carry: each lights a block of the head. When a K1N0 changes hands, its story goes on with the next holder.
 
 **CC0.** K1N0 is public domain (https://creativecommons.org/publicdomain/zero/1.0/): use it, remix it, build on it, commercial work included.
 

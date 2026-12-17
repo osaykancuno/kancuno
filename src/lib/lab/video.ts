@@ -1,5 +1,5 @@
 // Video export (WebM, or MP4 where that is all the browser offers). Browser only: call from event handlers.
-import type { KDesign } from './design'
+import { periodOf, type KDesign } from './design'
 import { renderFrame } from './export'
 
 const CANDIDATES: { mime: string; ext: string }[] = [
@@ -35,7 +35,7 @@ export async function exportVideo(design: KDesign, o: VideoOptions = {}): Promis
   const support = videoSupport()
   if (!support) throw new Error('This browser cannot record video. Use GIF instead.')
   const loops = o.loops ?? 2
-  const period = design.anim.period
+  const period = periodOf(design)
   const frames = Math.max(2, Math.min(240, Math.round(period * 30)))
   // Pre-rendered frames are size²·4 bytes each: keep the whole set under ~256 MB
   const size = Math.min(o.size ?? 720, Math.floor(Math.sqrt(256e6 / (frames * 4)) / 2) * 2)
