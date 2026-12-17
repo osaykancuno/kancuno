@@ -766,6 +766,8 @@ html[data-lab-sheet], html[data-lab-sheet] body { overflow: hidden; }
 .mcheck__list { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; line-height: 1.45; color: var(--lab-dim); }
 .mcheck__list--bad { color: #ff8a80; }
 .mcheck .lab-btn--sm { align-self: flex-start; }
+/* the K1N0's permanent rarity (renderer update 6), next to the colours and the number */
+.mcheck__rare { display: inline-flex; align-self: flex-start; padding: 4px 9px; border: 1px solid rgba(251, 197, 0, 0.45); border-radius: 8px; line-height: 1.45; font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.04em; color: var(--k-yellow); }
 
 /* K Editor, K1N0 mode: four colour slots */
 .k1s-slot { display: grid; grid-template-columns: 92px 1fr; gap: 10px; align-items: center; }

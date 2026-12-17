@@ -178,7 +178,7 @@ export default function K1N0Studio({ onFree }: { onFree: () => void }) {
           </div>
         </Section>
 
-        <Section title="Save & mint">
+        <Section title="Save & reveal">
           <div className="lab-row">
             <button type="button" className="lab-btn" onClick={() => run('PNG', () => exportPng(d, 2048))} title="A still image of the four colours (the effects play on-chain)">PNG</button>
             <button type="button" className="lab-btn" onClick={() => run('JSON', () => exportJson(d))} title="Reload it later or share it">JSON</button>

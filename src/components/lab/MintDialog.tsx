@@ -16,6 +16,7 @@ import {
   short, tokenMarketUrl, txUrl, waitMinted, type MintState,
 } from '@/lib/lab/chain'
 import { useLab } from '@/lib/lab/store'
+import { headLine, numberLine, RARITY_LIVE } from '@/lib/lab/rarity'
 import { useSession } from '@/lib/lab/session'
 import K1N0Piece from './K1N0Piece'
 import RevealStage from './RevealStage'
@@ -103,6 +104,7 @@ export function MintPanel({ note }: { note?: string }) {
       <div className="mint__swaps" aria-label="The four colours it mints with">
         {check.colours.map((c, i) => <span key={i} className="mint__swap"><i style={{ background: K1N0[c] }} />{SLOTS[i]}: {NAMES[c]}</span>)}
       </div>
+      {RARITY_LIVE && valid && headLine(check.colours) && <p className="mcheck__rare"><Zt>{headLine(check.colours)!}</Zt></p>}
       {freeLine && state !== 'ok' && <p className="lab-note">{freeLine}</p>}
       {net && <p className="lab-note">Ethereum could not be read. <button type="button" className="tv-linkbtn" onClick={() => setRetry(r => r + 1)}>Try again</button></p>}
       {check.problems.length > 0 && <ul className="mcheck__list mcheck__list--bad">{check.problems.map(p => <li key={p}>{p}</li>)}</ul>}
@@ -120,7 +122,7 @@ export function MintPanel({ note }: { note?: string }) {
         </>
       )}
       {check.notMinted.length > 0 && (
-        <p className="lab-note"><Zt>{`${check.notMinted.join(', ')}: not part of the mint. After minting, give your K1N0 a look on its page: an effect for each colour (glow, pulse, float, neon, metal…), a motion and a finish for the whole K1N0 (neon, toon, pixel, pop art, sketch, riso, stained glass…), the speed and the view.`}</Zt></p>
+        <p className="lab-note"><Zt>{`${check.notMinted.join(', ')}: not part of the reveal. After the reveal, give your K1N0 a look on its page: an effect for each colour (glow, pulse, float, neon, metal…), a motion and a finish for the whole K1N0 (neon, toon, pixel, pop art, sketch, riso, stained glass…), the speed and the view.`}</Zt></p>
       )}
       <div className="lab-row">
         <MintButton />
@@ -333,6 +335,7 @@ export default function MintDialog({ onClose }: { onClose: () => void }) {
                       : !free ? (KLAB.live ? 'Checking which numbers are available…' : 'Type the number you like, or let Random choose.')
                         : numFree ? `#${num} is available. Type another number if you prefer.` : `#${num} is taken. Try another, or press Random.`}
                   </span>
+                  {RARITY_LIVE && numValid && numberLine(num) && <span className="mcheck__rare">{numberLine(num)}</span>}
                 </li>
                 <li data-bad={titleBad || undefined}>
                   <strong>Title <em className="mint__opt">optional</em></strong>
@@ -345,6 +348,7 @@ export default function MintDialog({ onClose }: { onClose: () => void }) {
                   <span className="mint__swaps">
                     {colours.map((c, i) => <span key={i} className="mint__swap"><i style={{ background: K1N0[c] }} />{SLOTS[i]}: {NAMES[c]}</span>)}
                   </span>
+                  {RARITY_LIVE && valid && headLine(colours) && <span className="mcheck__rare"><Zt>{headLine(colours)!}</Zt></span>}
                   {!valid ? <span>The background cannot be black, and the coloured blocks need colours apart from the background.</span>
                     : !KLAB.live ? <span>When the reveal opens, the Lab checks that nobody owns these four colours yet.</span>
                       : taken === null ? <span>Checking these colours…</span>
@@ -430,7 +434,7 @@ export default function MintDialog({ onClose }: { onClose: () => void }) {
                 <summary>What you get</summary>
                 <ul>
                   <li>A <Zt>K1N0</Zt> in your four colours, fixed forever and drawn by the contract: a 3D image and an interactive 3D piece you can turn, no IPFS, no server.</li>
-                  <li>A living look: after the mint, give each colour an effect (glow, pulse, float, neon, metal…), the whole K1N0 a motion and a finish made of its own colours (neon, toon, pixel, pop art, sketch, riso, stained glass…), set the speed and the view. The colours never change. Each new look costs only gas, shows on-chain and on OpenSea, and stays in its story with your name on it.</li>
+                  <li>A living look: after the reveal, give each colour an effect (glow, pulse, float, neon, metal…), the whole K1N0 a motion and a finish made of its own colours (neon, toon, pixel, pop art, sketch, riso, stained glass…), set the speed and the view. The colours never change. Each new look costs only gas, shows on-chain and on OpenSea, and stays in its story with your name on it.</li>
                   <li>When it changes hands, its story goes on: the next holder adds their looks.</li>
                   <li>The pass stays with THE K.LAB&apos;s redeem contract for good, so it can never be used twice. If anything is wrong (a number or colours just taken), nothing happens and the pass stays yours.</li>
                   {KLAB.live && <li><a href={contractUrl()} target="_blank" rel="noopener noreferrer">The contract on Etherscan ↗</a></li>}
