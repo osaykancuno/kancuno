@@ -11,7 +11,7 @@ const CHAINS: Record<number, { name: string; hex: string; explorer: string; open
     hex: '0x1',
     explorer: 'https://etherscan.io',
     opensea: 'https://opensea.io/assets/ethereum',
-    rpcs: ['https://ethereum-rpc.publicnode.com', 'https://cloudflare-eth.com', 'https://eth.llamarpc.com'],
+    rpcs: ['https://ethereum-rpc.publicnode.com', 'https://cloudflare-eth.com', 'https://1rpc.io/eth'],
   },
   31337: {
     // a local Hardhat node, for testing the whole flow (NEXT_PUBLIC_KLAB_CHAIN_ID=31337)
@@ -47,7 +47,7 @@ export const txUrl = (hash: string) => `${KLAB.chain.explorer}/tx/${hash}`
 export const tokenMarketUrl = (id: number | bigint) => `${KLAB.chain.opensea}/${KLAB.address}/${id}`
 export const contractUrl = () => `${KLAB.chain.explorer}/address/${KLAB.address}`
 /** The collection page on OpenSea (mainnet; on test networks, the contract page instead) */
-export const COLLECTION_URL = 'https://opensea.io/collection/the-klab'
+export const COLLECTION_URL = 'https://opensea.io/collection/k1n0'
 export const collectionUrl = () => (KLAB.chainId === 1 ? COLLECTION_URL : contractUrl())
 
 // ── ABI (only what the Lab needs) ─────────────────────────────────────────

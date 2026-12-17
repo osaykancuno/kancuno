@@ -111,6 +111,7 @@ export default function TokenView() {
         if (alive) {
           // only an image data URL is shown or offered as a download (never a link of another kind)
           const image = typeof meta?.image === 'string' && /^data:image\/(svg\+xml|png);/.test(meta.image) ? meta.image : ''
+          setError('') // a "not minted yet" shown while re-checking a fresh mint goes away
           setData({ ...p, owner, image, traits: Array.isArray(meta?.attributes) ? meta.attributes : [], history })
           const fresh = !!shared && appliedLink.current !== `${id}:${shared}`
           const linked = fresh ? lookFromParam(shared) : null
@@ -123,6 +124,8 @@ export default function TokenView() {
         // NoToken in the revert, or (when the RPC drops revert data) the map of used numbers says so
         const notMinted = /0x79d93f49/.test(JSON.stringify((e as { data?: unknown })?.data ?? '')) || (await isMinted(id).catch(() => true)) === false
         if (!alive) return
+        // say it at once (most numbers are simply not minted); keep re-checking in case a fresh mint is lagging
+        if (notMinted) setError(`K1N0 #${id} is not minted yet.`)
         if (tries > 0) { await new Promise(r => setTimeout(r, notMinted ? 2500 : 4000)); return load(tries - 1) }
         setError(notMinted ? `K1N0 #${id} is not minted yet.` : 'Ethereum could not be read right now. Reload the page to try again.')
       }
