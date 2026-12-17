@@ -118,7 +118,7 @@ a.lab-label:hover { color: var(--lab-text); }
   overflow: hidden; /* the mark carries its own cream field */
   transition: transform 0.45s var(--ease-out);
 }
-.lab-brand:hover .lab-brand__mark { transform: rotate(-8deg) scale(1.06); }
+@media (hover: hover) { .lab-brand:hover .lab-brand__mark { transform: rotate(-8deg) scale(1.06); } }
 .lab-brand__name {
   font-family: var(--font-mono);
   font-weight: 700;
@@ -221,6 +221,7 @@ a.lab-label:hover { color: var(--lab-text); }
 .lab-login__btn[data-in] { color: var(--lab-text); }
 .lab-login__btn[data-in] i { background: var(--k-yellow); box-shadow: 0 0 10px rgba(251, 197, 0, 0.55); }
 .lab-login__btn:disabled { cursor: progress; }
+.lab-login__icon { display: none; width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
 .lab-login__btn:focus-visible { outline: 2px solid var(--k-yellow); outline-offset: 2px; }
 .lab-login__menu { position: absolute; top: calc(100% + 12px); right: 0; z-index: 5; display: grid; gap: 10px; width: min(330px, calc(100vw - 2 * var(--pad))); padding: 16px; border: 1px solid var(--lab-line-2); border-radius: 14px; background: rgba(15, 13, 10, 0.97); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); box-shadow: 0 40px 90px -30px rgba(0, 0, 0, 0.95); animation: lab-pop 0.26s var(--ease-out); }
 @keyframes lab-pop { from { opacity: 0; transform: translateY(-6px) scale(0.98); } }
@@ -231,12 +232,13 @@ a.lab-label:hover { color: var(--lab-text); }
 .lab-login__links a { padding: 11px 2px; border-bottom: 1px solid var(--lab-line); color: var(--lab-text); text-decoration: none; font-weight: 700; }
 .lab-login__links a:hover { color: var(--k-yellow); }
 .lab-login__out { justify-self: start; }
-@media (max-width: 520px) { .lab-login__btn span { max-width: 9ch; overflow: hidden; text-overflow: ellipsis; } }
+
 @media (prefers-reduced-motion: reduce) { .lab-login__menu { animation: none; } }
 .lab-head__go {
   position: relative;
   display: inline-flex;
   align-items: center;
+  min-height: 40px; /* the same height as Login and the menu button */
   gap: 8px;
   padding: 9px 14px;
   border-radius: 9px;
@@ -815,3 +817,38 @@ html[data-reveal], html[data-reveal] body { overflow: hidden; }
 .rvs__tx { pointer-events: auto; color: rgba(255, 246, 220, 0.66); }
 @keyframes rvs-in { from { opacity: 0; transform: translateY(10px); } }
 @media (prefers-reduced-motion: reduce) { .rvs__big, .rvs__line, .rvs__cta, .rvs__motto, .rvs__say, .rvs__piece { animation: none; } }
+
+/* phones (iPhone and Android alike): three square 44px buttons (Apple's minimum touch size), the login
+   as an icon with its status dot, and its menu opened full width under the bar, never off screen */
+@media (max-width: 520px) {
+  .lab-head__bar { gap: 8px; padding: 6px 6px 6px 8px; }
+  .lab-brand { gap: 8px; min-width: 0; }
+  .lab-brand__mark { width: 32px; height: 32px; }
+  .lab-head__end { gap: 6px; }
+  .lab-login { position: static; }
+  .lab-login__btn { position: relative; width: 44px; height: 44px; padding: 0; justify-content: center; }
+  .lab-login__text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .lab-login__icon { display: block; }
+  .lab-login__btn i { position: absolute; top: 8px; right: 8px; width: 7px; height: 7px; border-radius: 50%; }
+  .lab-login__btn:not([data-in]) i { display: none; }
+  .lab-login__menu { left: 0; right: 0; top: calc(100% + 10px); width: auto; }
+  .lab-head__go { width: 44px; height: 44px; padding: 0; justify-content: center; }
+  .lab-head__burger { width: 44px; height: 44px; }
+}
+@media (max-width: 380px) { .lab-brand__name { font-size: 11px; letter-spacing: 0.1em; } }
+@media (max-width: 300px) { .lab-brand__name { display: none; } }
+
+/* Touch screens (phones and tablets, iPhone and Android alike): every control at least 44px to tap,
+   as Apple's and Android's guidelines ask. Mouse and trackpad layouts stay exactly as they are. */
+@media (pointer: coarse) {
+  .lab .lab-btn, .lab .lab-btn--sm, .lab .lab-seg button, .lab select { min-height: 44px; }
+  .lab .lab-seg button, .lab .lab-btn { min-width: 44px; }
+  .lab .pf-tools .lab-btn { min-height: 44px; }
+  .lab input:not([type='range']):not([type='checkbox']):not([type='radio']):not([type='file']), .lab .tv-tab { min-height: 44px; }
+  .lab .lab-brand { min-height: 44px; }
+  .lab .lab-foot__links a { padding: 12px 0; }
+  .lab .lab-swatch, .lab .k1-sw, .lab .k1s-swatches .k1-sw { width: 40px; height: 40px; min-width: 40px; }
+  .lab .lab-check, .lab .kc-check { min-height: 44px; }
+  .lab .lab-check input, .lab .kc-check input { width: 22px; height: 22px; }
+  .lab input[type='range'] { height: 44px; } /* the whole 44px band takes the touch */
+}

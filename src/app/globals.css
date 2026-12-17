@@ -1368,3 +1368,11 @@ a:hover .k-arrow { transform: translate(2px, -2px); }
   .k-drawer,
   .k-loader { transition-duration: 0.01s; transition-delay: 0s; }
 }
+
+/* Touch screens (iPhone and Android): 44px tap areas; the logo's grows without moving it */
+@media (pointer: coarse) {
+  .k-brand { padding: 7px; margin: -7px; }
+  .k-pill, .k-handle, .k-tab { min-height: 44px; }
+  .k-bar-arrows button { min-width: 44px; min-height: 44px; }
+  .k-link, .k-dlink { padding-block: 10px; }
+}

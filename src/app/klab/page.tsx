@@ -101,7 +101,7 @@ export default function LabHome() {
             <div className="kl-text">
               <p><Zt>K1N0 is a simple, strong figure: seven blocks for a head, an X for a body. Nobody owns it: it is </Zt><a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener noreferrer">CC0<span className="lab-sr"> (opens in a new tab)</span></a>, anyone can use, remix and sell it.</p>
               <p>Keep it recognisable, then make it yours, in 3D or as a flat vector.</p>
-              <p>Every tool runs in your browser, nothing is uploaded. Creation needs no wallet; minting is an option, never a requirement.</p>
+              <p>Every tool runs in your browser, nothing is uploaded. Creation needs no wallet; a K1N0 Pass is an option, never a requirement.</p>
             </div>
             <dl className="kl-model" aria-label="How the Lab works, off-chain and on-chain">
               {MODEL.map(m => (
@@ -212,7 +212,7 @@ export default function LabHome() {
           <ol className="kl-steps kl-steps--four">
             <li><span className="kl-steps__n">01</span><strong>Create</strong><span><Zt>Make your K1N0 in any tool of the Lab. No wallet needed. To make it on-chain, get a K1N0 Pass on OpenSea.</Zt></span></li>
             <li><span className="kl-steps__n">02</span><strong>Four colours</strong><span>The background, the centre block and the two front blocks, from the 16 below; the X and four blocks stay black. Each combination can be minted once.</span></li>
-            <li><span className="kl-steps__n">03</span><strong><Zt>Reveal this K1N0</Zt></strong><span>Log in with the wallet that holds your pass, pick your number or press Random. The Lab tells you before you sign that your colours are still free. One transaction, gas only.</span></li>
+            <li><span className="kl-steps__n">03</span><strong><Zt>Reveal this K1N0</Zt></strong><span>Log in with the wallet that holds your pass, pick your number or press Random. The Lab tells you before you sign that your colours are still available. One transaction, gas only.</span></li>
             <li><span className="kl-steps__n">04</span><strong>Give it a look</strong><span>Effects, speed and view on top of its colours, for the gas only, as often as you like. Anyone can propose a look with a link; only the holder saves it.</span></li>
           </ol>
           <div className="kl-palette" role="img" aria-label={`The K1N0 palette, 16 colours: ${NAMES.join(', ')}`}>

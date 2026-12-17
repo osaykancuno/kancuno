@@ -235,7 +235,7 @@ export default function TokenView() {
 
       {!KLAB.live ? (
         <div className="lab-panel lab-section">
-          <p>The <Zt>K1N0</Zt> contract is not live yet. Make your K1N0 now: when the mint opens, it is one click away.</p>
+          <p>The <Zt>K1N0</Zt> contract is not live yet. Make your K1N0 now: when the K1N0 Pass opens, revealing it is one click away.</p>
           <Link className="lab-btn lab-btn--primary" href="/editor">Open the K Editor</Link>
         </div>
       ) : (

@@ -54,9 +54,12 @@ export default function LabLogin() {
   return (
     <div ref={box} className="lab-login">
       <button ref={btn} type="button" className="lab-login__btn" data-in={!!account || undefined} aria-expanded={open} aria-controls="lab-login-menu"
+        aria-label={account ? `Logged in as ${short(account)}: account menu` : 'Login'}
         onClick={() => setOpen(o => !o)} disabled={status === 'restoring'}>
         <i aria-hidden="true" />
-        <span>{status === 'restoring' ? '…' : account ? short(account) : 'Login'}</span>
+        {/* phones: a person icon (the dot on it turns yellow once logged in); wider screens: the words */}
+        <svg className="lab-login__icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6" /><path d="M4.8 19.5c.9-3.6 3.8-5.6 7.2-5.6s6.3 2 7.2 5.6" /></svg>
+        <span className="lab-login__text">{status === 'restoring' ? '…' : account ? short(account) : 'Login'}</span>
       </button>
       {open && (
         <div id="lab-login-menu" className="lab-login__menu">

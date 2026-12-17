@@ -171,7 +171,7 @@ export default function LabHeader() {
                 onPointerEnter={e => place(e.currentTarget)}
                 onFocus={e => place(e.currentTarget)}
               >
-                {s.name}
+                <Zt>{s.name}</Zt>
               </Link>
             ))}
           </div>
@@ -205,7 +205,7 @@ export default function LabHeader() {
             {LAB_SECTIONS.map((s, i) => (
               <li key={s.id} style={{ '--i': i } as React.CSSProperties}>
                 <Link href={s.id === 'manifesto' ? '/manifesto' : `/#${s.id}`} onClick={() => setSheet(false)}>
-                  <span className="lab-label">0{i + 1}</span>{s.name}
+                  <span className="lab-label">0{i + 1}</span><Zt>{s.name}</Zt>
                 </Link>
               </li>
             ))}

@@ -346,7 +346,7 @@ export default function MintDialog({ onClose }: { onClose: () => void }) {
                     {colours.map((c, i) => <span key={i} className="mint__swap"><i style={{ background: K1N0[c] }} />{SLOTS[i]}: {NAMES[c]}</span>)}
                   </span>
                   {!valid ? <span>The background cannot be black, and the coloured blocks need colours apart from the background.</span>
-                    : !KLAB.live ? <span>When the mint opens, the Lab checks that nobody owns these four colours yet.</span>
+                    : !KLAB.live ? <span>When the reveal opens, the Lab checks that nobody owns these four colours yet.</span>
                       : taken === null ? <span>Checking these colours…</span>
                         : taken === false ? <span>Available. Once minted, nobody can mint these four colours again.</span>
                           : <span>Already <Link href={`/token?id=${taken}`} onClick={onClose}><Zt>{`K1N0 #${taken}`}</Zt></Link>. Change one colour, or <button type="button" className="tv-linkbtn" disabled={busy || finding} onClick={findFree}>{finding ? 'looking…' : 'find open colours'}</button>.</span>}
