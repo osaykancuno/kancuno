@@ -2,9 +2,9 @@
 // every token's animation_url, after `const D = "<data, hex>", P = "<paint, base64>"`: D colours (4:
 // background, centre, front left, front right) · look (8) · looks (2) · title length (1) · title · token
 // id (2; 0xffff: none, no mark); P the K PAINT, if any: density (2) · runs, see KLabPaint: the 30 faces of
-// the black base, rows top to bottom, a byte slot << 5 | n, n 0-30 a run of n+1 px, n 31 then a byte m for
-// 32+m px; slots 0 ink, 1 background, 2 centre, 3 front left, 4 front right, so the paint is always in the
-// K1N0's colours).
+// the black base, rows top to bottom, a byte slot << 5 | n, n 0-30 a run of n+1 px, n 31 then v in 1-3
+// bytes of 7 bits (lowest first, top bit: more) for 32+v px; slots 0 ink, 1 background, 2 centre, 3 front
+// left, 4 front right, so the paint is always in the K1N0's colours).
 // Same clay K1N0 as viewer.js (src/lib/world/figure.ts geometry, the X and four head blocks black).
 // Look byte 4: speed (bits 0-1), motion of the whole K1N0 (bits 2-3), finish (bits 4-7).
 // In the NFT, THE K.LAB mark at the bottom left (it fades away while nobody moves) gives a random
@@ -37,8 +37,22 @@
     TH = y + sh
     TEX = new Uint8Array(TW * TH)
     let f = 0, i = 0, j = 2
-    const put = (s, n) => { while (n-- > 0 && f < 30) { const [w, h] = FR[f]; TEX[(RECT[f][1] + (i / w | 0)) * TW + RECT[f][0] + i % w] = s; if (++i === w * h) { i = 0; f++ } } }
-    while (j < pb.length && f < 30) { const x = pb[j++], s = x >> 5 > 4 ? 0 : x >> 5, n = x & 31; put(s, n < 31 ? n + 1 : 32 + (pb[j++] || 0)) }
+    // ink is the texture's zero: a run of it only moves on
+    const put = (s, n) => {
+      while (n > 0 && f < 30) {
+        const [w, h] = FR[f], k = Math.min(n, w * h - i)
+        if (s) for (let e = i + k; i < e; i++) TEX[(RECT[f][1] + (i / w | 0)) * TW + RECT[f][0] + i % w] = s
+        else i += k
+        n -= k
+        if (i === w * h) { i = 0; f++ }
+      }
+    }
+    while (j < pb.length && f < 30) {
+      const x = pb[j++], s = x >> 5 > 4 ? 0 : x >> 5
+      let n = (x & 31) + 1
+      if (n === 32) { let v = 0; for (let k = 0; k < 3 && j < pb.length; k++) { const c = pb[j++]; v |= (c & 127) << 7 * k; if (!(c & 128)) break } n += v }
+      put(s, n)
+    }
   }
   // where a point of base part `part` on the face with normal `n` falls in the paint texture
   const puv = (part, n, l) => {

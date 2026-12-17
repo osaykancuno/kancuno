@@ -15,6 +15,16 @@ export function paintImage(runs: Uint8Array): Uint8Array {
 function raster(runs: Uint8Array): Uint8Array {
   const r = new Uint8Array(IMAGE_W * IMAGE_H) // top row first, one palette index per pixel
   let j = 0, len = 0, slot = 0
+  // a long run's v: 1-3 bytes of 7 bits, lowest first, the top bit set when another follows
+  const varint = () => {
+    let v = 0
+    for (let k = 0; k < 3 && j < runs.length; k++) {
+      const c = runs[j++]
+      v |= (c & 127) << (7 * k)
+      if (!(c & 128)) break
+    }
+    return v
+  }
   for (let f = 0; f < 30; f++) {
     const o = f * 7
     const shown = FACES[o] === 1
@@ -25,10 +35,7 @@ function raster(runs: Uint8Array): Uint8Array {
         if (j >= runs.length) return r
         const b = runs[j++]
         len = (b & 31) + 1
-        if (len === 32) {
-          if (j < runs.length) len = 32 + runs[j]
-          j++
-        }
+        if (len === 32) len = 32 + varint()
         slot = b >> 5 > 4 ? 0 : b >> 5
       }
       const take = Math.min(len, n - src)

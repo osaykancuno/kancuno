@@ -27,8 +27,9 @@ interface IKLabForPaint {
 ///   artist's tool; the 3D piece shows the skin in full): a finished skin never changes and anyone can apply it.
 ///
 /// Format: the 30 faces of the base in a fixed order (faceSize), rows top to bottom, in runs of one
-/// slot: a byte slot << 5 | n, where n 0-30 is a run of n+1 px and n = 31 is followed by a byte m for a
-/// run of 32 + m px. The data is kept as the code of small contracts (no storage slots per byte).
+/// slot: a byte slot << 5 | n, where n 0-30 is a run of n+1 px and n = 31 is followed by v, 1 to 3 bytes of
+/// 7 bits each (lowest first, the top bit set when another follows), for a run of 32 + v px (a whole face
+/// of one slot is one run, even at 300 px). The data is kept as the code of small contracts (no storage slots per byte).
 /// Renderers read it with paintOf; nothing here draws.
 contract KLabPaint {
     IKLabForPaint public immutable klab;

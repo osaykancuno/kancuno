@@ -123,7 +123,7 @@ describe('KLabRenderer4 · permanent rarity', function () {
 
   it('draws K PAINT in the image and the 3D piece, tells who painted it, never as a trait', async () => {
     const plain = json(await klab.tokenURI(2345))
-    const runs = [], add = (slot, n) => { while (n > 0) { const k = Math.min(287, n); runs.push(...(k <= 31 ? [slot << 5 | (k - 1)] : [slot << 5 | 31, k - 32])); n -= k } }
+    const runs = [], add = (slot, n) => { runs.push(slot << 5 | 31); let v = n - 32; for (let i = 0; i < 2 && v >= 128; i++, v >>>= 7) runs.push((v & 127) | 128); runs.push(v) } // runs of 32+ px
     add(1, 6000); add(2, 3000); add(4, 1000)
     const data = '0x' + Buffer.from(runs).toString('hex')
     const holder = await ethers.getSigner(await klab.ownerOf(2345))

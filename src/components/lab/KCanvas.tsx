@@ -16,7 +16,7 @@ import type { KDesign } from '@/lib/lab/design'
 import { BRUSHES, brushById, drawDab, stampOf, type Brush } from '@/lib/lab/paint/brushes'
 import { BLENDS, MAX_LAYERS, PaintDoc, type Blend } from '@/lib/lab/paint/engine'
 import { fromProjectFile, loadLocal, saveLocal, toProjectFile, type SaveSlot } from '@/lib/lab/paint/save'
-import { bake, encodePaint, fitsOnChain, INK, MAX_TOTAL_BYTES, paintB64, paintGas, PAINT_DENSITY, SLOT_NAMES, type Baked } from '@/lib/lab/paint/onchain'
+import { bake, fitsOnChain, INK, MAX_TOTAL_BYTES, paintB64, paintGas, PAINT_DENSITY, SLOT_NAMES, type Baked } from '@/lib/lab/paint/onchain'
 import { paintImage } from '@/lib/lab/paint/image'
 import { viewerHtml as viewerHtml3 } from '@/lib/lab/k1n0-viewer3'
 import { coloursFrom, coloursFromDesign, dataHex, decodeLook, K1N0, lookFromDesign, type Colours } from '@/lib/lab/onchain'
@@ -26,6 +26,7 @@ import { Zt } from './Zt'
 import type { KPaintView } from '@/lib/lab/paint/k3paint'
 import { Range, Section } from './controls'
 import ColorWheel from './ColorWheel'
+import KSkins from './KSkins'
 
 type Tool = 'brush' | 'eraser' | 'fill' | 'pick' | 'orbit'
 const TOOLS: { id: Tool; name: string; key: string; icon: string }[] = [
@@ -70,7 +71,7 @@ export default function KCanvas() {
   const projRef = useRef<HTMLInputElement>(null)
   const view3 = useRef<KPaintView | null>(null)
   const [doc, setDoc] = useState<PaintDoc | null>(null)
-  const [, setTick] = useState(0)
+  const [tick, setTick] = useState(0)
   const [ready, setReady] = useState(false)
   const [glError, setGlError] = useState('')
   const [tool, setTool] = useState<Tool>('brush')
@@ -105,7 +106,7 @@ export default function KCanvas() {
   /** a bake's on-chain size: the paint and the image saved with it */
   const measure = useCallback((b: Baked) => {
     lastSlots.current = b.slots
-    setStats({ bytes: b.bytes, image: b.painted ? paintImage(encodePaint(b.slots)).length : 0, painted: b.painted })
+    setStats({ bytes: b.bytes, image: b.painted ? paintImage(b.runs).length : 0, painted: b.painted })
   }, [])
   // the chosen K1N0 has K PAINT on-chain: null while it is read, 'unknown' if it could not be read
   const [chainPainted, setChainPainted] = useState<boolean | 'unknown' | null>(null)
@@ -230,11 +231,14 @@ export default function KCanvas() {
   }, [mode, account])
 
   // the NFT's own 3D piece (viewer of update 6) with this paint: what OpenSea would show
-  const openNft = async () => {
+  const openNft = () => {
     if (!doc) return
     const b = bake(doc.comp, palette)
     lastSlots.current = b.slots
-    const paint = b.painted ? paintB64(PAINT_DENSITY, encodePaint(b.slots)) : ''
+    return showPiece(b.painted ? paintB64(PAINT_DENSITY, b.runs) : '')
+  }
+  /** the NFT's 3D piece for the chosen K1N0 with a paint (density · runs, base64; '' for the clay) */
+  const showPiece = async (paint: string) => {
     // a K1N0 you hold: its own data as on-chain (look, looks, title) and its number; your design: as in the Lab
     let data = dataHex(src.colours, lookFromDesign(d), 1, '') + 'ffff'
     if (src.id !== null) {
@@ -271,7 +275,7 @@ export default function KCanvas() {
       if (what === 'paint') {
         const b = bake(doc.comp, palette)
         if (!b.painted) throw plain('Nothing painted yet: paint a stroke first.')
-        runs = encodePaint(b.slots)
+        runs = b.runs
         image = paintImage(runs)
         if (!fitsOnChain(runs.length, image.length)) throw plain('Too detailed to save on-chain. Simplify it a little: fewer tiny marks, more flat areas.')
       }
@@ -859,6 +863,11 @@ export default function KCanvas() {
                 </>
               )}
             </Section>
+          )}
+
+          {mode === 'kpaint' && (
+            <KSkins comp={() => doc?.comp ?? null} palette={palette} version={tick} heldId={src.id} onPreview={showPiece}
+              onWorn={id => { if (src.id === id) setChainPainted(true) }} onStatus={setStatus} />
           )}
 
           <Section title="Export">

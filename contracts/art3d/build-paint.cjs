@@ -160,8 +160,16 @@ contract KLabPaintArt {
                         j := add(j, 1)
                         len := add(and(b, 31), 1)
                         if eq(len, 32) {
-                            if lt(j, end) { len := add(32, shr(248, calldataload(j))) }
-                            j := add(j, 1)
+                            // a long run: 32 + v, v in 1-3 bytes of 7 bits, lowest first
+                            let lv := 0
+                            for { let k := 0 } lt(k, 3) { k := add(k, 1) } {
+                                if iszero(lt(j, end)) { break }
+                                let c := shr(248, calldataload(j))
+                                j := add(j, 1)
+                                lv := or(lv, shl(mul(7, k), and(c, 0x7f)))
+                                if iszero(and(c, 0x80)) { break }
+                            }
+                            len := add(32, lv)
                         }
                         slot := shr(5, b)
                         if gt(slot, 4) { slot := 0 }

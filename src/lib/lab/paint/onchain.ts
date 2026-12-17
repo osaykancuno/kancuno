@@ -8,7 +8,8 @@
 // Slots, not colours: the same paint shows in each K1N0's own colours, so an artist's skin fits any
 // K1N0 and a K1N0 never shows a colour that is not its own.
 // Encoding: faces in FACES order, rows top to bottom, in runs of one slot: a byte slot (3 bits) << 5 |
-// n, where n 0-30 is a run of n+1 px and n = 31 is followed by a byte m for a run of 32+m px (up to 287).
+// n, where n 0-30 is a run of n+1 px and n = 31 is followed by v, 1-3 bytes of 7 bits (lowest first, the
+// top bit set when another follows), for a run of 32+v px: a whole face of one slot is one run.
 // A K1N0 with no paint stores nothing: it is the clay. Every paint is saved with its image (image.ts):
 // what the K1N0's image shows, made here once so its metadata never redraws it.
 import { FACES, type Face } from './atlas'
@@ -32,7 +33,9 @@ export const PAINT_PIXELS = PAINT_FACES.reduce((n, f) => n + f.w * f.h, 0)
 export interface Baked {
   /** one slot (0-4) per on-chain pixel, faces in order */
   slots: Uint8Array
-  /** the encoded size in bytes (runs of one slot) */
+  /** the runs (the format above; empty when nothing is painted) */
+  runs: Uint8Array
+  /** their size in bytes */
   bytes: number
   /** how much of the base is painted (not ink), 0-1 */
   painted: number
@@ -46,22 +49,26 @@ let small: HTMLCanvasElement | null = null
 let preview: HTMLCanvasElement | null = null
 
 /** Bake a composited drawing (atlas size, the base's paper and every layer) into K PAINT.
- *  palette: the five slot colours [ink, background, centre, front left, front right]. */
-export function bake(comp: HTMLCanvasElement, palette: string[]): Baked {
+ *  palette: the five slot colours [ink, background, centre, front left, front right].
+ *  density: px per world unit (a holder's paint: PAINT_DENSITY; an artist's skin: up to 300, the
+ *  drawing's own detail). The preview (the atlas as it would look on-chain) is drawn for a holder's paint. */
+export function bake(comp: HTMLCanvasElement, palette: string[], density = PAINT_DENSITY): Baked {
   const pal = palette.map(rgbOf)
+  const faces = density === PAINT_DENSITY ? PAINT_FACES : paintFacesAt(density)
+  const pixels = faces.reduce((n, f) => n + f.w * f.h, 0)
+  const drawPreview = density === PAINT_DENSITY
   small ??= document.createElement('canvas')
   preview ??= document.createElement('canvas')
-  if (preview.width !== comp.width || preview.height !== comp.height) { preview.width = comp.width; preview.height = comp.height }
+  if (drawPreview && (preview.width !== comp.width || preview.height !== comp.height)) { preview.width = comp.width; preview.height = comp.height }
   const pg = preview.getContext('2d')!
-  pg.clearRect(0, 0, preview.width, preview.height)
-  pg.drawImage(comp, 0, 0) // gutters and anything outside the faces stay as drawn
-  const slots = new Uint8Array(PAINT_PIXELS)
+  if (drawPreview) {
+    pg.clearRect(0, 0, preview.width, preview.height)
+    pg.drawImage(comp, 0, 0) // gutters and anything outside the faces stay as drawn
+  }
+  const slots = new Uint8Array(pixels)
   let at = 0
-  let bytes = 0
   let painted = 0
-  let prev = -1
-  let run = 0
-  for (const { face, w, h } of PAINT_FACES) {
+  for (const { face, w, h } of faces) {
     const r = face.rect
     small.width = w
     small.height = h
@@ -83,11 +90,15 @@ export function bake(comp: HTMLCanvasElement, palette: string[]): Baked {
       }
       slots[at++] = best
       if (best !== 0) painted++
-      ;[d[i * 4], d[i * 4 + 1], d[i * 4 + 2], d[i * 4 + 3]] = [...pal[best], 255]
-      // runs of one slot across rows and faces in order: 1 byte up to 31 px, 2 bytes up to 287
-      if (best === prev && run < 287) run++
-      else { if (run) bytes += run <= 31 ? 1 : 2; prev = best; run = 1 }
+      if (drawPreview) {
+        const c = pal[best]
+        d[i * 4] = c[0]
+        d[i * 4 + 1] = c[1]
+        d[i * 4 + 2] = c[2]
+        d[i * 4 + 3] = 255
+      }
     }
+    if (!drawPreview) continue
     sg.putImageData(img, 0, 0)
     // back to the drawing's size, hard-edged, over the face and its gutter (no seam on the clay)
     pg.imageSmoothingEnabled = false
@@ -97,9 +108,9 @@ export function bake(comp: HTMLCanvasElement, palette: string[]): Baked {
     pg.drawImage(small, 0, 0, w, 1, r.x, r.y - 6, r.w, 6)
     pg.drawImage(small, 0, h - 1, w, 1, r.x, r.y + r.h, r.w, 6)
   }
-  if (run) bytes += run <= 31 ? 1 : 2
   // nothing painted: nothing to store, the K1N0 is its clay
-  return { slots, bytes: painted ? bytes : 0, painted: painted / PAINT_PIXELS, preview }
+  const runs = painted ? encodePaint(slots) : new Uint8Array(0)
+  return { slots, runs, bytes: runs.length, painted: painted / pixels, preview }
 }
 
 /** KLabPaint's limits: a holder's paint, its image, and the two together (bytes) */
@@ -115,15 +126,21 @@ export function paintGas(bytes: number): number {
 }
 
 /** The K PAINT bytes of baked slots (the format above): what KLabPaint.paint stores */
+const MAX_RUN = 32 + (1 << 21) - 1
 export function encodePaint(slots: Uint8Array): Uint8Array {
   const out: number[] = []
   let i = 0
   while (i < slots.length) {
     const s = slots[i]
     let n = 1
-    while (i + n < slots.length && slots[i + n] === s && n < 287) n++
+    while (i + n < slots.length && slots[i + n] === s && n < MAX_RUN) n++
     if (n <= 31) out.push(s << 5 | (n - 1))
-    else out.push(s << 5 | 31, n - 32)
+    else {
+      out.push(s << 5 | 31)
+      let v = n - 32
+      for (let k = 0; k < 2 && v >= 128; k++, v >>>= 7) out.push((v & 127) | 128)
+      out.push(v)
+    }
     i += n
   }
   return Uint8Array.from(out)

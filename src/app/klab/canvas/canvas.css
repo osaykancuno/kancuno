@@ -241,3 +241,11 @@
 .kc-nft::backdrop { background: rgba(15, 13, 10, 0.75); }
 .kc-nft__head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
 .kc-nft__piece { display: block; width: 100%; aspect-ratio: 1; border: 0; border-radius: 10px; }
+
+/* K PAINT skins: the list holders wear from, and an artist's publishing */
+.kc-skins { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.kc-skin { display: grid; gap: 6px; padding: 8px 10px; border: 1px solid var(--lab-line); border-radius: var(--lab-r); background: var(--lab-panel-2); }
+.kc-skin__name { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; font-size: 13px; }
+.kc-skin__by { color: var(--lab-dim); font-family: var(--font-mono); font-size: 12px; }
+.kc-publish { display: grid; gap: 8px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--lab-line); }
+.kc-publish h3 { margin: 0; }

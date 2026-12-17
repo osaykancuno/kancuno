@@ -26,12 +26,18 @@ const face = f => {
   return { shown: RECTS[o] === 1, x: RECTS.readUInt16BE(o + 1), y: RECTS.readUInt16BE(o + 3), w: RECTS[o + 5], h: RECTS[o + 6] }
 }
 
-// the format of KLabPaint: slot << 5 | n (n + 1 px), n = 31 then m (32 + m px)
+// the format of KLabPaint: slot << 5 | n (n + 1 px), n = 31 then v in 1-3 bytes of 7 bits, lowest first (32 + v px)
 const run = (slot, n) => {
   const out = []
   while (n > 0) {
-    const k = Math.min(287, n)
-    out.push(...(k <= 31 ? [slot << 5 | (k - 1)] : [slot << 5 | 31, k - 32]))
+    const k = Math.min(32 + (1 << 21) - 1, n)
+    if (k <= 31) out.push(slot << 5 | (k - 1))
+    else {
+      out.push(slot << 5 | 31)
+      let v = k - 32
+      for (let i = 0; i < 2 && v >= 128; i++, v >>>= 7) out.push((v & 127) | 128)
+      out.push(v)
+    }
     n -= k
   }
   return out
@@ -49,7 +55,11 @@ const reference = bytes => {
         if (j >= bytes.length) return r
         const b = bytes[j++]
         len = (b & 31) + 1
-        if (len === 32) { len = 32 + (j < bytes.length ? bytes[j] : 0); j++ }
+        if (len === 32) {
+          let v = 0
+          for (let k = 0; k < 3 && j < bytes.length; k++) { const c = bytes[j++]; v |= (c & 127) << (7 * k); if (!(c & 128)) break }
+          len = 32 + v
+        }
         slot = b >> 5 > 4 ? 0 : b >> 5
       }
       const take = Math.min(len, w * h - src)
@@ -129,6 +139,8 @@ describe('KLabPaintArt · the paint in the image (BMP RLE8)', function () {
     await check('alternating', Buffer.from(Array.from({ length: 12000 }, (_, i) => (1 + (i & 1)) << 5)))
     await check('runs of two and three', enc(Array.from({ length: 6000 }, (_, i) => [1 + (i % 4), 2 + (i % 2)])))
     await check('runs of 30 to 300 px', enc(Array.from({ length: 1500 }, (_, i) => [i % 5, 30 + (i * 37) % 270])))
+    await check('long runs: one, two and three bytes of length', enc([[1, 100], [2, 159], [3, 160], [4, 5000], [1, 16415], [2, 16416], [3, 12000]]))
+    await check('whole faces of one slot', enc(all.map((n, f) => [1 + (f % 4), n])))
     await check('rows of every width', enc(Array.from({ length: 3000 }, (_, i) => [(i * 3) % 5, 1 + (i % 9)])))
   })
 

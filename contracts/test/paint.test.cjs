@@ -6,7 +6,13 @@ const PRICE = ethers.parseEther('0.0024')
 const LOGO = '0x00030202'
 const LOOK0 = '0x0000000001004a64'
 const C = (...i) => '0x' + i.map(v => v.toString(16).padStart(2, '0')).join('')
-const run = (slot, n) => (n <= 31 ? [slot << 5 | (n - 1)] : [slot << 5 | 31, n - 32])
+const run = (slot, n) => { // n = 31 then the rest in 1-3 bytes of 7 bits
+  if (n <= 31) return [slot << 5 | (n - 1)]
+  const out = [slot << 5 | 31]
+  let v = n - 32
+  for (let i = 0; i < 2 && v >= 128; i++, v >>>= 7) out.push((v & 127) | 128)
+  return [...out, v]
+}
 const enc = runs => '0x' + Buffer.from(runs.flatMap(([s, n]) => run(s, n))).toString('hex')
 // an image (the pixels of a BMP in RLE8, made by the painting tool): here any rows, then the end (0 1)
 const IMG = '0x03010000' + '0001'
