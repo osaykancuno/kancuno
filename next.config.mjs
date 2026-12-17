@@ -14,6 +14,22 @@ const onKancuno = [{ type: 'host', value: String.raw`(?:www\.)?kancuno\.com` }]
 const nextConfig = {
   // this folder is the project root (a stray lockfile higher up must not be taken for it)
   outputFileTracingRoot: dirname(fileURLToPath(import.meta.url)),
+  // Browser security headers on every page of both sites. No other site may frame these pages
+  // (mint and wallet buttons cannot be clickjacked); the 3D NFT that OpenSea shows is the
+  // on-chain HTML, not a page of this site. The CSP only sets what cannot break the pages:
+  // scripts, RPCs and wallets are not restricted here.
+  async headers() {
+    return [{
+      source: '/:path*',
+      headers: [
+        { key: 'Content-Security-Policy', value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'" },
+        { key: 'X-Frame-Options', value: 'DENY' },
+        { key: 'X-Content-Type-Options', value: 'nosniff' },
+        { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+        { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=(), usb=()' },
+      ],
+    }]
+  },
   async redirects() {
     const move = (from, to, has) => [
       { source: from, has, destination: to || '/', permanent: true },
