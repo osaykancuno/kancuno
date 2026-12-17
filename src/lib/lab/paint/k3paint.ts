@@ -274,14 +274,27 @@ export class KPaintView {
   }
 
   // ── Frame ─────────────────────────────────────────────────────────────────
+  /** K PAINT: when set, the clay shows the drawing as it would be on-chain (baked by this function)
+   *  between strokes; during a stroke it shows the full drawing, so painting stays smooth. */
+  preview: ((comp: HTMLCanvasElement) => HTMLCanvasElement) | null = null
+  private baked = false
+  /** Redraw everything (after the preview is turned on or off, or the palette changed) */
+  refresh() { this.doc.damage = 'all' }
+
   render() {
     const doc = this.doc
     if (doc.damage) {
       const dmg = doc.damage
       doc.composite(dmg)
-      if (dmg === 'all' || !this.uploaded) {
+      if (this.preview && !doc.stroking) {
+        this.tex.image = this.preview(doc.comp)
+        this.tex.needsUpdate = true
+        this.baked = true
+      } else if (this.baked || dmg === 'all' || !this.uploaded) {
+        this.tex.image = doc.comp
         this.tex.needsUpdate = true
         this.uploaded = true
+        this.baked = false
       } else this.upload(dmg)
       doc.damage = null
       this.dirty = true

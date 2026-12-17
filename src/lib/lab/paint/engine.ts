@@ -64,6 +64,14 @@ export class PaintDoc {
   /** Region of `comp` to redraw and upload; 'all' after structural changes */
   damage: Rect | 'all' | null = 'all'
   onChange: () => void = () => {}
+  /** The colour of the base under the paint: white in the free canvas, ink when painting a K1N0 */
+  paper = '#ffffff'
+  setPaper(c: string) {
+    if (c === this.paper) return
+    this.paper = c
+    this.damage = 'all'
+    this.onChange()
+  }
 
   private stroke: { brush: Brush; colour: string; erase: boolean; box: Rect; stamp: HTMLCanvasElement } | null = null
 
@@ -398,7 +406,7 @@ export class PaintDoc {
   }
 
   // ── Composite ─────────────────────────────────────────────────────────────
-  /** Redraw `comp` (or a region of it): white paper, the layers, the stroke in progress */
+  /** Redraw `comp` (or a region of it): the paper, the layers, the stroke in progress */
   composite(region: Rect | 'all' = 'all', withStroke = true) {
     const r: Rect | null = region === 'all' ? [0, 0, W, H] : clampRect(region)
     if (!r) return
@@ -409,6 +417,11 @@ export class PaintDoc {
     g.globalAlpha = 1
     g.globalCompositeOperation = 'copy'
     g.drawImage(this.mask, x, y, w, h, x, y, w, h)
+    if (this.paper !== '#ffffff') {
+      g.globalCompositeOperation = 'source-in' // the paper takes the mask's shape
+      g.fillStyle = this.paper
+      g.fillRect(x, y, w, h)
+    }
     g.globalCompositeOperation = 'source-over'
     this.layers.forEach((l, i) => {
       if (!l.visible) return

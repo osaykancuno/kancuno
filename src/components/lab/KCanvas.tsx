@@ -1,9 +1,12 @@
 'use client'
-// T.09 K Canvas: a drawing studio on K1N0 in 3D. Here only, the black base (the X and the four black
-// head blocks) turns white and becomes the artist's surface; the three coloured blocks keep their
-// colours. Turn it, zoom on the part to work on, paint right on the clay: pressure-sensitive
-// brushes, layers with blend modes, symmetry, fill, eyedropper, history, gestures for tablets.
-// Off-chain: the art stays in this browser (and in project files).
+// T.09 K Canvas: a drawing studio on K1N0 in 3D. Turn it, zoom on the part to work on, paint right on
+// the clay: pressure-sensitive brushes, layers with blend modes, symmetry, fill, eyedropper, history,
+// gestures for tablets. Two modes, each with its own saved artwork:
+// - Free canvas: the black base (the X and the four black head blocks) turns white and takes any colour.
+// - Paint a K1N0 (K PAINT): the base stays ink and takes only the K1N0's own colours; the three
+//   coloured blocks never change. The Lab bakes it as it would be stored on-chain (35 px per block face,
+//   five slots) and shows its size and cost (paint/onchain.ts). Storing it comes with renderer update 6.
+// Off-chain for now: the art stays in this browser (and in project files).
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLab } from '@/lib/lab/store'
@@ -12,7 +15,12 @@ import { K1N0_PALETTE } from '@/lib/lab/base'
 import type { KDesign } from '@/lib/lab/design'
 import { BRUSHES, brushById, drawDab, stampOf, type Brush } from '@/lib/lab/paint/brushes'
 import { BLENDS, MAX_LAYERS, PaintDoc, type Blend } from '@/lib/lab/paint/engine'
-import { fromProjectFile, loadLocal, saveLocal, toProjectFile } from '@/lib/lab/paint/save'
+import { fromProjectFile, loadLocal, saveLocal, toProjectFile, type SaveSlot } from '@/lib/lab/paint/save'
+import { bake, INK, paintGas, PAINT_DENSITY, SLOT_NAMES } from '@/lib/lab/paint/onchain'
+import { coloursFrom, coloursFromDesign, K1N0, type Colours } from '@/lib/lab/onchain'
+import { dataOf, ownedBy, rpc } from '@/lib/lab/chain'
+import { useSession } from '@/lib/lab/session'
+import { Zt } from './Zt'
 import type { KPaintView } from '@/lib/lab/paint/k3paint'
 import { Range, Section } from './controls'
 import ColorWheel from './ColorWheel'
@@ -34,6 +42,18 @@ const PANELS = [
 type Panel = (typeof PANELS)[number]['value']
 type BrushSettings = Pick<Brush, 'size' | 'opacity' | 'flow' | 'hardness'>
 const HEX = /^#[0-9a-f]{6}$/i
+type Mode = 'free' | 'kpaint'
+const MODE_KEY = 'klab:canvas-mode'
+/** The K1N0 whose colours K PAINT uses: the Lab's design, or one the visitor holds */
+interface Source { label: string; colours: Colours; id: number | null }
+const hexToRgb = (h: string) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]
+/** The palette colour nearest to `hex` (K PAINT takes only its five) */
+function nearest(hex: string, pal: string[]): string {
+  const [r, g, b] = hexToRgb(hex)
+  let best = pal[0], bd = Infinity
+  for (const p of pal) { const [R, G, B] = hexToRgb(p); const d = 2 * (r - R) ** 2 + 4 * (g - G) ** 2 + 3 * (b - B) ** 2; if (d < bd) { bd = d; best = p } }
+  return best
+}
 
 function blockColours(d: KDesign): string[] {
   return d.head.cubes.map(c => (d.head.useFill && d.head.fill.kind === 'solid' ? d.head.fill.a : c))
@@ -67,6 +87,19 @@ export default function KCanvas() {
   const [penOnly, setPenOnly] = useState(false)
   const [symmetry, setSymmetry] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [mode, setMode] = useState<Mode>('free')
+  const modeRef = useRef<Mode>('free')
+  modeRef.current = mode
+  const { account } = useSession()
+  const designSource = useMemo<Source>(() => ({ label: 'Your design in the Lab', colours: coloursFromDesign(d).colours, id: null }), [d])
+  const [held, setHeld] = useState<Source[] | null>(null)
+  const [source, setSource] = useState<Source | null>(null)
+  const src = source ?? designSource
+  /** K PAINT's five colours: ink, then the K1N0's background, centre, front left, front right */
+  const palette = useMemo(() => [INK, ...src.colours.map(c => K1N0[c])], [src])
+  const [onchainView, setOnchainView] = useState(true)
+  const [stats, setStats] = useState<{ bytes: number; painted: number } | null>(null)
+  const [gasPrice, setGasPrice] = useState<bigint | null>(null)
 
   const base = brushById(brushId)
   const brush: Brush = useMemo(() => ({ ...base, ...tweaks[brushId] }), [base, tweaks, brushId])
@@ -74,11 +107,14 @@ export default function KCanvas() {
   const remember = useCallback((c: string) => setRecent(r => [c, ...r.filter(x => x !== c)].slice(0, 12)), [])
 
   // the pointer handlers read the latest settings without re-binding
-  const live = useRef({ tool, brush, colour, second, streamline, tolerance, penOnly })
-  live.current = { tool, brush, colour, second, streamline, tolerance, penOnly }
+  const live = useRef({ tool, brush, colour, second, streamline, tolerance, penOnly, palette: [INK] as string[] })
+  live.current = { tool, brush, colour, second, streamline, tolerance, penOnly, palette }
 
   // ── Mount: the document, the 3D view, the last artwork ─────────────────────
-  useEffect(() => { setDoc(new PaintDoc()) }, [])
+  useEffect(() => {
+    try { if (localStorage.getItem(MODE_KEY) === 'kpaint') setMode('kpaint') } catch { /* private mode */ }
+    setDoc(new PaintDoc())
+  }, [])
 
   useEffect(() => {
     if (!doc) return
@@ -113,7 +149,10 @@ export default function KCanvas() {
         raf = requestAnimationFrame(loop)
       }
       raf = requestAnimationFrame(loop)
-      const saved = await loadLocal()
+      let m: Mode = 'free'
+      try { if (localStorage.getItem(MODE_KEY) === 'kpaint') m = 'kpaint' } catch { /* private mode */ }
+      if (m === 'kpaint') doc.setPaper(INK)
+      const saved = await loadLocal(m === 'kpaint' ? 'kpaint' : 'current')
       if (saved && alive) {
         try {
           await doc.load(saved)
@@ -136,8 +175,61 @@ export default function KCanvas() {
   }, [doc])
 
   // the coloured blocks follow the K1N0 of the Lab
-  const colours = blockColours(d)
+  const colours = useMemo(() => {
+    if (mode !== 'kpaint') return blockColours(d)
+    const c = [INK, INK, INK, palette[2], INK, palette[3], palette[4]] // the head, in HEAD order
+    return c
+  }, [mode, d, palette])
   useEffect(() => { view3.current?.setColours(colours) }, [colours.join(), ready]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // K PAINT: the clay shows the on-chain bake between strokes; the colour stays one of the five
+  useEffect(() => {
+    const v = view3.current
+    if (!v) return
+    v.preview = mode === 'kpaint' && onchainView ? (comp => { const b = bake(comp, palette); setStats({ bytes: b.bytes, painted: b.painted }); return b.preview }) : null
+    if (mode === 'kpaint' && !onchainView && doc) { const b = bake(doc.comp, palette); setStats({ bytes: b.bytes, painted: b.painted }) }
+    v.refresh()
+  }, [mode, onchainView, palette, ready, doc])
+  useEffect(() => {
+    if (mode !== 'kpaint') return
+    setColour(c => (palette.includes(c) ? c : palette[1]))
+    setSecond(c => (palette.includes(c) ? c : palette[0]))
+  }, [mode, palette])
+  // the gas price, once, for the cost estimate
+  useEffect(() => {
+    if (mode !== 'kpaint' || gasPrice !== null) return
+    rpc<string>('eth_gasPrice', []).then(h => setGasPrice(BigInt(h)), () => undefined)
+  }, [mode, gasPrice])
+  // the K1N0 the visitor holds (logged in), to paint one of them
+  useEffect(() => {
+    setHeld(null)
+    if (mode !== 'kpaint' || !account) return
+    let alive = true
+    ownedBy(account).then(async ids => {
+      const list: Source[] = []
+      for (const id of ids.slice(0, 24)) list.push({ label: `K1N0 #${id}`, colours: coloursFrom('0x' + (await dataOf(id)).slice(2, 10)), id })
+      if (alive) setHeld(list)
+    }, () => { if (alive) setHeld([]) })
+    return () => { alive = false }
+  }, [mode, account])
+
+  // switching mode: keep this artwork, open the other one
+  const switchMode = async (next: Mode) => {
+    if (!doc || next === mode || busy) return
+    setBusy(true)
+    try {
+      await saveLocal({ ...(await doc.serialize()), extra: { colour, second, recent } }, mode === 'kpaint' ? 'kpaint' : 'current').catch(() => undefined)
+      doc.reset()
+      doc.setPaper(next === 'kpaint' ? INK : '#ffffff')
+      const saved = await loadLocal(next === 'kpaint' ? 'kpaint' : 'current')
+      if (saved) await doc.load(saved).catch(() => undefined)
+      try { localStorage.setItem(MODE_KEY, next) } catch { /* private mode */ }
+      setMode(next)
+      setStats(null)
+      if (next === 'kpaint') setPanel('k1n0')
+      setStatus(next === 'kpaint' ? 'Paint a K1N0: only its own colours, on its ink base. Its coloured blocks never change.' : 'Free canvas: any colour on a white base.')
+    } finally { setBusy(false) }
+  }
   useEffect(() => { if (view3.current) view3.current.symmetry = symmetry }, [symmetry, ready])
 
   // ── Autosave, quietly, after each change ──────────────────────────────────
@@ -145,7 +237,7 @@ export default function KCanvas() {
   useEffect(() => {
     if (!ready || !doc) return
     const t = setTimeout(async () => {
-      try { await saveLocal({ ...(await doc.serialize()), extra: { colour, second, recent } }) } catch { /* private mode or full storage */ }
+      try { await saveLocal({ ...(await doc.serialize()), extra: { colour, second, recent } }, (modeRef.current === 'kpaint' ? 'kpaint' : 'current') as SaveSlot) } catch { /* private mode or full storage */ }
     }, 1500)
     return () => clearTimeout(t)
   }, [rev, ready, doc, colour, second, recent])
@@ -212,7 +304,8 @@ export default function KCanvas() {
       if (L.tool === 'pick') {
         const h = v.hit(x, y)
         const got = h ? (h.base && h.uv ? doc.pick(...h.uv) : colours[h.cube] ?? null) : null
-        if (got && HEX.test(got)) { setColour(got); remember(got) }
+        const snap = got && HEX.test(got) && modeRef.current === 'kpaint' ? nearest(got, live.current.palette) : got
+        if (snap && HEX.test(snap)) { setColour(snap); remember(snap) }
         return
       }
       if (L.tool === 'fill') {
@@ -336,7 +429,7 @@ export default function KCanvas() {
       const t = TOOLS.find(x => x.key.toLowerCase() === k)
       if (t) { setTool(t.id); return }
       if (k === 'x') { setColour(live.current.second); setSecond(live.current.colour); return }
-      if (k === 'd') { setColour('#0f0d0a'); setSecond('#ffffff'); return }
+      if (k === 'd') { if (modeRef.current === 'kpaint') { setColour(live.current.palette[1]); setSecond(INK) } else { setColour('#0f0d0a'); setSecond('#ffffff') } return }
       if (k === 'm') { setSymmetry(s => !s); return }
       if (k === '[' || k === ']') {
         const b = live.current.brush
@@ -429,7 +522,13 @@ export default function KCanvas() {
       <header className="kc-head">
         <span className="lab-label">T.09</span>
         <h1 className="lab-tool__title">K Canvas</h1>
-        <p className="lab-note">Here the black base turns white: K1N0 is your canvas. Turn it, zoom on a part and paint right on it. Its colours stay.</p>
+        <p className="lab-note"><Zt>{mode === 'kpaint'
+          ? 'Paint a K1N0: its black base is your canvas, in its own colours only. The three coloured blocks never change, and you see it as it would be on-chain.'
+          : 'Here the black base turns white: K1N0 is your canvas. Turn it, zoom on a part and paint right on it. Its colours stay.'}</Zt></p>
+        <div className="lab-seg kc-mode" role="group" aria-label="Canvas">
+          <button type="button" aria-pressed={mode === 'free'} onClick={() => switchMode('free')} disabled={!ready || busy}>Free canvas</button>
+          <button type="button" aria-pressed={mode === 'kpaint'} onClick={() => switchMode('kpaint')} disabled={!ready || busy}><Zt>Paint a K1N0</Zt></button>
+        </div>
       </header>
 
       <div className="kc-work">
@@ -461,7 +560,7 @@ export default function KCanvas() {
             <button type="button" className="lab-btn lab-btn--sm lab-btn--ghost" onClick={() => v3()?.fit()} title="Whole K1N0 (0)">Fit</button>
             <button type="button" className="lab-btn lab-btn--sm lab-btn--ghost" aria-pressed={full} onClick={toggleFull}>{full ? 'Exit focus' : 'Focus'}</button>
           </div>
-          <div ref={boxRef} className="kc-view" data-tool={tool}>
+          <div ref={boxRef} className="kc-view" data-tool={tool} style={mode === 'kpaint' ? { background: palette[1] } : undefined}>
             <canvas
               ref={viewRef}
               className="kc-canvas"
@@ -519,7 +618,21 @@ export default function KCanvas() {
             </Section>
           )}
 
-          {panel === 'colour' && (
+          {panel === 'colour' && mode === 'kpaint' && (
+            <Section title="Colour">
+              <p className="lab-note"><Zt>{`Only ${src.label === designSource.label ? 'your K1N0' : src.label}'s own colours and ink: on-chain each becomes its slot, so the paint always shows in the K1N0's colours.`}</Zt></p>
+              <div className="kc-slots" role="radiogroup" aria-label="Paint colour">
+                {palette.map((c, i) => (
+                  <button key={i} type="button" role="radio" aria-checked={colour === c} className="kc-slot" onClick={() => { setColour(c); remember(c) }}>
+                    <i style={{ background: c }} /><span>{SLOT_NAMES[i]}</span>
+                  </button>
+                ))}
+              </div>
+              <p className="lab-note">X swaps the two colours, D resets them. The eyedropper (I) snaps to the nearest of the five.</p>
+            </Section>
+          )}
+
+          {panel === 'colour' && mode === 'free' && (
             <Section title="Colour">
               <ColorWheel value={colour} onChange={setColour} />
               <span className="lab-label">K1N0 palette</span>
@@ -589,7 +702,25 @@ export default function KCanvas() {
             </Section>
           )}
 
-          {panel === 'k1n0' && (
+          {panel === 'k1n0' && mode === 'kpaint' && (
+            <Section title="K1N0">
+              <p className="lab-note">The K1N0 you paint: its colours are the five you paint with.</p>
+              <div className="kc-sources" role="radiogroup" aria-label="K1N0 to paint">
+                {[designSource, ...(held ?? [])].map(o => (
+                  <button key={o.id ?? 'design'} type="button" role="radio" aria-checked={src.id === o.id} className="kc-source" onClick={() => setSource(o.id === null ? null : o)}>
+                    <span className="kc-source__sw">{o.colours.map((c, i) => <i key={i} style={{ background: K1N0[c] }} />)}</span>
+                    <Zt>{o.label}</Zt>
+                  </button>
+                ))}
+              </div>
+              {!account && <p className="lab-note">Log in (top bar) to paint one of your K1N0.</p>}
+              {account && held === null && <p className="lab-note">Looking for your K1N0…</p>}
+              {account && held?.length === 0 && <p className="lab-note"><Zt>No K1N0 in this wallet yet: paint your design, and reveal it later.</Zt></p>}
+              <p className="lab-note">Change your design&apos;s colours in the <Link href="/editor">K Editor</Link>.</p>
+            </Section>
+          )}
+
+          {panel === 'k1n0' && mode === 'free' && (
             <Section title="K1N0">
               <p className="lab-note">The three coloured blocks keep their colours on your artwork. They follow your K1N0 in the Lab:</p>
               <div className="kc-blocks">
@@ -601,6 +732,21 @@ export default function KCanvas() {
                 ))}
               </div>
               <p className="lab-note">Or set them in the <Link href="/editor">K Editor</Link>.</p>
+            </Section>
+          )}
+
+          {mode === 'kpaint' && (
+            <Section title="On-chain">
+              <label className="lab-check"><input type="checkbox" checked={onchainView} onChange={e => setOnchainView(e.target.checked)} /> Show it as on-chain</label>
+              {stats ? (
+                <dl className="kc-chain">
+                  <div><dt>Detail</dt><dd>{PAINT_DENSITY} px per block face</dd></div>
+                  <div><dt>Painted</dt><dd>{Math.round(stats.painted * 100)}% of the base</dd></div>
+                  <div><dt>Size</dt><dd>{stats.bytes ? `${stats.bytes.toLocaleString('en')} bytes` : 'Nothing yet: the clay'}</dd></div>
+                  {stats.bytes > 0 && <div><dt>Gas</dt><dd>≈ {paintGas(stats.bytes).toLocaleString('en')}{gasPrice ? ` · ≈ ${(Number(BigInt(paintGas(stats.bytes)) * gasPrice) / 1e18).toFixed(5)} ETH today` : ''}</dd></div>}
+                </dl>
+              ) : <p className="lab-note">Paint a stroke to see its on-chain size.</p>}
+              <p className="lab-note"><Zt>Estimates: saving K PAINT on a K1N0 comes with the next update of THE K.LAB. Only its holder can save it, for the gas only, and can go back to the clay at any time.</Zt></p>
             </Section>
           )}
 
@@ -622,7 +768,7 @@ export default function KCanvas() {
                 <button type="button" className="lab-btn lab-btn--sm lab-btn--ghost" onClick={() => setConfirmNew(true)}>New canvas</button>
               )}
             </div>
-            <p className="lab-note">PNG pictures K1N0 as you turned it, on a transparent background. GLB is the painted 3D model. A project (.k1n0art) keeps every layer to keep working later. Your artwork stays in this browser: nothing is uploaded, nothing goes on-chain.</p>
+            <p className="lab-note">PNG pictures K1N0 as you turned it, on a transparent background. GLB is the painted 3D model. A project (.k1n0art) keeps every layer to keep working later. Your artwork stays in this browser: nothing is uploaded, nothing goes on-chain.{mode === 'kpaint' ? ' "New canvas" takes it back to the clay.' : ''}</p>
             <p className="lab-status" role="status">{status}</p>
             {error && <p className="lab-error" role="alert">{error}</p>}
           </Section>

@@ -4,7 +4,8 @@ import type { SavedDoc } from './engine'
 
 const DB = 'klab-canvas'
 const STORE = 'docs'
-const KEY = 'current'
+/** one saved artwork per mode: the free canvas and the K1N0 being painted (K PAINT) */
+export type SaveSlot = 'current' | 'kpaint'
 
 function open(): Promise<IDBDatabase> {
   return new Promise((ok, no) => {
@@ -15,22 +16,22 @@ function open(): Promise<IDBDatabase> {
   })
 }
 
-export async function saveLocal(doc: SavedDoc & { extra?: unknown }) {
+export async function saveLocal(doc: SavedDoc & { extra?: unknown }, key: SaveSlot = 'current') {
   const db = await open()
   await new Promise<void>((ok, no) => {
     const t = db.transaction(STORE, 'readwrite')
-    t.objectStore(STORE).put(doc, KEY)
+    t.objectStore(STORE).put(doc, key)
     t.oncomplete = () => ok()
     t.onerror = () => no(t.error)
   })
   db.close()
 }
 
-export async function loadLocal(): Promise<(SavedDoc & { extra?: unknown }) | null> {
+export async function loadLocal(key: SaveSlot = 'current'): Promise<(SavedDoc & { extra?: unknown }) | null> {
   try {
     const db = await open()
     const v = await new Promise<unknown>((ok, no) => {
-      const r = db.transaction(STORE, 'readonly').objectStore(STORE).get(KEY)
+      const r = db.transaction(STORE, 'readonly').objectStore(STORE).get(key)
       r.onsuccess = () => ok(r.result)
       r.onerror = () => no(r.error)
     })
