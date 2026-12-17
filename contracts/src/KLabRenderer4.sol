@@ -17,6 +17,8 @@ interface IKLabPaint {
     function paintOf(uint256 id) external view returns (uint16 density, bytes memory data, uint32 skin, address by, uint40 time);
     function skinInfo(uint32 skin) external view returns (address artist, string memory name, uint16 density, bool finished, uint256 bytes_);
     function imageOf(uint256 id) external view returns (bytes memory);
+    function skinSale(uint32 skin) external view returns (uint256 price, uint32 editions, uint32 sold);
+    function editionOf(uint256 id, uint32 skin) external view returns (uint32);
 }
 
 /// @title THE K.LAB renderer, fourth edition (update 6: rarity and K PAINT)
@@ -98,7 +100,9 @@ contract KLabRenderer4 {
         image = paint.imageOf(id);
         if (skin == 0) return (image, full, abi.encodePacked("\\n\\nK PAINT: painted on-chain by ", _addr(by), ", in its own colours."));
         (address artist, string memory name, , , ) = paint.skinInfo(skin);
-        words = abi.encodePacked(unicode"\\n\\nK PAINT: “", name, unicode"”, a skin by ", _addr(artist), ", in its own colours.");
+        (, uint32 editions, ) = paint.skinSale(skin);
+        bytes memory edition = editions == 0 ? bytes("") : abi.encodePacked(", edition ", _u(paint.editionOf(id, skin)), " of ", _u(editions));
+        words = abi.encodePacked(unicode"\\n\\nK PAINT: “", name, unicode"”, a skin by ", _addr(artist), edition, ", in its own colours.");
     }
 
     function _addr(address a) private pure returns (bytes memory s) {

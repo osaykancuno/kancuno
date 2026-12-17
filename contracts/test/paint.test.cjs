@@ -80,10 +80,10 @@ describe('KLabPaint · K PAINT', function () {
     await expect(paint.addToSkin(id, '0x1e')).to.be.revertedWithCustomError(paint, 'TooBig')
     // its 35 px version, for the image: needed, and no bigger than a holder's paint
     // its image: a whole bitmap (ending 0 1), and light
-    await expect(paint.finishSkin(id, '0x')).to.be.revertedWithCustomError(paint, 'BadImage')
-    await expect(paint.finishSkin(id, '0x030100')).to.be.revertedWithCustomError(paint, 'BadImage')
-    await expect(paint.finishSkin(id, img(8002))).to.be.revertedWithCustomError(paint, 'TooBig') // 24,000 + 8,002 > 32,000
-    await (await paint.finishSkin(id, img(8000))).wait()
+    await expect(paint.finishSkin(id, '0x', 0, 0)).to.be.revertedWithCustomError(paint, 'BadImage')
+    await expect(paint.finishSkin(id, '0x030100', 0, 0)).to.be.revertedWithCustomError(paint, 'BadImage')
+    await expect(paint.finishSkin(id, img(8002), 0, 0)).to.be.revertedWithCustomError(paint, 'TooBig') // 24,000 + 8,002 > 32,000
+    await (await paint.finishSkin(id, img(8000), 0, 0)).wait()
     await (await paint.setArtist(owner.address, false)).wait()
   })
 
@@ -108,11 +108,11 @@ describe('KLabPaint · K PAINT', function () {
     await (await paint.connect(artist).addToSkin(2, a)).wait()
     await expect(paint.connect(alice).addToSkin(2, b)).to.be.revertedWithCustomError(paint, 'NotArtist')
     await (await paint.connect(artist).addToSkin(2, b)).wait()
-    await expect(paint.connect(alice).applySkin(7, 2)).to.be.revertedWithCustomError(paint, 'SkinNotFinished')
+    await expect(paint.connect(alice).applySkin(7, 2, 0)).to.be.revertedWithCustomError(paint, 'SkinNotFinished')
     expect(await paint.skinImage(2)).to.equal('0x')
-    await expect(paint.connect(alice).finishSkin(2, skinImg)).to.be.revertedWithCustomError(paint, 'NotArtist')
-    await expect(paint.connect(artist).finishSkin(2, skinImg)).to.emit(paint, 'SkinFinished')
-    await expect(paint.connect(artist).finishSkin(2, skinImg)).to.be.revertedWithCustomError(paint, 'SkinFinishedAlready')
+    await expect(paint.connect(alice).finishSkin(2, skinImg, 0, 0)).to.be.revertedWithCustomError(paint, 'NotArtist')
+    await expect(paint.connect(artist).finishSkin(2, skinImg, 0, 0)).to.emit(paint, 'SkinFinished')
+    await expect(paint.connect(artist).finishSkin(2, skinImg, 0, 0)).to.be.revertedWithCustomError(paint, 'SkinFinishedAlready')
     expect(await paint.skinImage(2)).to.equal(skinImg)
     await expect(paint.connect(artist).addToSkin(2, b)).to.be.revertedWithCustomError(paint, 'SkinFinishedAlready')
     expect(await paint.skinData(2)).to.equal(a + b.slice(2))
@@ -123,13 +123,13 @@ describe('KLabPaint · K PAINT', function () {
     const late = Number(await paint.skinCount())
     await (await paint.connect(artist).addToSkin(late, enc([[1, 10]]))).wait()
     await (await paint.setArtist(artist.address, false)).wait()
-    await expect(paint.connect(artist).finishSkin(late, img(40))).to.be.revertedWithCustomError(paint, 'NotArtist')
+    await expect(paint.connect(artist).finishSkin(late, img(40), 0, 0)).to.be.revertedWithCustomError(paint, 'NotArtist')
     await (await paint.setArtist(artist.address, true)).wait()
   })
 
   it('lets any holder apply a finished skin for free, and keeps the paint when the K1N0 changes hands', async () => {
-    await expect(paint.connect(alice).applySkin(7, 99)).to.be.revertedWithCustomError(paint, 'NoSkin')
-    await expect(paint.connect(alice).applySkin(7, 2)).to.emit(paint, 'Painted').withArgs(7, alice.address, 2, 150, 0)
+    await expect(paint.connect(alice).applySkin(7, 99, 0)).to.be.revertedWithCustomError(paint, 'NoSkin')
+    await expect(paint.connect(alice).applySkin(7, 2, 0)).to.emit(paint, 'Painted').withArgs(7, alice.address, 2, 150, 0)
     const p = await paint.paintOf(7)
     expect([p.density, p.skin]).to.deep.equal([150n, 2n])
     expect(p.data).to.equal(await paint.skinData(2))

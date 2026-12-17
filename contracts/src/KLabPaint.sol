@@ -25,6 +25,14 @@ interface IKLabForPaint {
 /// - Artists approved by THE K.LAB's owner publish skins, at up to 300 px per world unit, in as many
 ///   parts as they need, then finish them with their image (the skin at HOLDER_DENSITY, made by the
 ///   artist's tool; the 3D piece shows the skin in full): a finished skin never changes and anyone can apply it.
+/// - Artists earn from their skins. An open skin is worn for the gas only, and whoever puts it on may add a
+///   tip: all of it goes to the artist. An edition skin is worn by at most `editions` K1N0, each paying its
+///   price once (the number and the price are set when the skin is finished; the artist may lower the
+///   price, never raise it). The right to wear it belongs to the K1N0, not the wallet: that K1N0 wears it
+///   again at any time for the gas only, also after its next holder buys it. On an edition, THE K.LAB keeps
+///   the fee set when the skin was finished (never above MAX_FEE_BPS, 10%; a later change of `fee` only
+///   reaches skins finished after it); tips are never cut. Earnings wait here until withdrawn, also by an
+///   artist no longer approved.
 ///
 /// Format: the 30 faces of the base in a fixed order (faceSize), rows top to bottom, in runs of one
 /// slot: a byte slot << 5 | n, where n 0-30 is a run of n+1 px and n = 31 is followed by v, 1 to 3 bytes of
@@ -46,6 +54,8 @@ contract KLabPaint {
     uint256 public constant MAX_IMAGE_BYTES = 20_000;
     uint256 public constant MAX_TOTAL_BYTES = 32_000;
     uint256 public constant FACES = 30;
+    /// THE K.LAB's share of an edition's price, in basis points: never above 10%
+    uint256 public constant MAX_FEE_BPS = 1_000;
 
     struct Skin {
         address artist;
@@ -54,6 +64,10 @@ contract KLabPaint {
         string name;
         address[] chunks;
         address image;
+        uint96 price; // an edition's price in wei (set when finished; may only go down)
+        uint32 editions; // 0: an open skin; else how many K1N0 may wear it
+        uint32 sold;
+        uint16 fee; // THE K.LAB's share of each edition, fixed when finished (basis points)
     }
 
     struct TokenPaint {
@@ -68,12 +82,23 @@ contract KLabPaint {
     mapping(address => bool) public isArtist;
     Skin[] private _skins; // skin id = index + 1
     mapping(uint256 => TokenPaint) private _paint;
+    /// the edition number K1N0 #id holds of a skin (0: none): its right to wear it, for the gas only
+    mapping(uint256 => mapping(uint32 => uint32)) public editionOf;
+    /// ETH waiting for each artist (tips and editions), and for THE K.LAB
+    mapping(address => uint256) public earnings;
+    uint256 public houseEarnings;
+    uint16 public fee = 1_000;
 
     event ArtistSet(address indexed artist, bool approved);
     event SkinStarted(uint32 indexed skin, address indexed artist, string name, uint16 density);
     event SkinFinished(uint32 indexed skin, uint256 bytes_);
     event Painted(uint256 indexed id, address indexed by, uint32 indexed skin, uint16 density, uint256 bytes_);
     event Cleared(uint256 indexed id, address indexed by);
+    event EditionBought(uint256 indexed id, uint32 indexed skin, uint32 number, uint256 price);
+    event Tipped(uint256 indexed id, uint32 indexed skin, address indexed artist, uint256 amount);
+    event PriceLowered(uint32 indexed skin, uint256 price);
+    event FeeSet(uint256 bps);
+    event Withdrawn(address indexed to, uint256 amount);
 
     error NotOwner();
     error NotHolder();
@@ -86,6 +111,12 @@ contract KLabPaint {
     error SkinNotFinished();
     error BadName();
     error BadImage();
+    error SoldOut();
+    error WrongPrice();
+    error BadEdition();
+    error BadFee();
+    error NothingToWithdraw();
+    error SendFailed();
 
     constructor(IKLabForPaint klab_) {
         klab = klab_;
@@ -115,11 +146,30 @@ contract KLabPaint {
         _refresh(id);
     }
 
-    /// @notice Dress K1N0 #id in a finished skin (free: gas only). Replaces any paint.
-    function applySkin(uint256 id, uint32 skin) external {
+    /// @notice Dress K1N0 #id in a finished skin, with `tip` wei to its artist (0: none). Replaces any paint.
+    /// An open skin, or an edition this K1N0 already holds, costs the gas only: send exactly the tip. An
+    /// edition not held yet: send exactly its price plus the tip (a price changed meanwhile reverts, so
+    /// nobody pays what they did not see), and this K1N0 gets the next edition number for good.
+    function applySkin(uint256 id, uint32 skin, uint256 tip) external payable {
         _onlyHolder(id);
         Skin storage s = _skin(skin);
         if (!s.finished) revert SkinNotFinished();
+        uint256 price = 0;
+        if (s.editions != 0 && editionOf[id][skin] == 0) {
+            if (s.sold >= s.editions) revert SoldOut();
+            price = s.price;
+            uint32 number = ++s.sold;
+            editionOf[id][skin] = number;
+            uint256 cut = (price * s.fee) / 10_000;
+            houseEarnings += cut;
+            earnings[s.artist] += price - cut;
+            emit EditionBought(id, skin, number, price);
+        }
+        if (msg.value != price + tip) revert WrongPrice();
+        if (tip != 0) {
+            earnings[s.artist] += tip;
+            emit Tipped(id, skin, s.artist, tip);
+        }
         TokenPaint storage p = _paint[id];
         p.skin = skin;
         p.density = s.density;
@@ -181,8 +231,11 @@ contract KLabPaint {
     }
 
     /// @notice Finish a skin of yours with its image (the skin at HOLDER_DENSITY through
-    /// KLabPaintArt.imageFor's rule): from now on it never changes and anyone can apply it
-    function finishSkin(uint32 skin, bytes calldata image) external {
+    /// KLabPaintArt.imageFor's rule): from now on it never changes and anyone can apply it.
+    /// editions 0: an open skin (price 0), worn for the gas only; else at most `editions` K1N0 wear it,
+    /// each paying `price` once (0 too: a limited skin at no price).
+    function finishSkin(uint32 skin, bytes calldata image, uint96 price, uint32 editions) external {
+        if (editions == 0 && price != 0) revert BadEdition();
         Skin storage s = _skin(skin);
         if (s.artist != msg.sender || !isArtist[msg.sender]) revert NotArtist(); // a removed artist finishes nothing
         if (s.finished) revert SkinFinishedAlready();
@@ -190,8 +243,48 @@ contract KLabPaint {
         _checkImage(image);
         if (_length(s.chunks) + image.length > MAX_TOTAL_BYTES) revert TooBig();
         s.image = _write(image);
+        s.price = price;
+        s.editions = editions;
+        s.fee = fee;
         s.finished = true;
         emit SkinFinished(skin, _length(s.chunks));
+    }
+
+    /// @notice Lower the price of an edition skin of yours (never raise it)
+    function lowerPrice(uint32 skin, uint96 price) external {
+        Skin storage s = _skin(skin);
+        if (s.artist != msg.sender) revert NotArtist();
+        if (s.editions == 0 || price >= s.price) revert WrongPrice();
+        s.price = price;
+        emit PriceLowered(skin, price);
+    }
+
+    // ── Earnings ──────────────────────────────────────────────────────────
+
+    /// @notice Your tips and editions, sent to `to` (yourself, or any address of yours)
+    function withdraw(address to) external {
+        uint256 amount = earnings[msg.sender];
+        if (amount == 0) revert NothingToWithdraw();
+        earnings[msg.sender] = 0;
+        _send(to, amount);
+    }
+
+    /// @notice THE K.LAB's share of the editions, sent to THE K.LAB's owner
+    function withdrawHouse() external {
+        address to = klab.owner();
+        if (msg.sender != to) revert NotOwner();
+        uint256 amount = houseEarnings;
+        if (amount == 0) revert NothingToWithdraw();
+        houseEarnings = 0;
+        _send(to, amount);
+    }
+
+    /// @notice THE K.LAB's share of the editions of skins finished from now on (at most MAX_FEE_BPS)
+    function setFee(uint16 bps) external {
+        if (msg.sender != klab.owner()) revert NotOwner();
+        if (bps > MAX_FEE_BPS) revert BadFee();
+        fee = bps;
+        emit FeeSet(bps);
     }
 
     // ── Reading ───────────────────────────────────────────────────────────
@@ -214,6 +307,17 @@ contract KLabPaint {
     function skinInfo(uint32 skin) external view returns (address artist, string memory name, uint16 density, bool finished, uint256 bytes_) {
         Skin storage s = _skin(skin);
         return (s.artist, s.name, s.density, s.finished, _length(s.chunks));
+    }
+
+    /// @notice An edition skin's price and size: editions 0 for an open skin
+    function skinSale(uint32 skin) external view returns (uint256 price, uint32 editions, uint32 sold) {
+        Skin storage s = _skin(skin);
+        return (s.price, s.editions, s.sold);
+    }
+
+    /// @notice THE K.LAB's share of a skin's editions, fixed when it was finished (basis points)
+    function skinFee(uint32 skin) external view returns (uint256) {
+        return _skin(skin).fee;
     }
 
     function skinData(uint32 skin) external view returns (bytes memory) {
@@ -281,6 +385,12 @@ contract KLabPaint {
             ptr := create(0, add(code, 32), mload(code))
         }
         if (ptr == address(0)) revert TooBig();
+    }
+
+    function _send(address to, uint256 amount) private {
+        (bool ok, ) = to.call{value: amount}("");
+        if (!ok) revert SendFailed();
+        emit Withdrawn(to, amount);
     }
 
     function _length(address[] storage chunks) private view returns (uint256 n) {

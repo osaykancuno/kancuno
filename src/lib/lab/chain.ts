@@ -440,6 +440,11 @@ const PAINT_ERRORS: Record<string, string> = {
   '0x305d5a1a': 'This skin is not finished yet.',
   '0x34498c95': 'This skin is already finished: it never changes.',
   '0xd5a28dc7': 'This skin does not exist.',
+  '0x52df9fe5': 'Every edition of this skin is taken.',
+  '0xf7760f25': 'The price of this skin changed. Look again and try again.',
+  '0x05d1bb75': 'An open skin has no price: set editions to give it one.',
+  '0xd0d04f60': 'Nothing to withdraw yet.',
+  '0x81063e51': 'The ETH could not be sent to this address.',
 }
 const hexOf = (b: Uint8Array) => Array.from(b, v => v.toString(16).padStart(2, '0')).join('')
 const encBytes = (b: Uint8Array) => word(b.length) + hexOf(b).padEnd(Math.ceil(b.length / 32) * 64, '0')
@@ -466,12 +471,19 @@ export function skinStarted(r: { logs: { address: string; topics: string[] }[] }
 /** KLabPaint.addToSkin(skin, part): up to 24,000 bytes, in order */
 export const sendAddToSkin = (w: Eip1193, from: string, skin: number, part: Uint8Array) =>
   send(w, { from, to: KPAINT.address, data: '0xa28a5fed' + word(skin) + word(64) + encBytes(part) }, PAINT_ERRORS)
-/** KLabPaint.finishSkin(skin, image): from then on the skin never changes and anyone can apply it */
-export const sendFinishSkin = (w: Eip1193, from: string, skin: number, image: Uint8Array) =>
-  send(w, { from, to: KPAINT.address, data: '0xcca1fc2b' + word(skin) + word(64) + encBytes(image) }, PAINT_ERRORS)
-/** KLabPaint.applySkin(id, skin): K1N0 #id wears the skin (gas only) */
-export const sendApplySkin = (w: Eip1193, from: string, id: number, skin: number) =>
-  send(w, { from, to: KPAINT.address, data: '0x4fa7b453' + word(id) + word(skin) }, PAINT_ERRORS)
+/** KLabPaint.finishSkin(skin, image, price, editions): from then on the skin never changes and anyone can
+ *  apply it; editions 0 = an open skin (price 0), else at most `editions` K1N0, each paying `price` once */
+export const sendFinishSkin = (w: Eip1193, from: string, skin: number, image: Uint8Array, price: bigint, editions: number) =>
+  send(w, { from, to: KPAINT.address, data: '0x7708ad88' + word(skin) + word(128) + word(price) + word(editions) + encBytes(image) }, PAINT_ERRORS)
+/** KLabPaint.applySkin(id, skin, tip): sends exactly `price` (an edition this K1N0 holds none of yet, as
+ *  last read; a changed price makes it fail, never charge more) plus the tip, all of it to the artist */
+export function sendApplySkin(w: Eip1193, from: string, id: number, skin: number, price = BigInt(0), tip = BigInt(0)) {
+  const value = price + tip
+  return send(w, { from, to: KPAINT.address, data: '0xb530412c' + word(id) + word(skin) + word(tip), ...(value > BigInt(0) ? { value: '0x' + value.toString(16) } : {}) }, PAINT_ERRORS)
+}
+/** KLabPaint.withdraw(to): the caller's tips and editions, sent to `to` */
+export const sendWithdraw = (w: Eip1193, from: string, to = from) =>
+  send(w, { from, to: KPAINT.address, data: '0x51cff8d9' + word(BigInt(to)) }, PAINT_ERRORS)
 
 const kcall = (data: string) => rpc('eth_call', [{ to: KPAINT.address, data }, 'latest'])
 /** An approved artist may publish skins */
@@ -496,6 +508,23 @@ export async function listSkins(): Promise<SkinInfo[]> {
     out.push(...(await Promise.all(ids.map(skinInfo))))
   }
   return out
+}
+/** An edition skin's price (wei), size and editions taken: editions 0 for an open skin */
+export async function skinSale(id: number): Promise<{ price: bigint; editions: number; sold: number }> {
+  const h = await kcall('0xb05f9445' + word(id))
+  return { price: decUint(h, 0), editions: Number(decUint(h, 1)), sold: Number(decUint(h, 2)) }
+}
+/** The edition of a skin K1N0 #id holds (0: none) */
+export async function editionOf(id: number, skin: number): Promise<number> {
+  return Number(decUint(await kcall('0x87dcb8bc' + word(id) + word(skin))))
+}
+/** ETH waiting for an artist (wei) */
+export async function earningsOf(who: string): Promise<bigint> {
+  return decUint(await kcall('0x543fd313' + word(BigInt(who))))
+}
+/** THE K.LAB's share of an edition's price, in basis points */
+export async function houseFee(): Promise<number> {
+  return Number(decUint(await kcall('0xddca3f43')))
 }
 /** A skin's runs (KLabPaint's format, at its density) */
 export async function skinData(id: number): Promise<Uint8Array> {
