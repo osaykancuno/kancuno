@@ -118,7 +118,7 @@ export default function K1N0Studio({ onFree }: { onFree: () => void }) {
         </Section>
 
         <Section title="Colours">
-          <p className="lab-note">Four colours from the 16 of the palette. They are fixed forever at mint, and each combination can be minted once.</p>
+          <p className="lab-note">Four colours from the 16 of the palette. They are fixed forever at the reveal, and each combination can be revealed once.</p>
           {SLOTS.map((name, slot) => (
             <div key={name} className="k1s-slot" role="radiogroup" aria-label={`${name} colour`}>
               <span className="lab-label">{name}</span>
@@ -136,7 +136,7 @@ export default function K1N0Studio({ onFree }: { onFree: () => void }) {
         </Section>
 
         <Section title="Look">
-          <p className="lab-note">An effect for each colour, a motion and a finish for the whole K1N0 (made only of its own colours), the speed and the 3D view. It is the first look of your K1N0; after the mint you can change it on-chain whenever you like.</p>
+          <p className="lab-note">An effect for each colour, a motion and a finish for the whole K1N0 (made only of its own colours), the speed and the 3D view. It is the first look of your K1N0; after the reveal you can change it on-chain whenever you like.</p>
           <div className="tv-fx">
             {SLOTS.map((name, slot) => (
               <label key={name} className="tv-fx__row">

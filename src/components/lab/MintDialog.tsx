@@ -110,7 +110,7 @@ export function MintPanel({ note }: { note?: string }) {
       {check.problems.length > 0 && <ul className="mcheck__list mcheck__list--bad">{check.problems.map(p => <li key={p}>{p}</li>)}</ul>}
       {state === 'taken' && (
         <>
-          <p className="lab-note">Each combination can be minted once. Change one of the four colours to make your own, or <Link href={`/token?id=${taken}`}><Zt>{`see K1N0 #${taken}`}</Zt></Link>.</p>
+          <p className="lab-note">Each combination can be revealed once. Change one of the four colours to make your own, or <Link href={`/token?id=${taken}`}><Zt>{`see K1N0 #${taken}`}</Zt></Link>.</p>
           <button type="button" className="lab-btn lab-btn--sm" onClick={findFree} disabled={finding}>{finding ? 'Looking…' : 'Find open colours'}</button>
           {findError && <p className="lab-error" role="alert">{findError}</p>}
         </>
@@ -118,7 +118,7 @@ export function MintPanel({ note }: { note?: string }) {
       {check.changes.length > 0 && (
         <>
           <ul className="mcheck__list">{check.changes.map(c => <li key={c}>{c}</li>)}</ul>
-          <button type="button" className="lab-btn lab-btn--sm" onClick={() => set(mintReady(design))}>Make it mint-ready</button>
+          <button type="button" className="lab-btn lab-btn--sm" onClick={() => set(mintReady(design))}>Make it ready to reveal</button>
         </>
       )}
       {check.notMinted.length > 0 && (

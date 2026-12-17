@@ -126,7 +126,7 @@ export default function KEditor() {
         <Section title="Mode">
           <Seg label="Editing" value="free" options={[{ value: 'k1n0', label: 'K1N0 · on-chain ready' }, { value: 'free', label: 'Open remix' }]}
             onChange={v => { if (v === 'k1n0') toMintMode() }} />
-          <p className="lab-note"><Zt>Open remix: everything can change, any colour on any block and every effect of the NFT, CC0, for your own work. K1N0 mode keeps the black X and blocks and the 16 colours, so the design can be minted exactly as shown.</Zt></p>
+          <p className="lab-note"><Zt>Open remix: everything can change, any colour on any block and every effect of the NFT, CC0, for your own work. K1N0 mode keeps the black X and blocks and the 16 colours, so the design can be revealed exactly as shown.</Zt></p>
         </Section>
 
         <Section title="Layers">
@@ -195,7 +195,7 @@ export default function KEditor() {
                           key={i}
                           type="button"
                           className="lab-cube"
-                          style={{ left: (h.x - 32.5) * 2.66, top: (h.y - 23) * 2.9, background: d.head.cubes[i] }}
+                          style={{ left: `calc(${(h.x - 32.5) * 2.66}px * var(--cs, 1))`, top: `calc(${(h.y - 23) * 2.9}px * var(--cs, 1))`, background: d.head.cubes[i] }}
                           aria-pressed={cube === i}
                           aria-label={`Square ${i + 1}, row ${h.row + 1}: ${d.head.cubes[i]}`}
                           onClick={() => setCube(i)}

@@ -966,6 +966,11 @@ html[data-reveal], html[data-reveal] body { overflow: hidden; }
   .lab .k1-slot__swatches { gap: 10px; }
   .lab .lab-swatches { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 10px; }
   .lab .lab-swatch { width: auto; min-width: 44px; min-height: 44px; }
+  .lab .lab-color input[type='color'] { width: 44px; height: 44px; }
+  /* K Editor: the layer rows and the seven head squares (the same little head, 1.65x larger) */
+  .lab .lab-layer__pick { min-height: 44px; }
+  .lab .lab-cubes { --cs: 1.65; width: calc(96px * 1.65); height: calc(88px * 1.65); }
+  .lab .lab-cube { width: calc(29px * 1.65); height: calc(27px * 1.65); }
   .lab .lab-check, .lab .kc-check { min-height: 44px; }
   .lab .lab-check input, .lab .kc-check input { width: 22px; height: 22px; }
   .lab input[type='range'] { height: 44px; } /* the whole 44px band takes the touch */
