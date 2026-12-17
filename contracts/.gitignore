@@ -7,3 +7,4 @@ deploy/owner.html
 deploy/Owner page.cmd
 scripts/owner-template.html
 scripts/build-owner-page.cjs
+scripts/owner-page-fork-check.cjs
