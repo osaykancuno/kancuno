@@ -1,0 +1,31 @@
+// k1n0.art/klab/card/N: the link preview of K1N0 #N on X and elsewhere, a 1200×630 PNG with the image the
+// contract draws. A number not minted yet shows THE K.LAB's own preview.
+import { dataOf, isMinted, KLAB, tokenMeta } from '@/lib/lab/chain'
+import { LAB_OG_IMAGE } from '@/lib/lab/meta'
+import { decodeData, MAX_SUPPLY } from '@/lib/lab/onchain'
+import { cardPng } from '@/lib/lab/card'
+
+export const maxDuration = 30
+const wait = (ms: number) => new Promise(r => setTimeout(r, ms))
+const lab = () => new Response(null, { status: 307, headers: { location: LAB_OG_IMAGE.url, 'cache-control': 'no-store' } })
+
+export async function GET(_: Request, { params }: { params: Promise<{ id: string }> }) {
+  const raw = (await params).id
+  const id = /^\d{1,4}$/.test(raw) ? Number(raw) : -1
+  if (!KLAB.live || id < 0 || id > MAX_SUPPLY) return new Response(null, { status: 404, headers: { 'cache-control': 'no-store' } })
+  // right after a reveal a public RPC may lag a block or two, and X keeps the first preview it sees
+  for (let i = 0; i < 3; i++) {
+    try {
+      if (await isMinted(id)) {
+        const [hex, meta] = await Promise.all([dataOf(id), tokenMeta(id)])
+        const m = /^data:image\/(?:svg\+xml|png);base64,([A-Za-z0-9+/=]+)$/.exec(meta.image)
+        if (!m) return lab()
+        const { colours, title } = decodeData(hex)
+        const png = await cardPng({ id, title, colours, image: Buffer.from(m[1], 'base64') })
+        return new Response(new Uint8Array(png), { headers: { 'content-type': 'image/png', 'cache-control': 'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400' } })
+      }
+    } catch { /* the network: once more, then THE K.LAB's preview */ }
+    if (i < 2) await wait(1500)
+  }
+  return lab()
+}

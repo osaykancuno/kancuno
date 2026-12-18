@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from 'react'
 import { dataHex, K1N0, type Colours, type Look } from '@/lib/lab/onchain'
 import { sfxRevealFlood, sfxRevealIgnite, sfxRevealLand, unlockSfx } from '@/lib/sfx'
 import K1N0Piece from './K1N0Piece'
+import ShareX from './ShareX'
 import { tokenMarketUrl, txUrl } from '@/lib/lab/chain'
 import { ASSEMBLE, type RevealScene } from '@/lib/lab/reveal3d'
 import { Zt } from './Zt'
@@ -103,8 +104,7 @@ export default function RevealStage({ colours, look, id, title, hash, confirmed,
   const joining = elapsed < 2.0 ? 'One X.' : elapsed < 3.8 ? 'Seven blocks.' : 'Four colours of your own.'
   const slow = !confirmed && elapsed > ASSEMBLE.end + 45 // a busy network: say it is fine
 
-  const shareText = encodeURIComponent(`K1N0 #${id} is alive. Revealed in THE K.LAB by @OsayKancuno: four colours that are mine, fully on-chain, and a look I can keep changing.`)
-  const shareUrl = encodeURIComponent(`https://k1n0.art/token?id=${id}`)
+  const shareText = `K1N0 #${id} is alive. Revealed in THE K.LAB by @OsayKancuno: four colours that are mine, fully on-chain, and a look I can keep changing.`
 
   return (
     <dialog ref={ref} className="rvs" aria-label={alive ? `K1N0 #${id} is alive` : `Revealing K1N0 #${id}`} onCancel={onClose} data-alive={alive || undefined} data-piece={piece || undefined}
@@ -134,7 +134,7 @@ export default function RevealStage({ colours, look, id, title, hash, confirmed,
             <p className="rvs__line rvs__line--alive">{title ? <>“{title}” is alive.</> : 'is alive.'}</p>
             <div className="lab-row rvs__cta">
               <Link className="lab-btn lab-btn--primary" href={`/token?id=${id}`} onClick={onClose}>Give it a look</Link>
-              <a className="lab-btn" href={`https://x.com/intent/post?text=${shareText}&url=${shareUrl}`} target="_blank" rel="noopener noreferrer">Share on X</a>
+              <ShareX id={id} text={shareText} warm />
               <a className="lab-btn lab-btn--ghost" href={tokenMarketUrl(id)} target="_blank" rel="noopener noreferrer">OpenSea</a>
             </div>
             {motto && <p className="rvs__motto">STAY CREATIVE.</p>}

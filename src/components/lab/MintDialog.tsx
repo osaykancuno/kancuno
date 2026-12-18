@@ -12,13 +12,14 @@ import {
   coloursFromDesign, cleanName, isDefaultName, dataHex, hasArtistName, INK, K1N0, lookFromDesign, MAX_SUPPLY, mintCheck, mintReady, NAMES, SLOTS, validColours, withColours, type Colours,
 } from '@/lib/lab/onchain'
 import {
-  coloursTaken, connect, contractUrl, ensureChain, explain, freeNumbers, KLAB, PASS, passesOf, readMintState, sendReveal,
+  AGENT, coloursTaken, connect, contractUrl, ensureChain, explain, freeNumbers, KLAB, PASS, passesOf, readMintState, sendReveal,
   short, tokenMarketUrl, txUrl, waitMinted, type MintState,
 } from '@/lib/lab/chain'
 import { useLab } from '@/lib/lab/store'
 import { headLine, numberLine, RARITY_LIVE } from '@/lib/lab/rarity'
 import { useSession } from '@/lib/lab/session'
 import K1N0Piece from './K1N0Piece'
+import ShareX from './ShareX'
 import RevealStage from './RevealStage'
 import { unlockSfx } from '@/lib/sfx'
 import { WalletList } from './LabLogin'
@@ -167,7 +168,7 @@ export default function MintDialog({ onClose }: { onClose: () => void }) {
   const abort = useRef<AbortController | null>(null)
   const typed = useRef(false)
   const alive = useRef(true)
-  useEffect(() => () => { alive.current = false }, [])
+  useEffect(() => { alive.current = true; return () => { alive.current = false } }, []) // set again: in development React mounts twice
 
   // the number: a free one at random, or the one the visitor types
   const [free, setFree] = useState<number[] | null>(null)
@@ -287,8 +288,7 @@ export default function MintDialog({ onClose }: { onClose: () => void }) {
     } catch { if (alive.current) setNetError(true) } finally { if (alive.current) setFinding(false) }
   }
   const carry = `#k1n0=${data.slice(2, 10)}`
-  const shareText = encodeURIComponent(`My K1N0 #${minted} from THE K.LAB by @OsayKancuno: four colours that are mine, fully on-chain, and a look I can keep changing.`)
-  const shareUrl = encodeURIComponent(`https://k1n0.art/token?id=${minted}`)
+  const shareText = `My K1N0 #${minted} from THE K.LAB by @OsayKancuno: four colours that are mine, fully on-chain, and a look I can keep changing.`
 
   return (
     // Closing is always possible: a transaction already sent goes on in the wallet
@@ -312,7 +312,7 @@ export default function MintDialog({ onClose }: { onClose: () => void }) {
               <div className="lab-row">
                 <Link className="lab-btn lab-btn--primary" href={`/token?id=${minted}`} onClick={onClose}>Give it a look</Link>
                 <button type="button" className="lab-btn" onClick={() => setStage(true)}>Watch the reveal again</button>
-                <a className="lab-btn" href={`https://x.com/intent/post?text=${shareText}&url=${shareUrl}`} target="_blank" rel="noopener noreferrer">Share on X</a>
+                <ShareX id={minted} text={shareText} warm />
                 <a className="lab-btn lab-btn--ghost" href={tokenMarketUrl(minted)} target="_blank" rel="noopener noreferrer">OpenSea</a>
               </div>
               <a className="lab-note" href={txUrl(hash)} target="_blank" rel="noopener noreferrer">Transaction on Etherscan ↗</a>
@@ -435,6 +435,7 @@ export default function MintDialog({ onClose }: { onClose: () => void }) {
                 <ul>
                   <li>A <Zt>K1N0</Zt> in your four colours, fixed forever and drawn by the contract: a 3D image and an interactive 3D piece you can turn, no IPFS, no server.</li>
                   <li>A living look: after the reveal, give each colour an effect (glow, pulse, float, neon, metal…), the whole K1N0 a motion and a finish made of its own colours (neon, toon, pixel, pop art, sketch, riso, stained glass…), set the speed and the view. The colours never change. Each new look costs only gas, shows on-chain and on OpenSea, and stays in its story with your name on it.</li>
+                  {AGENT.live && <li>An agent of its own: the reveal registers it on Ethereum (ERC-8004) with a character read from its colours and its look, and opens its wallet. Both follow the <Zt>K1N0</Zt>: whoever holds it controls them.</li>}
                   <li>When it changes hands, its story goes on: the next holder adds their looks.</li>
                   <li>The pass stays with THE K.LAB&apos;s redeem contract for good, so it can never be used twice. If anything is wrong (a number or colours just taken), nothing happens and the pass stays yours.</li>
                   {KLAB.live && <li><a href={contractUrl()} target="_blank" rel="noopener noreferrer">The contract on Etherscan ↗</a></li>}

@@ -208,6 +208,17 @@ export function decodeLook(h: string): Look {
   return { fx: [b[0], b[1], b[2], b[3]], speed: b[4] & 3, yaw: ((b[5] << 24) >> 24) * 2, pitch: b[6], zoom: b[7], motion: (b[4] >> 2) & 3, finish: b[4] >> 4 }
 }
 
+/** KLab.dataOf read back: colours (4) · look (8) · looks (2) · title */
+export function decodeData(hex: string): { colours: Colours; look: Look; title: string } {
+  const h = hex.slice(2)
+  const n = parseInt(h.slice(28, 30), 16) || 0
+  return {
+    colours: coloursFrom('0x' + h.slice(0, 8)),
+    look: decodeLook('0x' + h.slice(8, 24)),
+    title: String.fromCharCode(...(h.slice(30, 30 + n * 2).match(/.{2}/g) ?? []).map(x => parseInt(x, 16))),
+  }
+}
+
 /** The data the renderer and the 3D piece draw from (KLab.dataOf): colours · look · looks · title */
 export function dataHex(c: Colours, look: Look, looks = 1, title = ''): string {
   const t = cleanName(title)

@@ -6,7 +6,7 @@ import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { Zt } from './Zt'
 import { WalletList } from './LabLogin'
-import { PASS, passesOf, short } from '@/lib/lab/chain'
+import { AGENT, PASS, passesOf, short } from '@/lib/lab/chain'
 import { useSession } from '@/lib/lab/session'
 import { MAX_SUPPLY } from '@/lib/lab/onchain'
 
@@ -92,6 +92,7 @@ export default function RevealView() {
             <ol className="rv-steps">
               {STEPS.map(s => <li key={s.n}><span className="lab-label">{s.n}</span><strong>{s.name}</strong><span><Zt>{s.text}</Zt></span></li>)}
             </ol>
+            {AGENT.live && <p className="lab-note"><Zt>Every K1N0 is born an agent too, with a character and a wallet of its own: whoever holds the K1N0 controls them.</Zt></p>}
             <p className="lab-note"><Zt>{`${MAX_SUPPLY.toLocaleString('en')} K1N0 in all, plus #0. The pass is the only way to mint one.`}</Zt></p>
           </section>
         </aside>

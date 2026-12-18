@@ -22,9 +22,9 @@ describe('KLabPassRedeem · pass → K1N0', function () {
     const renderer = await (await f('KLabRenderer')).deploy(await art.getAddress(), await viewer.getAddress())
     klab = await (await f('KLab')).deploy(await renderer.getAddress(), owner.address, LOGO, 'K4NCUN0')
     pass = await (await f('MockPass721')).deploy()
-    redeem = await (await f('KLabPassRedeem')).deploy(await klab.getAddress(), await pass.getAddress(), false)
+    redeem = await (await f('KLabPassRedeem')).deploy(await klab.getAddress(), await pass.getAddress(), false, ethers.ZeroAddress)
     pass1155 = await (await f('MockPass1155')).deploy()
-    redeem1155 = await (await f('KLabPassRedeem')).deploy(await klab.getAddress(), await pass1155.getAddress(), true)
+    redeem1155 = await (await f('KLabPassRedeem')).deploy(await klab.getAddress(), await pass1155.getAddress(), true, ethers.ZeroAddress)
     await pass.mint(alice.address, 5) // passes #1-#5
     await pass1155.mint(alice.address, 1, 3)
   })

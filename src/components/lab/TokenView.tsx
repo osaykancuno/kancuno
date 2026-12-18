@@ -8,15 +8,17 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { defaultDesign } from '@/lib/lab/design'
 import {
-  BG_FX, coloursFrom, dataHex, decodeLook, designFromColours, encodeLook, FINISHES, HEAD_FX, K1N0, MAX_SUPPLY, MOTIONS, NAMES, SLOTS, SPEEDS, type Colours, type Look,
+  BG_FX, dataHex, decodeData, decodeLook, designFromColours, encodeLook, FINISHES, HEAD_FX, K1N0, MAX_SUPPLY, MOTIONS, NAMES, SLOTS, SPEEDS, type Colours, type Look,
 } from '@/lib/lab/onchain'
 import {
-  canSetLook, collectionUrl, contractUrl, dataOf, ensureChain, explain, isMinted, KLAB, lookHistory, looksTotal, ownerOf, sendLook, short,
+  AGENT, canSetLook, collectionUrl, contractUrl, dataOf, ensureChain, explain, isMinted, KLAB, lookHistory, looksTotal, ownerOf, revealedBy, sendLook, short,
   tokenMarketUrl, tokenMeta, txUrl, waitTx, type LookEntry,
 } from '@/lib/lab/chain'
 import { useSession } from '@/lib/lab/session'
 import { useLab } from '@/lib/lab/store'
+import AgentPanel from './AgentPanel'
 import K1N0Piece from './K1N0Piece'
+import ShareX from './ShareX'
 import { Range, Seg } from './controls'
 
 interface Loaded {
@@ -28,17 +30,9 @@ interface Loaded {
   traits: { trait_type: string; value: string | number }[]
   history: LookEntry[]
 }
-type Tab = 'look' | 'story' | 'details'
+type Tab = 'look' | 'story' | 'agent' | 'details'
+const TABS: Tab[] = AGENT.live ? ['look', 'story', 'agent', 'details'] : ['look', 'story', 'details']
 
-const parseData = (hex: string) => {
-  const h = hex.slice(2)
-  const tlen = parseInt(h.slice(28, 30), 16)
-  return {
-    colours: coloursFrom('0x' + h.slice(0, 8)),
-    look: decodeLook('0x' + h.slice(8, 24)),
-    title: String.fromCharCode(...(h.slice(30, 30 + tlen * 2).match(/.{2}/g) ?? []).map(x => parseInt(x, 16))),
-  }
-}
 const when = (t: number) => new Date(t * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 const lookSummary = (l: Look) =>
   [`bg ${BG_FX[l.fx[0]]}`, ...[1, 2, 3].map(i => `${SLOTS[i].toLowerCase()} ${HEAD_FX[l.fx[i]]}`), SPEEDS[l.speed], ...(l.motion ? [MOTIONS[l.motion]] : []), ...(l.finish ? [FINISHES[l.finish]] : [])].join(' · ')
@@ -73,6 +67,7 @@ export default function TokenView() {
   const fromEcho = params.get('from') === 'echo' // the look was made in T.07 Echo
   const [data, setData] = useState<Loaded | null>(null)
   const [error, setError] = useState('')
+  const [unrevealed, setUnrevealed] = useState(false) // a number with no K1N0 yet: a pass can reveal it
   const [goto, setGoto] = useState('')
   const [draft, setDraft] = useState<Look | null>(null) // the look being tried
   const [fromLink, setFromLink] = useState(false)
@@ -99,6 +94,7 @@ export default function TokenView() {
   useEffect(() => {
     setData(null)
     setError('')
+    setUnrevealed(false)
     if (!KLAB.live || !has) return
     if (id > MAX_SUPPLY) { setError(`There is no K1N0 #${id}: numbers go from 0 to ${MAX_SUPPLY.toLocaleString('en')}.`); return }
     let alive = true
@@ -108,12 +104,18 @@ export default function TokenView() {
       try {
         const [hex, owner, history] = await Promise.all([dataOf(id), ownerOf(id), lookHistory(id)])
         if (!history.length) throw new Error('lagging node') // every K1N0 has at least its first look
+        // the first look of a revealed K1N0 is written under the reveal contract: show who made it
+        if (AGENT.live && history.some(h => h.by.toLowerCase() === AGENT.contract)) {
+          const who = await revealedBy(id).catch(() => '')
+          if (who) history.forEach(h => { if (h.by.toLowerCase() === AGENT.contract) h.by = who })
+        }
         const meta = await tokenMeta(id).catch(() => null) // heavy call: the page works without it
-        const p = parseData(hex)
+        const p = decodeData(hex)
         if (alive) {
           // only an image data URL is shown or offered as a download (never a link of another kind)
           const image = typeof meta?.image === 'string' && /^data:image\/(svg\+xml|png);/.test(meta.image) ? meta.image : ''
-          setError('') // a "not minted yet" shown while re-checking a fresh mint goes away
+          setUnrevealed(false)
+          setError('') // a "not revealed yet" shown while re-checking a fresh mint goes away
           setData({ ...p, owner, image, traits: Array.isArray(meta?.attributes) ? meta.attributes : [], history })
           const fresh = !!shared && appliedLink.current !== `${id}:${shared}`
           const linked = fresh ? lookFromParam(shared) : null
@@ -127,9 +129,10 @@ export default function TokenView() {
         const notMinted = /0x79d93f49/.test(JSON.stringify((e as { data?: unknown })?.data ?? '')) || (await isMinted(id).catch(() => true)) === false
         if (!alive) return
         // say it at once (most numbers are simply not minted); keep re-checking in case a fresh mint is lagging
-        if (notMinted) setError(`K1N0 #${id} is not minted yet.`)
+        setUnrevealed(notMinted && id > 0)
+        if (notMinted) setError(`K1N0 #${id} is not revealed yet.`)
         if (tries > 0) { await new Promise(r => setTimeout(r, notMinted ? 2500 : 4000)); return load(tries - 1) }
-        setError(notMinted ? `K1N0 #${id} is not minted yet.` : 'Ethereum could not be read right now. Reload the page to try again.')
+        setError(notMinted ? `K1N0 #${id} is not revealed yet.` : 'Ethereum could not be read right now. Reload the page to try again.')
       }
     }
     load(3)
@@ -215,7 +218,7 @@ export default function TokenView() {
 
   const looks = data ? looksTotal(data.history) : 0
   const youHold = holder === true
-  const share = encodeURIComponent(`K1N0 #${id} on THE K.LAB: fully on-chain, and its look keeps changing.`)
+  const share = `K1N0 #${id} on THE K.LAB: fully on-chain, and its look keeps changing.`
 
   return (
     <div className="lab-tool tv">
@@ -244,7 +247,12 @@ export default function TokenView() {
             <div className="lab-stage tv-stage">
               {data && shown
                 ? <K1N0Piece data={shown} label={`K1N0 #${id} in 3D: drag to turn it`} />
-                : <p className="lab-note" style={{ padding: 24 }}><Zt>{error || (has ? 'Reading Ethereum…' : 'Choose a K1N0 above.')}</Zt></p>}
+                : (
+                  <div className="tv-empty">
+                    <p className="lab-note"><Zt>{error || (has ? 'Reading Ethereum…' : 'Choose a K1N0 above.')}</Zt></p>
+                    {unrevealed && <Link className={AGENT.live ? 'lab-btn lab-btn--primary' : 'lab-btn'} href="/reveal">{AGENT.live ? 'Reveal it' : 'Reveal it · Coming soon'}</Link>}
+                  </div>
+                )}
               {draft && <span className="tv-badge">{fromLink ? (fromEcho ? 'Echo · preview' : 'Shared look · preview') : 'New look · preview'}</span>}
             </div>
             {data && (
@@ -252,7 +260,7 @@ export default function TokenView() {
                 <p className="lab-note tv-hint">{draft ? 'Only you see this look until the holder saves it on-chain.' : 'Drag to turn it, scroll to zoom, double-click for its view.'}</p>
                 <div className="tv-actions">
                   <a className="lab-btn lab-btn--sm" href={tokenMarketUrl(id)} target="_blank" rel="noopener noreferrer">OpenSea<span className="lab-sr"> (opens in a new tab)</span></a>
-                  <a className="lab-btn lab-btn--sm" href={`https://x.com/intent/post?text=${share}&url=${encodeURIComponent(pageUrl())}`} target="_blank" rel="noopener noreferrer">Share on X<span className="lab-sr"> (opens in a new tab)</span></a>
+                  <ShareX id={id} text={share} small />
                   <button type="button" className="lab-btn lab-btn--sm" onClick={() => copy(pageUrl(), 'Link copied.')}>Copy link</button>
                   <button type="button" className="lab-btn lab-btn--sm lab-btn--ghost" onClick={remix}>Open in the K Editor</button>
                 </div>
@@ -274,18 +282,17 @@ export default function TokenView() {
               </div>
 
               <div className="tv-tabs" role="tablist" aria-label="K1N0 tools">
-                {([['look', 'Look studio'], ['story', `Story · ${looks}`], ['details', 'Details']] as [Tab, string][]).map(([t, label]) => (
+                {TABS.map(t => (
                   <button key={t} type="button" role="tab" id={`tv-tab-${t}`} aria-controls={`tv-panel-${t}`} aria-selected={tab === t} tabIndex={tab === t ? 0 : -1} className="tv-tab" onClick={() => setTab(t)}
                     onKeyDown={e => {
-                      const order: Tab[] = ['look', 'story', 'details']
                       const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
                       if (!step && e.key !== 'Home' && e.key !== 'End') return
                       e.preventDefault()
-                      const next = e.key === 'Home' ? order[0] : e.key === 'End' ? order[order.length - 1] : order[(order.indexOf(tab) + step + order.length) % order.length]
+                      const next = e.key === 'Home' ? TABS[0] : e.key === 'End' ? TABS[TABS.length - 1] : TABS[(TABS.indexOf(tab) + step + TABS.length) % TABS.length]
                       setTab(next)
                       document.getElementById(`tv-tab-${next}`)?.focus()
                     }}>
-                    {label}
+                    {t === 'look' ? (AGENT.live ? 'Look' : 'Look studio') : t === 'story' ? <>Story<span className="tv-tab__n"> · {looks}</span></> : t === 'agent' ? 'Agent' : 'Details'}
                   </button>
                 ))}
               </div>
@@ -379,6 +386,11 @@ export default function TokenView() {
                     })}
                   </ol>
                 </section>
+              )}
+
+              {tab === 'agent' && (
+                <AgentPanel key={id} id={id} colours={data.colours} look={data.look} title={data.title} youHold={youHold} notHolder={holder === false}
+                  connect={async () => { const a = await connectWallet(); const w = wallet(); return a && w ? { from: a, provider: w.provider } : null }} />
               )}
 
               {tab === 'details' && (

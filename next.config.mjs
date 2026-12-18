@@ -28,7 +28,11 @@ const nextConfig = {
         { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
         { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=(), usb=()' },
       ],
-    }]
+    }, ...['/agent/:id/image', '/klab/agent/:id/image'].map(source => ({
+      // an SVG opened on its own is a page: it may draw, never run or load anything
+      source,
+      headers: [{ key: 'Content-Security-Policy', value: "default-src 'none'; style-src 'unsafe-inline'; img-src data:; frame-ancestors 'none'; sandbox" }],
+    }))]
   },
   async redirects() {
     const move = (from, to, has) => [
@@ -54,7 +58,12 @@ const nextConfig = {
         { source: '/robots.txt', has: onLab, destination: '/klab/robots.txt' },
         { source: '/favicon.ico', has: onLab, destination: '/klab/icon.png' },
       ],
-      afterFiles: [{ source: `/:slug(${SLUGS})`, destination: '/klab/:slug' }],
+      afterFiles: [
+        { source: `/:slug(${SLUGS})`, destination: '/klab/:slug' },
+        // a K1N0's agent file and image: the address KLabPassRedeem writes on-chain, so it must stay
+        { source: '/agent/:id(\\d{1,4})', destination: '/klab/agent/:id' },
+        { source: '/agent/:id(\\d{1,4})/image', destination: '/klab/agent/:id/image' },
+      ],
     }
   },
 }

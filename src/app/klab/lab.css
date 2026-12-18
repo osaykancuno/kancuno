@@ -693,6 +693,16 @@ html[data-lab-sheet], html[data-lab-sheet] body { overflow: hidden; }
 .tv-traits { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .tv-traits li { display: flex; flex-direction: column; padding: 6px 10px; border: 1px solid var(--lab-line); border-radius: var(--lab-r); font-size: 13px; }
 .tv-traits span { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--lab-faint); }
+.tv-empty { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; }
+.share-x { display: inline-flex; align-items: center; gap: 8px; }
+.share-x svg { width: 14px; height: 14px; fill: currentColor; flex: none; }
+/* its agent */
+.ag-block { display: flex; flex-direction: column; gap: 10px; }
+.ag-block + .ag-block { padding-top: 14px; border-top: 1px solid var(--lab-line); }
+.ag-block > p { margin: 0; }
+.ag-address { font-family: var(--font-mono); font-size: 13px; overflow-wrap: anywhere; user-select: all; }
+.ag-traits { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+.ag-traits li::first-letter { text-transform: uppercase; }
 .tv-input { width: 84px; height: 34px; padding: 0 10px; border: 1px solid var(--lab-line-2); border-radius: var(--lab-r); background: var(--lab-panel-2); color: var(--lab-text); font-family: var(--font-mono); }
 .tv .lab-tool__head + .lab-panel { max-width: 640px; }
 @media (max-width: 960px) {
@@ -701,7 +711,7 @@ html[data-lab-sheet], html[data-lab-sheet] body { overflow: hidden; }
   .tv-stage { width: 100%; }
   .tv-head__go { margin-left: 0; }
 }
-@media (max-width: 520px) { .tv-details { grid-template-columns: 1fr; } .tv-fx__row { grid-template-columns: 1fr 1.2fr; } }
+@media (max-width: 520px) { .tv-tab__n { display: none; } .tv-details { grid-template-columns: 1fr; } .tv-fx__row { grid-template-columns: 1fr 1.2fr; } }
 
 .mint__num { display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: 18px; color: var(--lab-text); }
 .mint__num input { width: 88px; height: 38px; padding: 0 10px; border: 1px solid var(--lab-line-2); border-radius: var(--lab-r); background: var(--lab-bg); color: var(--lab-text); font: inherit; }

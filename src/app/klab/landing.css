@@ -224,12 +224,19 @@ a.kl-tool:hover { border-color: var(--k-yellow); background: var(--lab-panel-2);
 /* ── Gallery wall ── */
 .kl-wall { list-style: none; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; }
 @media (max-width: 1100px) { .kl-wall { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-@media (max-width: 560px) { .kl-wall { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .kl-wall__item { display: block; text-decoration: none; padding: 6px; background: var(--lab-panel); border: 1px solid var(--lab-line); border-radius: var(--lab-r); transition: border-color 0.15s, transform 0.2s var(--ease-out); }
 .kl-wall__item:hover { border-color: var(--k-yellow); transform: translateY(-2px); }
 .kl-wall__meta { display: flex; justify-content: space-between; gap: 6px; padding: 8px 2px 2px; font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.04em; color: var(--lab-dim); }
 .kl-wall__meta span:first-child { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--lab-text); }
 .kl-wall__meta span:last-child { flex-shrink: 0; white-space: nowrap; }
+/* phones: four small pieces a row, with no room for the name next to the badge: the badge alone, whole */
+@media (max-width: 560px) {
+  .kl-wall, .kl-panel .kl-wall { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .kl-wall__item { padding: 2px; }
+  .kl-wall__meta { justify-content: center; padding: 6px 0 5px; font-size: 10px; letter-spacing: 0; }
+  .kl-wall__meta span:first-child { display: none; }
+}
+@media (max-width: 350px) { .kl-wall, .kl-panel .kl-wall { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* ── Steps ── */
 .kl-steps { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 24px; }

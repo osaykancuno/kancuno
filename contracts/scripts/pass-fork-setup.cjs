@@ -11,7 +11,7 @@ async function main() {
   await pass.waitForDeployment()
   const block = await ethers.provider.getBlockNumber()
   await (await pass.mint(tester.address, 3)).wait()
-  const redeem = await (await ethers.getContractFactory('KLabPassRedeem')).deploy(KLAB, await pass.getAddress(), false)
+  const redeem = await (await ethers.getContractFactory('KLabPassRedeem')).deploy(KLAB, await pass.getAddress(), false, '0xde152afb7db5373f34876e1499fbd893a82dd336' /* the ERC-8217 adapter: every K1N0 is born an agent */)
   await redeem.waitForDeployment()
   await network.provider.request({ method: 'hardhat_impersonateAccount', params: [owner] })
   await network.provider.request({ method: 'hardhat_setBalance', params: [owner, '0x1000000000000000000'] })

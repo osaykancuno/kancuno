@@ -271,7 +271,7 @@ export default function KSkins({ comp, palette, version, heldId, onPreview, onWo
   const gas = plan ? 3 * 60_000 + (plan.runs.length + plan.image.length) * 217 : 0
   return (
     <Section title="Skins">
-      <p className="lab-note"><Zt>Skins by THE K.LAB&apos;s artists, in each K1N0&apos;s own colours. An open skin costs the gas only. An edition skin is worn by a limited number of K1N0, each paying its price once: that K1N0 keeps it for good, with every holder after you. Any K1N0 can go back to its clay at any time.</Zt></p>
+      <p className="lab-note"><Zt>Skins by THE K.LAB&apos;s artists, in each K1N0&apos;s own colours. An open skin costs the gas only. An edition skin is worn by a limited number of K1N0, each paying its price once: that K1N0 keeps it for good, with every holder after you. Any K1N0 can go back to its clay at any time. A skin cannot be sold or moved on its own: only the K1N0 changes hands, with everything it wears.</Zt></p>
       {skins === null ? <p className="lab-note">Looking for skins…</p> : skins === 'error' ? (
         <p className="lab-note">The skins could not be read. <button type="button" className="lab-btn lab-btn--sm" onClick={reload}>Try again</button></p>
       ) : skins.length === 0 ? <p className="lab-note">No skins yet.</p> : (

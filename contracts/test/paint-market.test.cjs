@@ -81,6 +81,32 @@ describe('KLabPaint · artists earn from skins', function () {
     await expect(paint.connect(alice).applySkin(8, edition, 0)).to.be.revertedWithCustomError(paint, 'WrongPrice')
   })
 
+  it('has no market for skins: nothing in the contract can move, sell or hand one over; only the K1N0 is an NFT', async () => {
+    const { abi } = await require('hardhat').artifacts.readArtifact('KLabPaint')
+    const names = abi.filter(x => x.type === 'function').map(x => x.name)
+    for (const n of names) expect(n, n).not.to.match(/transfer|approve|approval|move|gift|resell|list|ownerOf|balanceOf|supportsInterface|uri/i)
+    // everything that writes, by name: a new one must be looked at with this rule in mind
+    expect(abi.filter(x => x.type === 'function' && !/view|pure/.test(x.stateMutability)).map(x => x.name).sort()).to.deep.equal(
+      ['addToSkin', 'applySkin', 'clear', 'finishSkin', 'lowerPrice', 'paint', 'setArtist', 'setFee', 'startSkin', 'withdraw', 'withdrawHouse'])
+    expect(abi.some(x => x.type === 'event' && /^(Transfer|Approval)/.test(x.name))).to.equal(false)
+    // the holder it was bought by, once the K1N0 is gone, has nothing left: not to wear, not to take off
+    await expect(paint.connect(alice).applySkin(7, edition, 0)).to.be.revertedWithCustomError(paint, 'NotHolder')
+    await expect(paint.connect(alice).clear(7)).to.be.revertedWithCustomError(paint, 'NotHolder')
+  })
+
+  it('stays on the K1N0 when it goes through the reveal contract to become an agent', async () => {
+    const f = n => ethers.getContractFactory(n)
+    const pass = await (await f('MockPass721')).deploy()
+    const adapter = await (await f('MockAdapter')).deploy()
+    const redeem = await (await f('KLabPassRedeem')).deploy(await klab.getAddress(), await pass.getAddress(), false, await adapter.getAddress())
+    const before = [await paint.paintOf(7), await paint.imageOf(7), await paint.editionOf(7, edition)]
+    await (await klab.connect(bob)['safeTransferFrom(address,address,uint256)'](bob.address, await redeem.getAddress(), 7)).wait()
+    expect(await klab.ownerOf(7)).to.equal(bob.address)
+    expect((await redeem.agentOf(7))[0]).to.equal(true)
+    expect([await paint.paintOf(7), await paint.imageOf(7), await paint.editionOf(7, edition)]).to.deep.equal(before)
+    expect(before[2]).to.equal(1n)
+  })
+
   it('stops at its number of editions', async () => {
     await expect(paint.connect(alice).applySkin(8, edition, 0, { value: ETH('0.01') })).to.emit(paint, 'EditionBought').withArgs(8, edition, 2, ETH('0.01'))
     await expect(paint.connect(bob).applySkin(9, edition, 0, { value: ETH('0.01') })).to.be.revertedWithCustomError(paint, 'SoldOut')
