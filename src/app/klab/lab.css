@@ -552,7 +552,7 @@ html[data-lab-sheet], html[data-lab-sheet] body { overflow: hidden; }
 .lab-presets { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 8px; }
 .lab-preset { display: flex; flex-direction: column; gap: 6px; text-align: left; padding: 4px; border-radius: var(--lab-r); border: 1px solid transparent; }
 .lab-preset:hover { border-color: var(--lab-line-2); }
-.lab-preset span { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; color: var(--lab-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lab-preset span { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0; color: var(--lab-dim); line-height: 1.3; overflow-wrap: anywhere; }
 
 .lab-note { font-size: 13px; line-height: 1.5; color: var(--lab-dim); }
 .lab-note strong { color: var(--lab-text); }
@@ -696,6 +696,13 @@ html[data-lab-sheet], html[data-lab-sheet] body { overflow: hidden; }
 .tv-empty { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; }
 .share-x { display: inline-flex; align-items: center; gap: 8px; }
 .share-x svg { width: 14px; height: 14px; fill: currentColor; flex: none; }
+/* Focus, playing on the other pages */
+.fo-pill { position: fixed; left: max(16px, env(safe-area-inset-left, 0px)); bottom: max(16px, env(safe-area-inset-bottom, 0px)); z-index: 30; display: inline-flex; align-items: center; border: 1px solid var(--lab-line-2); border-radius: 999px; background: rgba(15, 13, 10, 0.9); box-shadow: 0 10px 30px -12px #000; }
+.fo-pill button { display: inline-flex; align-items: center; justify-content: center; gap: 4px; width: 44px; height: 44px; border: 0; border-radius: 999px; background: none; cursor: pointer; }
+.fo-pill button i { width: 4px; height: 14px; border-radius: 2px; background: var(--c); }
+.fo-pill a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px 0 2px; color: var(--lab-text); font-family: var(--font-mono); font-size: 12px; text-decoration: none; }
+.fo-pill a:hover { text-decoration: underline; }
+.fo-pill :focus-visible { outline: 2px solid var(--k-yellow); outline-offset: 1px; }
 /* an artist: their skins, each seen on a K1N0 */
 .ar-stage { max-width: 560px; margin-bottom: 20px; }
 .ar-skins { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
@@ -802,6 +809,7 @@ html[data-lab-sheet], html[data-lab-sheet] body { overflow: hidden; }
 .lab-tool__title:focus:not(:focus-visible) { outline: none; }
 
 /* Reveal: the passes a wallet holds, the four steps */
+.rv-wake { max-width: 34em; margin-top: 10px; padding-left: 14px; border-left: 3px solid var(--k-yellow); font-size: 17px; line-height: 1.5; color: var(--lab-text); }
 .rv-passes { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
 .rv-passes li { display: inline-flex; align-items: baseline; gap: 8px; padding: 9px 13px; border: 1px solid var(--lab-line-2); border-radius: 9px; font-family: var(--font-mono); font-size: 14px; color: var(--lab-text); }
 .rv-steps { list-style: none; display: grid; gap: 14px; margin-bottom: 14px; }

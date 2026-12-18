@@ -1,0 +1,48 @@
+/* T.10 Focus: the room. The face fills the window, the words and the dial sit under it in the dark. */
+.fo { position: relative; display: flex; flex-direction: column; min-height: calc(100svh - 84px); margin-top: -84px; background: var(--lab-bg); overflow: hidden; }
+.fo::before { content: ''; position: absolute; inset: -20% -10% 0; background: radial-gradient(60% 55% at 50% 38%, color-mix(in srgb, var(--fo-room) 26%, transparent), transparent 70%); opacity: 0; transition: opacity 2.4s ease, background 1.2s ease; pointer-events: none; }
+.fo[data-playing]::before { opacity: 1; }
+.fo-stage { position: relative; flex: 1 1 auto; min-height: max(340px, 58svh); }
+.fo-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; -webkit-mask-image: linear-gradient(180deg, #000 78%, transparent); mask-image: linear-gradient(180deg, #000 78%, transparent); }
+.fo-head { position: absolute; z-index: 2; left: max(var(--pad), env(safe-area-inset-left)); top: 108px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; pointer-events: none; text-shadow: 0 2px 18px #0f0d0a; }
+.fo-title { font-size: clamp(28px, 3.6vw, 46px); line-height: 1; font-weight: 900; font-stretch: 118%; letter-spacing: -0.02em; }
+/* the real buttons, laid over the three lit blocks (FaceScene.spots) */
+.fo-spot { position: absolute; left: 0; top: 0; z-index: 1; padding: 0; border: 0; border-radius: 14px; background: none; color: transparent; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.fo-spot span { position: absolute; opacity: 0; pointer-events: none; }
+.fo-spot:focus-visible { outline: 3px solid var(--k-yellow); outline-offset: 4px; }
+
+.fo-foot { position: relative; z-index: 2; display: grid; justify-items: center; gap: 16px; padding: 0 max(var(--pad), env(safe-area-inset-right)) 26px max(var(--pad), env(safe-area-inset-left)); text-align: center; }
+.fo-line { margin: 0; min-height: 2.5em; display: grid; align-items: center; max-width: 30em; font-size: clamp(18px, 2.1vw, 25px); line-height: 1.25; font-weight: 600; text-wrap: balance; animation: fo-in 1.6s var(--ease-out) both; }
+@keyframes fo-in { from { opacity: 0; transform: translateY(8px); filter: blur(4px); } }
+.fo-dial { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 1080px; }
+.fo-freq { display: grid; gap: 2px; min-height: 48px; padding: 8px 14px 9px; border: 1px solid var(--lab-line-2); border-radius: 10px; background: rgba(23, 20, 15, 0.8); color: var(--lab-text); font: inherit; text-align: left; cursor: pointer; transition: border-color 0.2s, background 0.2s; }
+.fo-freq strong { font-size: 14px; line-height: 1.2; white-space: nowrap; }
+.fo-freq span { font-family: var(--font-mono); font-size: 11px; color: var(--lab-dim); white-space: nowrap; }
+.fo-freq:hover { border-color: var(--c); }
+.fo-freq[aria-checked='true'] { border-color: var(--c); box-shadow: inset 4px 0 0 var(--c); background: var(--lab-panel-2); }
+.fo-freq:focus-visible { outline: 2px solid var(--k-yellow); outline-offset: 2px; }
+.fo-set { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px 22px; }
+.fo-vol { display: inline-flex; align-items: center; gap: 12px; }
+.fo-vol input { width: 150px; accent-color: var(--k-yellow); }
+.fo-left { min-width: 4.2em; font-family: var(--font-mono); font-size: 18px; color: var(--k-yellow); font-variant-numeric: tabular-nums; }
+.fo-note a { color: var(--lab-text); }
+
+/* no 3D here: the three blocks as plain buttons, laid out like the face */
+.fo[data-flat] .fo-canvas { display: none; }
+.fo[data-flat] .fo-face { position: absolute; left: 50%; top: 54%; width: 240px; height: 220px; transform: translate(-50%, -50%); }
+.fo[data-flat] .fo-spot { display: grid; place-items: center; width: 112px; height: 104px; color: var(--k-ink); background: var(--fo-b); font-weight: 900; }
+.fo[data-flat] .fo-spot span { position: static; opacity: 1; }
+.fo[data-flat] .fo-spot:nth-child(1) { left: 64px; background: var(--fo-a); }
+.fo[data-flat] .fo-spot:nth-child(2) { top: 114px; }
+.fo[data-flat] .fo-spot:nth-child(3) { top: 114px; left: 128px; }
+
+@media (max-width: 720px) {
+  .fo-stage { min-height: max(330px, 55svh); }
+  .fo-head { top: 98px; }
+  .fo-head .lab-note { display: none; }
+  .fo-dial { flex-wrap: nowrap; justify-content: flex-start; width: 100vw; max-width: none; margin: 0 calc(var(--pad) * -1); padding: 2px var(--pad); overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; }
+  .fo-dial::-webkit-scrollbar { display: none; }
+  .fo-freq { flex: none; scroll-snap-align: center; }
+  .fo-vol input { width: min(46vw, 190px); min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) { .fo-line { animation: none; } .fo::before { transition: none; } }

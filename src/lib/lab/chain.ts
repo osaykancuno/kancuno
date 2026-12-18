@@ -63,6 +63,8 @@ export const PASS = {
   get live(): boolean { return KLAB.live && !!this.config },
   /** where the pass is minted (the OpenSea drop), once it exists */
   get dropUrl(): string { return this.config?.drop || '' },
+  /** where it is, in words: every page says it through this, so nothing is left to change when it comes out */
+  get where(): string { return this.live ? 'on OpenSea' : 'coming soon on OpenSea' },
 }
 // Agents: KLabPassRedeem also registers every K1N0 it reveals as an ERC-8004 agent (through the ERC-8217
 // adapter, bound to the K1N0) and opens its ERC-6551 wallet. On as soon as the pass is.

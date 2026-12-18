@@ -287,7 +287,7 @@ export default function TokenView() {
           {data && look && (
             <div className="tv-side">
               <div className="lab-panel tv-card">
-                <div className="tv-colours" aria-label="Its four colours, fixed at mint">
+                <div className="tv-colours" aria-label="Its four colours, fixed forever">
                   {data.colours.map((c, i) => <span key={i} className="tv-col"><i style={{ background: K1N0[c] }} />{SLOTS[i]}: {NAMES[c]}</span>)}
                 </div>
                 <p className="lab-note">
@@ -321,7 +321,7 @@ export default function TokenView() {
 
               {tab === 'look' && (
                 <section className="lab-panel lab-section" role="tabpanel" tabIndex={0} id="tv-panel-look" aria-labelledby="tv-tab-look">
-                  <p className="lab-note">An effect for each colour, a motion and a finish for the whole K1N0 (made only of its own colours), the speed and the view; the colours stay as minted. Anyone can try. The holder saves it on-chain for the gas only.</p>
+                  <p className="lab-note">An effect for each colour, a motion and a finish for the whole K1N0 (made only of its own colours), the speed and the view; the colours never change. Anyone can try. The holder saves it on-chain for the gas only.</p>
                   {/* while a look is being saved, the preview cannot change: the wallet signs exactly what is shown */}
                   <fieldset className="tv-fieldset" disabled={!!saving}>
                   <div className="tv-fx">

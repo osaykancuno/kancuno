@@ -1381,3 +1381,14 @@ a:hover .k-arrow { transform: translate(2px, -2px); }
   .k-bar-arrows button { min-width: 44px; min-height: 44px; }
   .k-link, .k-dlink { padding-block: 10px; }
 }
+
+/* an address that leads nowhere (not-found.tsx) */
+.nf { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 24px; background: #0f0d0a; color: var(--k-cream); text-align: center; overflow: auto; }
+.nf svg { fill: #2a251f; stroke: #2a251f; stroke-width: 0; }
+.nf svg path { fill: none; stroke-width: 11; stroke-linecap: round; }
+.nf__code { font-family: var(--font-mono); font-size: 13px; letter-spacing: 0.14em; color: var(--k-yellow); }
+.nf h1 { font-size: clamp(28px, 6vw, 48px); line-height: 1.05; font-weight: 900; font-stretch: 118%; letter-spacing: -0.02em; }
+.nf__go { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 10px; }
+.nf__go a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border: 1px solid rgba(255, 246, 220, 0.3); border-radius: 8px; color: inherit; font-weight: 700; text-decoration: none; }
+.nf__go a:first-child { border-color: var(--k-yellow); background: var(--k-yellow); color: #0f0d0a; }
+.nf__go a:focus-visible { outline: 2px solid var(--k-cream); outline-offset: 3px; }

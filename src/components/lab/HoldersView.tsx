@@ -86,7 +86,7 @@ export default function HoldersView() {
       <header className="lab-tool__head">
         <span className="lab-label">Holders</span>
         <h1 className="lab-tool__title"><Zt>My K1N0</Zt></h1>
-        <p className="lab-note"><Zt>Hold a K1N0? Find it here and change its look on-chain. The colours stay as minted; everything else keeps moving.</Zt></p>
+        <p className="lab-note"><Zt>Hold a K1N0? Find it here and change its look on-chain. Its colours never change; everything else keeps moving.</Zt></p>
       </header>
 
       {!KLAB.live ? (

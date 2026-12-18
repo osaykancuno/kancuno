@@ -10,6 +10,7 @@ export const LAB_TOOLS = [
   { href: '/echo', code: 'T.07', name: 'Echo', trick: 'echo', desc: 'Up to three collections you carry light its head.' },
   { href: '/aura', code: 'T.08', name: 'Aura', trick: 'aura', desc: 'K1N0 next to your PFP: badge, ring or halo.' },
   { href: '/canvas', code: 'T.09', name: 'K Canvas', trick: 'canvas', desc: 'Paint right on K1N0 in 3D: a white canvas, or a K1N0 in its own colours.' },
+  { href: '/focus', code: 'T.10', name: 'Focus', trick: 'focus', desc: 'A quiet, dark room: seven frequencies to keep you company while you create.' },
 ] as const
 
 export const LAB_NEXT = ['Prompt Lab', 'Gallery Wall', 'K Arcade']

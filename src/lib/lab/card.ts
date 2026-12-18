@@ -33,7 +33,7 @@ export async function cardPng({ id, title, colours, image }: { id: number; title
   const art = await sharp(image, { density: 72 }).resize(ART, ART, { fit: 'cover' }).png().toBuffer()
   const name = title.trim()
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
-<defs>${tint('cream', '#fff6dc')}${tint('dim', '#b9b09a')}${tint('yellow', '#ffc800')}<image id="sheet" width="${SHEET.width}" height="${SHEET.height}" href="data:image/png;base64,${SHEET.png}"/></defs>
+<defs>${tint('cream', '#fff6dc')}${tint('dim', '#b9b09a')}${tint('yellow', '#fbc500')}<image id="sheet" width="${SHEET.width}" height="${SHEET.height}" href="data:image/png;base64,${SHEET.png}"/></defs>
 <rect width="${W}" height="${H}" fill="#0f0d0a"/>
 ${words('THE K.LAB', 'mono', X, 46, 40, ROOM, 'dim')}
 ${words('K1N0', 'display', X, 120, 150)}

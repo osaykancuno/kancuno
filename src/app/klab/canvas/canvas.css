@@ -49,7 +49,7 @@
 .kc-tool:hover { color: var(--lab-text); background: var(--lab-panel-2); }
 .kc-tool[aria-pressed='true'] { color: #0f0d0a; background: var(--k-yellow); }
 .kc-tools__sep { width: 26px; height: 1px; background: var(--lab-line-2); margin: 4px 0; flex-shrink: 0; }
-.kc-swatch { position: relative; width: 42px; height: 42px; flex-shrink: 0; border: 0; background: none; cursor: pointer; padding: 0; margin-top: 2px; }
+.kc-swatch { position: relative; width: 44px; height: 44px; flex-shrink: 0; border: 0; background: none; cursor: pointer; padding: 0; margin-top: 2px; }
 .kc-swatch span { position: absolute; width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--lab-bg); box-shadow: 0 0 0 1px var(--lab-line-2); }
 .kc-swatch__b { right: 2px; bottom: 2px; }
 .kc-swatch__a { left: 2px; top: 2px; }

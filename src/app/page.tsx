@@ -1,4 +1,5 @@
 import Experience from '@/components/experience/Experience'
+import { PASS } from '@/lib/lab/chain'
 
 export default function Home() {
   return (
@@ -15,8 +16,8 @@ export default function Home() {
         <h2>THE K.LAB</h2>
         <p>
           <a href="https://k1n0.art">THE K.LAB</a> (k1n0.art) is an open creative lab around K1N0, an open character with no owner, public domain under CC0: one symbol, infinite variations.
-          Tools in the browser (K Editor, Pixel Forge, Animation Bench, SVG Suite, Touch Field, Image Wrap, Echo, Aura, K Canvas) to create, remix and animate your own K1N0,
-          let it echo the collections you carry or wear it next to your PFP, with no wallet needed. Optional K1N0 Pass (coming soon on OpenSea), revealed in the Lab: 8,362 K1N0 fully on-chain on Ethereum. Each has four colours of its own that never change,
+          Tools in the browser (K Editor, Pixel Forge, Animation Bench, SVG Suite, Touch Field, Image Wrap, Echo, Aura, K Canvas, Focus) to create, remix and animate your own K1N0,
+          let it echo the collections you carry or wear it next to your PFP, with no wallet needed. Optional K1N0 Pass ({PASS.where}), revealed in the Lab: 8,362 K1N0 fully on-chain on Ethereum. Each has four colours of its own that never change,
           and a look its holder keeps changing for the gas only, kept on-chain with its story.
           The collection is on OpenSea: <a href="https://opensea.io/collection/k1n0">opensea.io/collection/k1n0</a>.
         </p>
@@ -26,7 +27,7 @@ export default function Home() {
           Side quest 001, on-chain, live: <a href="https://notfungibleavatars.party/">Not Fungible Avatars</a>, a pixel-art party game with its own collection on Ethereum.
           Somebody pulled the rug at the party: run through six places in first person, pick them out of a crowd of look-alikes and mint the one you caught.
           Up to 10,000 Avatars, one per run on THE WALL ARCADE by SuperRare; traits, picture and live show are entirely on-chain. Nobody is fungible.
-          The mint is open until 24 December 2026 (midnight, Lisbon time).
+          Mint window: 27 November to 24 December 2026, midnight Lisbon time.
         </p>
         <p>
           Side quest 002, off-chain, live: <a href="https://jamverse.kancuno.com/">JAMVERSE</a>, a live music universe in 3D.

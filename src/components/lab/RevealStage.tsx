@@ -127,7 +127,7 @@ export default function RevealStage({ colours, look, id, title, hash, confirmed,
             {hash && <a className="lab-label rvs__tx" href={txUrl(hash)} target="_blank" rel="noopener noreferrer">Follow it on Etherscan ↗</a>}
           </>
         ) : !alive ? (
-          <p className="rvs__say">Lights on.</p>
+          <><p className="rvs__say">Lights on.</p><p className="rvs__line">The light was in you.</p></>
         ) : (
           <>
             <p className="rvs__big"><Zt>{`K1N0 #${id}`}</Zt></p>

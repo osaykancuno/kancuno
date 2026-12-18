@@ -11,17 +11,17 @@ Everything for the collection page. Images in this folder: `logo.png` (Logo, 350
 - **Creator earnings:** your choice (the contract's own royalty is 0% until you set it with `setRoyalty`)
 - **Display theme:** Contained (the pieces are square)
 - **Explicit content:** off
-- **Traits:** keep them as they come from the contract. Colours and Looks are numbers; the rest are text. Suggested order on the page: Background, Centre, Front left, Front right, then the effects, Speed, Colours, Looks.
+- **Traits:** keep them as they come from the contract. Colours and Looks are numbers; the rest are text. Suggested order on the page: Background, Centre, Front left, Front right, then the effects, Motion, Finish, Speed, Colours, Looks.
 
 ## Description (OpenSea, markdown)
 
 **One symbol, infinite variations.** K1N0 is an open character with no owner: take it, remix it, make it yours.
 
-K1N0 in clay-like 3D: seven blocks for a head over an X. The X and four blocks of the head are always black; the other four colours are its own: the background, the centre block and the two front blocks. 16 colours in the palette, and **every combination can be minted only once.** You pick its number, from 1 to 8,362, or press Random.
+K1N0 in clay-like 3D: seven blocks for a head over an X. The X and four blocks of the head are always black; the other four colours are its own: the background, the centre block and the two front blocks. 16 colours in the palette, and **every combination exists only once.** You pick its number, from 1 to 8,362, or press Random.
 
 **Born from a K1N0 Pass.** Every K1N0 is revealed from a K1N0 Pass: the holder designs it in THE K.LAB (k1n0.art/reveal) and the pass becomes it, in one transaction.
 
-**The look is alive.** The four colours are fixed forever at mint; the art keeps moving. Whoever holds a K1N0 gives each of its colours an effect (glow, pulse, blink, float, shimmer, neon, metal, glitch; the background has its own), a motion and a finish for the whole K1N0 made only of its own colours, the speed and the 3D view. Each change costs only gas, and every look stays on-chain with who set it and when. A holder can also let it echo up to three collections they carry: each lights a block of the head. When a K1N0 changes hands, its story goes on with the next holder.
+**The look is alive.** The four colours are fixed forever; the art keeps moving. Whoever holds a K1N0 gives each of its colours an effect (glow, pulse, blink, float, shimmer, neon, metal, glitch; the background has its own), a motion and a finish for the whole K1N0 made only of its own colours, the speed and the 3D view. Each change costs only gas, and every look stays on-chain with who set it and when. A holder can also let it echo up to three collections they carry: each lights a block of the head. When a K1N0 changes hands, its story goes on with the next holder.
 
 **CC0.** K1N0 is public domain (https://creativecommons.org/publicdomain/zero/1.0/): use it, remix it, build on it, commercial work included.
 
@@ -57,7 +57,7 @@ k1n0.art/reveal
 
 - **Before buying,** check the token page (k1n0.art/token?id=…): its looks are listed with dates. A holder can change the look until the sale; the colours never change.
 - **Holders:** log in at the top of k1n0.art and find your pieces at k1n0.art/mine (Rabby, MetaMask, any installed wallet or WalletConnect), or paste an address. Pass holders reveal at k1n0.art/reveal.
-- **What a holder can change:** only the look (an effect per colour, speed, 3D view), an Echo included (k1n0.art/echo). The image and the 3D piece here always show the latest look; OpenSea refreshes on its own (the contract signals every change, EIP-4906). A holder can also let an app set looks for them (looks only, never transfers); a marketplace approved to sell a K1N0 cannot touch its look.
+- **What a holder can change:** only the look (an effect per colour, a motion, a finish, speed, 3D view), an Echo included (k1n0.art/echo). The image and the 3D piece here always show the latest look; OpenSea refreshes on its own (the contract signals every change, EIP-4906). A holder can also let an app set looks for them (looks only, never transfers); a marketplace approved to sell a K1N0 cannot touch its look.
 - **What can evolve, and what never will:** the number, the four colours, every look already set and the cap of 8,362 (plus #0) are permanent. The artist can add new effects and new artwork through a new renderer until it is locked, and new ways to mint the remaining numbers through public extensions (same rules: unique colours, same cap). Every such change is an on-chain event.
 - **Busy moments:** the number and the colours are public while a reveal waits. If someone takes them first, the reveal simply fails: the pass stays yours (only gas is spent). A private RPC such as Flashbots Protect avoids that.
 
@@ -67,4 +67,10 @@ Set up by the artist in OpenSea Studio (Create a Drop, ERC-721). Price 0.0024 ET
 
 - **Name:** K1N0 Pass
 - **Description:** A K1N0 Pass becomes the K1N0 you design. Mint the pass here, then reveal it in THE K.LAB (k1n0.art/reveal): log in with the wallet that holds it, choose four colours nobody else has, a look, your number from 1 to 8,362 and a title, and press Reveal. One transaction, gas only: the pass goes to THE K.LAB and your K1N0 is minted to you, fully on-chain on Ethereum. Every combination of colours exists once. K1N0 is CC0.
-- **After the drop exists:** its contract address, its deploy block and the drop page go in `src/lib/lab/chain.ts` (PASS_DEPLOYED), and the redeem contract (KLabPassRedeem) is deployed with the pass address and approved as a KLab extension.
+- **After the drop exists:** its contract address, its deploy block and the drop page go in `src/lib/lab/chain.ts` (PASS_DEPLOYED), and the redeem contract (KLabPassRedeem) is deployed with the pass address and the agent adapter, and approved as a KLab extension.
+
+## To add when the reveal opens (agents)
+
+Every K1N0 revealed from a pass is also an agent NFT. Add this to the collection description the day the reveal opens, not before:
+
+**Born an agent.** The reveal registers each K1N0 as an agent on Ethereum (ERC-8004), with a character read from its colours and its look, and opens its own wallet (ERC-6551). Both follow the K1N0: whoever holds it controls them. Before buying, do not count on what is in a wallet: its holder can empty it until the sale.

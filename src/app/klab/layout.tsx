@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { LabProvider } from '@/lib/lab/store'
 import { SessionProvider } from '@/lib/lab/session'
 import LabHeader from '@/components/lab/LabHeader'
+import FocusPill from '@/components/lab/FocusPill'
 import { Zt } from '@/components/lab/Zt'
 import { COLLECTION_URL } from '@/lib/lab/chain'
 import './lab.css'
@@ -37,6 +38,7 @@ export default function LabLayout({ children }: { children: React.ReactNode }) {
             <Link className="lab-label" href="https://www.kancuno.com">kancuno.com</Link>
           </span>
         </footer>
+        <FocusPill />
       </div>
       </SessionProvider>
     </LabProvider>

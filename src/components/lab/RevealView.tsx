@@ -6,15 +6,15 @@ import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { Zt } from './Zt'
 import { WalletList } from './LabLogin'
-import { AGENT, PASS, passesOf, short } from '@/lib/lab/chain'
+import { PASS, passesOf, short } from '@/lib/lab/chain'
 import { useSession } from '@/lib/lab/session'
 import { MAX_SUPPLY } from '@/lib/lab/onchain'
 
 const STEPS = [
-  { n: '01', name: 'Get a K1N0 Pass', text: 'The pass comes from OpenSea (coming soon). Every pass is the same: it holds a K1N0 that does not exist yet.' },
+  { n: '01', name: 'Get a K1N0 Pass', text: `The pass comes from OpenSea${PASS.live ? '' : ' (coming soon)'}. Every pass is the same: it holds a K1N0 that does not exist yet.` },
   { n: '02', name: 'Log in here', text: 'With the wallet that holds the pass. The Lab only reads your address.' },
   { n: '03', name: 'Design it', text: 'Four colours from sixteen, a look, a number from 1 to 8,362 and a title, in any tool of the Lab. Each combination of colours exists once.' },
-  { n: '04', name: 'Reveal', text: 'One transaction, gas only: the pass goes to THE K.LAB and your K1N0 is minted to you, drawn fully on-chain. If anything is wrong, nothing happens and the pass stays yours.' },
+  { n: '04', name: 'Reveal', text: 'One transaction, gas only: the pass goes to THE K.LAB, the light goes on and your K1N0 wakes, yours and drawn fully on-chain. If anything is wrong, nothing happens and the pass stays yours.' },
 ]
 
 export default function RevealView() {
@@ -38,6 +38,7 @@ export default function RevealView() {
         <span className="lab-label">K1N0 Pass</span>
         <h1 className="lab-tool__title"><Zt>Reveal your K1N0</Zt></h1>
         <p className="lab-note"><Zt>A K1N0 Pass becomes the K1N0 you design: its four colours, its look, its number. Fixed forever once revealed.</Zt></p>
+        <p className="rv-wake"><Zt>Every K1N0 sleeps until someone switches on a light. The light was never in the form: it is in you. Reveal it, and something wakes.</Zt></p>
       </header>
 
       <div className="hv-grid">
@@ -92,7 +93,6 @@ export default function RevealView() {
             <ol className="rv-steps">
               {STEPS.map(s => <li key={s.n}><span className="lab-label">{s.n}</span><strong>{s.name}</strong><span><Zt>{s.text}</Zt></span></li>)}
             </ol>
-            {AGENT.live && <p className="lab-note"><Zt>Every K1N0 is born an agent too, with a character and a wallet of its own: whoever holds the K1N0 controls them.</Zt></p>}
             <p className="lab-note"><Zt>{`${MAX_SUPPLY.toLocaleString('en')} K1N0 in all, plus #0. The pass is the only way to mint one.`}</Zt></p>
           </section>
         </aside>

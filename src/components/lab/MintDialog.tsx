@@ -12,7 +12,7 @@ import {
   coloursFromDesign, cleanName, isDefaultName, dataHex, hasArtistName, INK, K1N0, lookFromDesign, MAX_SUPPLY, mintCheck, mintReady, NAMES, SLOTS, validColours, withColours, type Colours,
 } from '@/lib/lab/onchain'
 import {
-  AGENT, coloursTaken, connect, contractUrl, ensureChain, explain, freeNumbers, KLAB, PASS, passesOf, readMintState, sendReveal,
+  coloursTaken, connect, contractUrl, ensureChain, explain, freeNumbers, KLAB, PASS, passesOf, readMintState, sendReveal,
   short, tokenMarketUrl, txUrl, waitMinted, type MintState,
 } from '@/lib/lab/chain'
 import { useLab } from '@/lib/lab/store'
@@ -352,7 +352,7 @@ export default function MintDialog({ onClose }: { onClose: () => void }) {
                   {!valid ? <span>The background cannot be black, and the coloured blocks need colours apart from the background.</span>
                     : !KLAB.live ? <span>When the reveal opens, the Lab checks that nobody owns these four colours yet.</span>
                       : taken === null ? <span>Checking these colours…</span>
-                        : taken === false ? <span>Available. Once minted, nobody can mint these four colours again.</span>
+                        : taken === false ? <span>Available. Once revealed, these four colours are yours alone.</span>
                           : <span>Already <Link href={`/token?id=${taken}`} onClick={onClose}><Zt>{`K1N0 #${taken}`}</Zt></Link>. Change one colour, or <button type="button" className="tv-linkbtn" disabled={busy || finding} onClick={findFree}>{finding ? 'looking…' : 'find open colours'}</button>.</span>}
                   <details className="mint__change" open={!start.exact || !valid || undefined}>
                     <summary>Change the colours</summary>
@@ -435,7 +435,7 @@ export default function MintDialog({ onClose }: { onClose: () => void }) {
                 <ul>
                   <li>A <Zt>K1N0</Zt> in your four colours, fixed forever and drawn by the contract: a 3D image and an interactive 3D piece you can turn, no IPFS, no server.</li>
                   <li>A living look: after the reveal, give each colour an effect (glow, pulse, float, neon, metal…), the whole K1N0 a motion and a finish made of its own colours (neon, toon, pixel, pop art, sketch, riso, stained glass…), set the speed and the view. The colours never change. Each new look costs only gas, shows on-chain and on OpenSea, and stays in its story with your name on it.</li>
-                  {AGENT.live && <li>An agent of its own: the reveal registers it on Ethereum (ERC-8004) with a character read from its colours and its look, and opens its wallet. Both follow the <Zt>K1N0</Zt>: whoever holds it controls them.</li>}
+                  <li>An awakening: you switch on the light, and from then on your <Zt>K1N0</Zt> has a life of its own, with your colours in it. That light goes with it, to whoever holds it.</li>
                   <li>When it changes hands, its story goes on: the next holder adds their looks.</li>
                   <li>The pass stays with THE K.LAB&apos;s redeem contract for good, so it can never be used twice. If anything is wrong (a number or colours just taken), nothing happens and the pass stays yours.</li>
                   {KLAB.live && <li><a href={contractUrl()} target="_blank" rel="noopener noreferrer">The contract on Etherscan ↗</a></li>}

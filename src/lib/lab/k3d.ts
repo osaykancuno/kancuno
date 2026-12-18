@@ -2,8 +2,8 @@
 // built from a K design. Browser-only: import it dynamically (it pulls in three.js).
 // Time-driven like render.ts: frame N of a loop is render(d, N / fps), so exports loop seamlessly.
 import {
-  BoxGeometry, CanvasTexture, ClampToEdgeWrapping, Color, DirectionalLight, Fog, Group, HemisphereLight, InstancedMesh, Matrix4,
-  Mesh, MeshBasicMaterial, MeshStandardMaterial, NeutralToneMapping, Object3D, PCFSoftShadowMap,
+  AdditiveBlending, BoxGeometry, CanvasTexture, ClampToEdgeWrapping, Color, CustomBlending, DirectionalLight, Fog, Group, HemisphereLight, InstancedMesh, Matrix4,
+  Mesh, MeshBasicMaterial, MeshStandardMaterial, NeutralToneMapping, Object3D, OneFactor, PCFSoftShadowMap,
   PerspectiveCamera, PlaneGeometry, PMREMGenerator, Quaternion, Raycaster, RepeatWrapping, Scene,
   ShadowMaterial, SRGBColorSpace, Vector2, Vector3, WebGLRenderer, type BufferGeometry, type Material, type Texture,
 } from 'three'
@@ -319,6 +319,14 @@ export class KRenderer {
     this.composer = new EffectComposer(r)
     this.composer.addPass(new RenderPass(scene, this.camera))
     this.bloom = new UnrealBloomPass(new Vector2(512, 512), 0, 0.55, 1.0) // threshold 1: only emissive parts glow
+    // On a transparent canvas (background hidden, Aura, badges) the pass would lay an even veil over the
+    // whole square: there the glow carries its own coverage instead (as bright as it is, in display values).
+    const mix = this.bloom.compositeMaterial
+    mix.uniforms.uClear = { value: 0 }
+    mix.fragmentShader = 'uniform float uClear;\n' + mix.fragmentShader.replace(/}\s*$/, `
+      if (uClear > 0.5) { vec3 g = gl_FragColor.rgb * gl_FragColor.a; float m = max(g.r, max(g.g, g.b)), k = smoothstep(0.004, 0.07, m); gl_FragColor = vec4(g * k, pow(clamp(m * k, 0.0, 1.0), 0.4545)); }
+    }`)
+    Object.assign(this.bloom.blendMaterial, { blendSrc: OneFactor, blendDst: OneFactor }) // used only as custom blending, below
     this.composer.addPass(this.bloom)
     this.fxPass = new ShaderPass(FX_SHADER)
     this.composer.addPass(this.fxPass)
@@ -969,6 +977,8 @@ export class KRenderer {
     this.artU.uFin.value = art.finish
     this.artU.uLd.value.copy(this.key.position).normalize().transformDirection(this.camera.matrixWorldInverse)
     this.bloom.enabled = this.bloom.strength > 0.001
+    this.bloom.compositeMaterial.uniforms.uClear.value = d.bg.visible ? 0 : 1
+    this.bloom.blendMaterial.blending = d.bg.visible ? AdditiveBlending : CustomBlending
     this.fxPass.enabled = u.uPixel.value > 0 || glitch > 0 || d.fx.grain > 0 || d.fx.scan > 0 || u.uBand.value >= 0
     this.composer.render()
   }

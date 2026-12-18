@@ -651,7 +651,7 @@ export default function KCanvas() {
             <button type="button" className="lab-btn lab-btn--sm lab-btn--ghost" onClick={() => v3()?.turn(-45)} aria-label="Turn left">⟲</button>
             <button type="button" className="lab-btn lab-btn--sm lab-btn--ghost" onClick={() => v3()?.turn(45)} aria-label="Turn right">⟳</button>
             <button type="button" className="lab-btn lab-btn--sm lab-btn--ghost" onClick={() => v3()?.fit()} title="Whole K1N0 (0)">Fit</button>
-            <button type="button" className="lab-btn lab-btn--sm lab-btn--ghost" aria-pressed={full} onClick={toggleFull}>{full ? 'Exit focus' : 'Focus'}</button>
+            <button type="button" className="lab-btn lab-btn--sm lab-btn--ghost" aria-pressed={full} onClick={toggleFull}>{full ? 'Exit full view' : 'Full view'}</button>
           </div>
           <div ref={boxRef} className="kc-view" data-tool={tool} style={mode === 'kpaint' ? { background: palette[1] } : undefined}>
             <canvas

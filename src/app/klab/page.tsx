@@ -6,7 +6,7 @@ import { KThumb } from '@/components/lab/KArt'
 import { defaultDesign } from '@/lib/lab/design'
 import { K1N0, MAX_SUPPLY, MINT_PRICE_ETH, NAMES } from '@/lib/lab/onchain'
 import { MintSoon } from '@/components/lab/MintSoon'
-import { COLLECTION_URL } from '@/lib/lab/chain'
+import { COLLECTION_URL, PASS } from '@/lib/lab/chain'
 import { SHORT } from '@/lib/lab/manifesto'
 import { LAB_NEXT, LAB_TOOLS } from '@/lib/lab/tools'
 import LandingFx from '@/components/lab/LandingFx'
@@ -14,7 +14,7 @@ import BlockTitle from '@/components/lab/BlockTitle'
 import './landing.css'
 
 const HERO_LINES = ['One symbol.', 'Infinite variations.']
-const BAND = ['One symbol', 'Infinite variations', 'CC0', 'No wallet needed', 'Nine tools', 'Make it yours']
+const BAND = ['One symbol', 'Infinite variations', 'CC0', 'No wallet needed', 'Ten tools', 'Make it yours']
 const TOOLS = LAB_TOOLS
 const NEXT = LAB_NEXT
 
@@ -195,7 +195,7 @@ export default function LabHome() {
           <header className="kl-sec__head">
             <span className="lab-label">04 · Gallery Wall <span className="lab-soon">Opening soon</span></span>
             <h2 id="kl-gal" className="kl-h2">Made in the Lab.</h2>
-            <p className="kl-sub">A public wall for every <Zt>K1N0</Zt> made by the community is coming. Minted pieces will carry an On-chain badge.<br />Until then, start from one of these: click one to open it in the editor.</p>
+            <p className="kl-sub">A public wall for every <Zt>K1N0</Zt> made by the community is coming. The revealed ones will carry an On-chain badge.<br />Until then, start from one of these: pick one to open it in the editor.</p>
           </header>
           <SampleWall />
         </div>
@@ -207,13 +207,13 @@ export default function LabHome() {
           <header className="kl-sec__head">
             <span className="lab-label">05 · K1N0 Pass · Reveal <MintSoon /></span>
             <h2 id="kl-mint" className="kl-h2">Your colours. A look that lives.</h2>
-            <p className="kl-sub">{MAX_SUPPLY.toLocaleString('en')} <Zt>K1N0</Zt> in all, fully on-chain on Ethereum. A K1N0 Pass, coming soon on OpenSea for {MINT_PRICE_ETH} ETH, becomes the one you design here. Yours to design, yours to keep changing.</p>
+            <p className="kl-sub">{MAX_SUPPLY.toLocaleString('en')} <Zt>K1N0</Zt> in all, fully on-chain on Ethereum. A K1N0 Pass, {PASS.where} for {MINT_PRICE_ETH} ETH, becomes the one you design here. Yours to design, yours to keep changing.</p>
           </header>
           <ol className="kl-steps kl-steps--four">
-            <li><span className="kl-steps__n">01</span><strong>Create</strong><span><Zt>Make your K1N0 in any tool of the Lab. No wallet needed. To make it on-chain, reveal it with a K1N0 Pass (coming soon).</Zt></span></li>
+            <li><span className="kl-steps__n">01</span><strong>Create</strong><span><Zt>{`Make your K1N0 in any tool of the Lab. No wallet needed. To make it on-chain, reveal it with a K1N0 Pass${PASS.live ? '' : ' (coming soon)'}.`}</Zt></span></li>
             <li><span className="kl-steps__n">02</span><strong>Four colours</strong><span>The background, the centre block and the two front blocks, from the 16 below; the X and four blocks stay black. Each combination exists only once.</span></li>
-            <li><span className="kl-steps__n">03</span><strong><Zt>Reveal this K1N0</Zt></strong><span>Log in with the wallet that holds your pass, pick your number or press Random. The Lab tells you before you sign that your colours are still available. One transaction, gas only.</span></li>
-            <li><span className="kl-steps__n">04</span><strong>Give it a look</strong><span>Effects, speed and view on top of its colours, for the gas only, as often as you like. Anyone can propose a look with a link; only the holder saves it.</span></li>
+            <li><span className="kl-steps__n">03</span><strong><Zt>Reveal this K1N0</Zt></strong><span>Log in with the wallet that holds your pass, pick your number or press Random. The Lab tells you before you sign that your colours are still available. One transaction, gas only: the light goes on, and it wakes.</span></li>
+            <li><span className="kl-steps__n">04</span><strong>Give it a look</strong><span>Effects, a motion, a finish, speed and view on top of its colours, for the gas only, as often as you like. Anyone can propose a look with a link; only the holder saves it.</span></li>
           </ol>
           <div className="kl-palette" role="img" aria-label={`The K1N0 palette, 16 colours: ${NAMES.join(', ')}`}>
             {K1N0.map(c => <i key={c} style={{ background: c }} title={c} />)}

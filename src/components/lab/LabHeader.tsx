@@ -1,7 +1,7 @@
 'use client'
 // The bar of THE K.LAB: a floating glass bar that tightens as you scroll. Sections of the landing
 // with a light that slides to the one you point at (and follows the one you read), a Tools menu
-// laid out as a board of the nine tools, and a scroll meter made of K1N0's seven head blocks.
+// laid out as a board of the tools, and a scroll meter made of K1N0's seven head blocks.
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState, type PointerEvent as RPointerEvent } from 'react'

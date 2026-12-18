@@ -1,44 +1,36 @@
-# kancuno.com
+# kancuno.com · k1n0.art
 
-Portfolio website for **@osaykancuno** — styled as a retro Windows 95/98 desktop OS, themed around [The Normies](https://www.normies.art/) NFT community.
+Two sites, one Next.js app:
 
-## What it is
-
-A fully interactive desktop environment in the browser:
-
-- Draggable, resizable windows with minimize / maximize / close controls
-- START menu and taskbar with smart focus/minimize/restore logic
-- Dark mode toggle (default) with localStorage persistence
-- Monochrome Normies palette with a glitch intro on every visit and a glitching "building something" teaser
-- Pixel art aesthetic (Press Start 2P + VT323 fonts)
-- Tools and projects built for The Normies and JPEG Frens communities
+- **[www.kancuno.com](https://www.kancuno.com)**: Osay Kancuno (K4NCUN0), artist and builder on-chain. A 3D journey through THE K.LAB, the side quests and the communities.
+- **[k1n0.art](https://k1n0.art)**: THE K.LAB, an open lab around K1N0, an open CC0 character with no owner: ten tools that run in the browser, and the K1N0 collection, fully on-chain on Ethereum.
 
 ## Stack
 
-- **Next.js 14** — App Router, TypeScript, static export
-- **Tailwind CSS** — palette tokens (`--nf-*`) defined in `globals.css`
-- **Framer Motion** — draggable windows
-- **Google Fonts** — Press Start 2P, VT323
+- **Next.js 15** (App Router, TypeScript), React 19, **three.js** for everything in 3D, Tailwind CSS and plain CSS
+- No backend and no accounts: the Lab reads Ethereum through public nodes, and login is the visitor's own wallet (EIP-6963 or WalletConnect). No web3 library for the contract calls (`src/lib/lab/chain.ts`)
+- The K1N0 contracts, their tests and their viewer are in [`contracts/`](contracts/README.md)
 
-## Windows
+## Where things are
 
-| App | Content |
-|-----|---------|
-| `PROFILE.EXE` | Bio, builder on-chain, THE100 member + holder |
-| `WORKS.EXE` | Personal works |
-| `NORMIES.EXE` | The Normies community, Normifesto + 8 tools |
-| `CONTACT.EXE` | X / Twitter and Telegram |
-| `8362 COFFEE` / `NORMIES YACHT CLUB` | External links |
+| Path | What |
+|---|---|
+| `src/components/experience`, `src/lib/world` | kancuno.com |
+| `src/app/klab`, `src/components/lab`, `src/lib/lab` | THE K.LAB (k1n0.art serves it at its root, see `next.config.mjs`) |
+| `public/llms.txt` | the key facts, for AI assistants |
+| `opensea-kit/` | images and texts of the OpenSea collection |
 
-## Local development
+## Run it
 
 ```bash
 npm install
-npm run dev
+npm run dev                  # http://localhost:3000, THE K.LAB at /klab
+npm run build
+node scripts/tx-check.cjs    # the Lab's transactions against the live contract, read only: nothing is sent
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+Deployed on Vercel on every push to `master`.
 
-## Deploy
+## License
 
-Deployed on [Vercel](https://vercel.com) with automatic deploys on push to `master`.
+K1N0 and its base files are public domain, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
