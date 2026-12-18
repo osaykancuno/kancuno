@@ -5,6 +5,7 @@
 // also with its next holders. An approved artist publishes the artwork on the canvas as a skin (open or in
 // editions), at the finest detail that fits KLabPaint's limits, in three transactions (start, the skin,
 // finish with its image), picking up where it stopped if anything interrupts it, and withdraws earnings.
+import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   earningsOf, editionOf, ensureChain, eth, explain, houseFee, isArtist, KPAINT, listSkins, sendAddToSkin, sendApplySkin,
@@ -278,7 +279,7 @@ export default function KSkins({ comp, palette, version, heldId, onPreview, onWo
         <ul className="kc-skins">
           {skins.map(s => (
             <li key={s.id} className="kc-skin">
-              <div className="kc-skin__name"><Zt>{`“${s.name}”`}</Zt><span className="kc-skin__by">{`by ${short(s.artist)} · ${s.density} px`}</span></div>
+              <div className="kc-skin__name"><Zt>{`“${s.name}”`}</Zt><span className="kc-skin__by">by <Link href={`/artist?a=${s.artist}`}>{short(s.artist)}</Link>{` · ${s.density} px`}</span></div>
               <p className="kc-skin__sale">
                 {s.editions === 0 ? 'Open: the gas only'
                   : held[s.id] ? `Edition ${held[s.id]} of ${s.editions} is #${heldId}'s: worn again for the gas only`

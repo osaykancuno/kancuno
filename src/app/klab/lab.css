@@ -696,6 +696,14 @@ html[data-lab-sheet], html[data-lab-sheet] body { overflow: hidden; }
 .tv-empty { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; }
 .share-x { display: inline-flex; align-items: center; gap: 8px; }
 .share-x svg { width: 14px; height: 14px; fill: currentColor; flex: none; }
+/* an artist: their skins, each seen on a K1N0 */
+.ar-stage { max-width: 560px; margin-bottom: 20px; }
+.ar-skins { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.ar-skins li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--lab-line); border-radius: var(--lab-r); }
+.ar-skins li[data-on] { border-color: var(--k-yellow); }
+.ar-skins strong, .ar-skins span { min-width: 0; overflow-wrap: anywhere; }
+.ar-skins li > span { grid-column: 1; color: var(--lab-dim); font-size: 13px; }
+.ar-skins .lab-btn { grid-column: 2; grid-row: 1 / span 2; }
 /* its agent */
 .ag-block { display: flex; flex-direction: column; gap: 10px; }
 .ag-block + .ag-block { padding-top: 14px; border-top: 1px solid var(--lab-line); }

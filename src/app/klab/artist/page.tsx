@@ -1,0 +1,13 @@
+import type { Metadata } from 'next'
+import { Suspense } from 'react'
+import { notFound } from 'next/navigation'
+import { labMeta } from '@/lib/lab/meta'
+import { KPAINT } from '@/lib/lab/chain'
+import ArtistView from '@/components/lab/ArtistView'
+
+export const metadata: Metadata = labMeta('Artist', 'An artist of THE K.LAB: the skins they made for K1N0, each worn in the K1N0’s own colours, and the K1N0 they hold.', '/artist')
+
+export default function ArtistPage() {
+  if (!KPAINT.live) notFound() // skins arrive with K PAINT
+  return <Suspense fallback={<div className="lab-tool"><p className="lab-note">Loading…</p></div>}><ArtistView /></Suspense>
+}

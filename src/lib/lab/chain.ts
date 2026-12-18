@@ -557,6 +557,28 @@ export async function listSkins(): Promise<SkinInfo[]> {
   }
   return out
 }
+export type SkinForSale = SkinInfo & { price: bigint; editions: number; sold: number }
+/** The finished skins of one artist, newest first, with their price and editions */
+export async function skinsBy(artist: string): Promise<SkinForSale[]> {
+  const mine = (await listSkins()).filter(s => s.finished && s.artist.toLowerCase() === artist.toLowerCase())
+  return Promise.all(mine.map(async s => ({ ...s, ...(await skinSale(s.id)) })))
+}
+/** What K1N0 #id wears: its paint (density and runs), the skin it comes from (0: painted by hand) and who
+ *  put it on; null for the clay */
+export async function paintOf(id: number): Promise<{ density: number; data: Uint8Array; skin: number; by: string } | null> {
+  const h = await kcall('0x0a6e46f1' + word(id))
+  const density = Number(decUint(h, 0))
+  if (!density) return null
+  // the bytes are the second value: read them from their own offset
+  const s = h.slice(2), off = Number(decUint(h, 1)) * 2, len = Number(BigInt('0x' + s.slice(off, off + 64)))
+  return { density, data: Uint8Array.from(s.slice(off + 64, off + 64 + len * 2).match(/.{2}/g) ?? [], x => parseInt(x, 16)), skin: Number(decUint(h, 2)), by: '0x' + s.slice(3 * 64 + 24, 4 * 64) }
+}
+/** The same in words: the skin, its artist and the edition this K1N0 holds (0 for an open skin) */
+export interface Worn { name: string; artist: string; edition: number; editions: number }
+export async function wornSkin(id: number, skin: number): Promise<Worn> {
+  const [s, sale, edition] = await Promise.all([skinInfo(skin), skinSale(skin), editionOf(id, skin)])
+  return { name: s.name, artist: s.artist, edition, editions: sale.editions }
+}
 /** An edition skin's price (wei), size and editions taken: editions 0 for an open skin */
 export async function skinSale(id: number): Promise<{ price: bigint; editions: number; sold: number }> {
   const h = await kcall('0xb05f9445' + word(id))

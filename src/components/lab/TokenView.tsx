@@ -11,9 +11,10 @@ import {
   BG_FX, dataHex, decodeData, decodeLook, designFromColours, encodeLook, FINISHES, HEAD_FX, K1N0, MAX_SUPPLY, MOTIONS, NAMES, SLOTS, SPEEDS, type Colours, type Look,
 } from '@/lib/lab/onchain'
 import {
-  AGENT, canSetLook, collectionUrl, contractUrl, dataOf, ensureChain, explain, isMinted, KLAB, lookHistory, looksTotal, ownerOf, revealedBy, sendLook, short,
-  tokenMarketUrl, tokenMeta, txUrl, waitTx, type LookEntry,
+  AGENT, canSetLook, collectionUrl, contractUrl, dataOf, ensureChain, explain, isMinted, KLAB, lookHistory, looksTotal, KPAINT, ownerOf, paintOf, revealedBy, sendLook, short,
+  tokenMarketUrl, tokenMeta, txUrl, waitTx, wornSkin, type LookEntry, type Worn,
 } from '@/lib/lab/chain'
+import { paintB64 } from '@/lib/lab/paint/onchain'
 import { useSession } from '@/lib/lab/session'
 import { useLab } from '@/lib/lab/store'
 import AgentPanel from './AgentPanel'
@@ -67,6 +68,7 @@ export default function TokenView() {
   const fromEcho = params.get('from') === 'echo' // the look was made in T.07 Echo
   const [data, setData] = useState<Loaded | null>(null)
   const [error, setError] = useState('')
+  const [paint, setPaint] = useState<{ b64: string; by: string; worn: Worn | null } | null>(null) // its K PAINT
   const [unrevealed, setUnrevealed] = useState(false) // a number with no K1N0 yet: a pass can reveal it
   const [goto, setGoto] = useState('')
   const [draft, setDraft] = useState<Look | null>(null) // the look being tried
@@ -139,6 +141,19 @@ export default function TokenView() {
     return () => { alive = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [has, id, reload, shared])
+
+  // what it wears (K PAINT): drawn on the piece, and said with its artist
+  useEffect(() => {
+    setPaint(null)
+    if (!KPAINT.live || !data) return
+    let alive = true
+    paintOf(id).then(async p => {
+      if (!p || !alive) return
+      const worn = p.skin ? await wornSkin(id, p.skin).catch(() => null) : null
+      if (alive) setPaint({ b64: paintB64(p.density, p.data), by: p.by, worn })
+    }).catch(() => undefined)
+    return () => { alive = false }
+  }, [id, data])
 
   // is the connected address the holder (or an app the holder chose)?
   useEffect(() => {
@@ -246,7 +261,7 @@ export default function TokenView() {
           <div className="tv-main">
             <div className="lab-stage tv-stage">
               {data && shown
-                ? <K1N0Piece data={shown} label={`K1N0 #${id} in 3D: drag to turn it`} />
+                ? <K1N0Piece data={shown} paint={paint?.b64} label={`K1N0 #${id} in 3D: drag to turn it`} />
                 : (
                   <div className="tv-empty">
                     <p className="lab-note"><Zt>{error || (has ? 'Reading Ethereum…' : 'Choose a K1N0 above.')}</Zt></p>
@@ -279,6 +294,13 @@ export default function TokenView() {
                   Held by <a href={`${KLAB.chain.explorer}/address/${data.owner}`} target="_blank" rel="noopener noreferrer">{short(data.owner)}</a>
                   {youHold && <strong className="tv-you"> · that’s you</strong>} · {looks} {looks === 1 ? 'look' : 'looks'} so far
                 </p>
+                {paint && (
+                  <p className="lab-note">
+                    {paint.worn
+                      ? <>Wears <strong><Zt>{paint.worn.name}</Zt></strong>, a skin by <Link href={`/artist?a=${paint.worn.artist}`}>{short(paint.worn.artist)}</Link>{paint.worn.editions > 0 && ` · edition ${paint.worn.edition} of ${paint.worn.editions}, which stays with this K1N0`}</>
+                      : <>Painted on-chain by {short(paint.by)}, in its own colours</>}
+                  </p>
+                )}
               </div>
 
               <div className="tv-tabs" role="tablist" aria-label="K1N0 tools">

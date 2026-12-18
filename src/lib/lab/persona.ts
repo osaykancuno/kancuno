@@ -30,7 +30,8 @@ const TONE = [
 
 const lower = (s: string) => s.toLowerCase()
 
-export function personaOf(id: number, colours: Colours, look: Look, title = ''): Persona {
+/** `wearing`: its K PAINT in a few words (a skin and its artist), if it has any */
+export function personaOf(id: number, colours: Colours, look: Look, title = '', wearing = ''): Persona {
   const [bg, centre, left, right] = colours.map(c => NAMES[c])
   const name = title.trim() || `K1N0 #${id}`
   const motion = look.motion ?? 0, finish = look.finish ?? 0
@@ -48,6 +49,7 @@ export function personaOf(id: number, colours: Colours, look: Look, title = ''):
   const now = [
     `${lower(FINISHES[finish])} finish`, `${lower(MOTIONS[motion])} motion`, `${lower(SPEEDS[look.speed])} speed`, `${lower(BG_FX[look.fx[0]])} background`,
     ...(fx.length ? [`${[...new Set(fx)].join(' and ')} on its blocks`] : []),
+    ...(wearing ? [`wearing ${wearing}`] : []),
   ].join(', ')
   const backstory = `${name === `K1N0 #${id}` ? name : `${name}, K1N0 #${id},`} is ${form}. No other K1N0 has these four colours and they never change; its look does, whenever its holder wants.`
   return {

@@ -5,7 +5,7 @@
   const css = getComputedStyle(document.body)
   const fam = v => getComputedStyle(document.documentElement).getPropertyValue(v) || css.getPropertyValue(v)
   const CHARS = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 -_.\'!#']
-  const SIZE = 96, LINE = 124, PAD = 6, WIDTH = 1500
+  const SIZE = 96, LINE = 124, PAD = 18, WIDTH = 2000
   const fonts = { display: { f: fam('--font-archivo'), w: 900, s: 'expanded' }, mono: { f: fam('--font-jbmono'), w: 700, s: 'normal' } }
   const cv = document.createElement('canvas'), g = cv.getContext('2d')
   const use = o => { g.font = `${o.w} ${SIZE}px ${o.f}`; g.fontStretch = o.s; g.textBaseline = 'alphabetic'; g.fillStyle = '#fff' }
