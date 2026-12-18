@@ -5,7 +5,6 @@ import Image from 'next/image'
 import Link from 'next/link'
 import type { World } from '@/lib/world/engine'
 import LogoMark from './LogoMark'
-import SoundToggle from './SoundToggle'
 import Drawer from './Drawer'
 import {
   CommunitiesChapter, ContactChapter, ExperimentsChapter, HeroChapter, ProfileChapter, type DrawerKey,
@@ -274,7 +273,7 @@ export default function Experience() {
     }
   }, [])
 
-  // Interface sounds (on by default, separate from the radio). Audio may only start
+  // Interface sounds (on by default). Audio may only start
   // after a gesture, so the first click, tap or key press unlocks it.
   useEffect(() => {
     const unlock = () => unlockSfx()
@@ -359,7 +358,6 @@ export default function Experience() {
             <span>Osay Kancuno</span>
           </button>
           <div className="k-header-right">
-            <SoundToggle />
             {/* The intro already shows THE K.LAB in the hero, so the neon pill appears from the second
                 chapter on (JAMVERSE lives only in its own section, Side quests). */}
             {active !== 0 && <Link className="k-pill k-neon" href="https://k1n0.art">THE K.LAB</Link>}

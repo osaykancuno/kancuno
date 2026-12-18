@@ -221,11 +221,3 @@ export const COMMUNITIES: Community[] = [
 ]
 
 export const COMMUNITY_WORK_COUNT = COMMUNITIES.reduce((n, c) => n + c.works.length, 0)
-
-export const STATIONS = [
-  { name: 'Lo-fi',   url: 'https://ice1.somafm.com/groovesalad-128-mp3' },
-  { name: 'Ambient', url: 'https://ice1.somafm.com/dronezone-128-mp3' },
-  { name: 'Indie',   url: 'https://ice1.somafm.com/indiepop-128-mp3' },
-  { name: 'Space',   url: 'https://ice1.somafm.com/spacestation-128-mp3' },
-  { name: 'Jazz',    url: 'https://ice1.somafm.com/sonicuniverse-128-mp3' },
-]

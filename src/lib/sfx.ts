@@ -1,6 +1,6 @@
 // Interface sounds, synthesised with Web Audio (no files to download).
 // Themed on the 3D world: soft clay blocks, pixels landing, a pentatonic note
-// per chapter. On by default and independent from the radio (SoundToggle).
+// per chapter. On by default.
 // Browsers only allow audio after a user gesture: until unlockSfx() runs from a
 // click, tap or key press, every sound is a silent no-op.
 
