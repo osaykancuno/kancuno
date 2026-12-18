@@ -778,6 +778,8 @@ html[data-lab-sheet], html[data-lab-sheet] body { overflow: hidden; }
 .hv-card__title { font-size: 13px; color: var(--lab-dim); }
 .hv-card__go { font-family: var(--font-mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--lab-acc); margin-top: 4px; }
 .hv-can { display: flex; flex-direction: column; gap: 10px; margin: 0; }
+.hv-next { display: flex; flex-direction: column; align-items: stretch; gap: 12px; margin-top: 8px; padding-top: 18px; border-top: 1px solid var(--lab-line); }
+.hv-next .lab-section__title { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .hv-can dt { font-weight: 700; font-size: 14px; }
 .hv-can dd { margin: 2px 0 0; font-size: 13px; line-height: 1.5; color: var(--lab-dim); }
 @media (max-width: 860px) { .hv-grid { grid-template-columns: 1fr; } }

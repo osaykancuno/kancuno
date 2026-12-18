@@ -8,7 +8,7 @@ import { Zt } from './Zt'
 import { KThumb } from './KArt'
 import { defaultDesign, type KDesign } from '@/lib/lab/design'
 import { coloursFrom, decodeLook, designFromColours, MAX_SUPPLY, type Colours, type Look } from '@/lib/lab/onchain'
-import { collectionUrl, dataOf, explain, KLAB, ownedBy, short } from '@/lib/lab/chain'
+import { collectionUrl, dataOf, explain, KLAB, KPAINT, ownedBy, short } from '@/lib/lab/chain'
 import { useSession } from '@/lib/lab/session'
 import { WalletList } from './LabLogin'
 
@@ -31,6 +31,13 @@ const CAN = [
   { name: 'Echo', text: 'Let it echo up to three collections you carry: each lights a block of its head. It is saved like any look.' },
   { name: 'On-chain', text: 'Saving a look costs only gas. The image, the 3D piece and OpenSea show it right away.' },
   { name: 'Its story', text: 'Every look stays on-chain with who set it and when. When it changes hands, the story goes on.' },
+]
+
+// Where it is going, said quietly: what artists will bring. No names, prices or dates here until K PAINT is out.
+const NEXT = [
+  { name: 'Other hands', text: 'A form left open is an invitation. Artists will work on K1N0 too, and what they make can live on yours, always in its own colours.' },
+  { name: 'It stays with it', text: 'What a K1N0 wears belongs to the K1N0, never to a wallet. Where one goes, the other goes, hand after hand.' },
+  { name: 'Their light', text: 'Whoever lends a light here keeps their name on it, and is not asked to do it for nothing.' },
 ]
 
 export default function HoldersView() {
@@ -159,6 +166,14 @@ export default function HoldersView() {
               <p className="lab-note">Anyone can open a K1N0 and try looks; only its holder, or an app they chose, can save one.</p>
               <Link className="lab-btn lab-btn--sm" href="/echo">Give it an echo <span aria-hidden="true">→</span></Link>
               <a className="lab-btn lab-btn--sm" href={collectionUrl()} target="_blank" rel="noopener noreferrer"><span><Zt>Every K1N0 on OpenSea</Zt></span> ↗<span className="lab-sr"> (opens in a new tab)</span></a>
+              <div className="hv-next">
+                <h3 className="lab-section__title">With artists {!KPAINT.live && <span className="lab-soon">Taking shape</span>}</h3>
+                <dl className="hv-can">
+                  {NEXT.map(c => <div key={c.name}><dt>{c.name}</dt><dd><Zt>{c.text}</Zt></dd></div>)}
+                </dl>
+                <p className="lab-note"><Zt>The rest is still in the dark, on purpose. If you make things, the canvas is already open.</Zt></p>
+                <Link className="lab-btn lab-btn--sm" href="/canvas">Start in K Canvas <span aria-hidden="true">→</span></Link>
+              </div>
             </section>
             <form className="lab-row" onSubmit={e => { e.preventDefault(); const n = Math.floor(Number(goto)); if (goto !== '' && n >= 0 && n <= MAX_SUPPLY) router.push(`/token?id=${n}`) }}>
               <label className="lab-label" htmlFor="hv-id">Know the number? K1N0 #</label>
