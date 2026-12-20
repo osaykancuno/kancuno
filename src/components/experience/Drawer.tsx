@@ -13,7 +13,7 @@ import MintWindow from './MintWindow'
 
 const TITLES: Record<Exclude<DrawerKey, 'works'>, string> = {
   klab: 'THE K.LAB',
-  about: 'About Osay',
+  about: 'About Kancuno',
   experiments: 'Side quests',
 }
 

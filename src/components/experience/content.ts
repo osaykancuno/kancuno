@@ -17,7 +17,7 @@ export const LINKS = {
 // Chapter 2 is THE K.LAB: every detail of the project lives there (hero button and header pill lead to it)
 export const CHAPTER_LABELS = ['Intro', 'THE K.LAB', 'Side quests', 'Community work', 'Contact'] as const
 
-// About Osay: opened from the Contact chapter. 8362 Coffee lives in the Normies tab only.
+// About Kancuno: opened from the Contact chapter. 8362 Coffee lives in the Normies tab only.
 export const PROFILE = {
   handle: '@osaykancuno',
   tagline: 'On-chain work → off-chain experiences',
@@ -34,13 +34,13 @@ export const KLAB = {
   collection: '8,362 K1N0 fully on-chain on Ethereum, revealed in the Lab from a K1N0 Pass {where}. Each has four colours of its own that never change, and a look its holder keeps changing for the gas only, kept on-chain with its story.',
   // Rows on the card, each a door into the Lab
   rows: [
-    { name: 'K1N0', type: 'Open character · CC0', url: 'https://k1n0.art/manifesto' },
+    // No collection row until the K1N0 Pass is live (user, 2026-12-21)
+    { name: 'K1N0', type: 'Open character · CC0', url: 'https://k1n0.art' },
+    { name: 'The manifesto', type: 'Read it', url: 'https://k1n0.art/manifesto' },
     { name: 'The tools', type: 'In the browser', url: 'https://k1n0.art/editor' },
-    { name: 'The collection', type: '8,362 on Ethereum', url: 'https://opensea.io/collection/k1n0' },
   ],
   links: [
     { label: 'The manifesto', url: 'https://k1n0.art/manifesto' },
-    { label: 'Collection on OpenSea', url: 'https://opensea.io/collection/k1n0' },
     { label: 'Contract on Etherscan', url: 'https://etherscan.io/address/0x25c8518e54b7cbb6cfe16d11bda5d543fb9e397f' },
   ],
 }
