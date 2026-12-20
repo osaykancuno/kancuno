@@ -1041,6 +1041,8 @@ a:hover .k-arrow { transform: translate(2px, -2px); }
   margin-bottom: 16px;
 }
 .k-dlead { font-size: 20px; line-height: 1.5; margin-bottom: 26px; }
+/* The motto closes the About story, on its own line */
+.k-dmotto { font-size: 22px; font-weight: 800; font-stretch: 112%; line-height: 1.35; margin: 4px 0 30px; color: var(--k-pink); }
 .k-dtext { font-size: 16px; line-height: 1.55; color: var(--k-cream-70); margin-bottom: 8px; }
 .k-dtags { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 30px; }
 .k-dtags li {

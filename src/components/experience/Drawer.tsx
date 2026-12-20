@@ -74,8 +74,13 @@ function Body({ k, community }: { k: DrawerKey; community: Community }) {
     return (
       <>
         <p className="k-dmono">{PROFILE.handle} · {PROFILE.tagline}</p>
-        <p className="k-dlead"><Sentences text={PROFILE.bio} /></p>
+        <p className="k-dlead"><Sentences text={PROFILE.story} /></p>
         <ul className="k-dtags">{PROFILE.tags.map(t => <li key={t}>{t}</li>)}</ul>
+        <h3 className="k-dsection">What I do</h3>
+        <ul className="k-dfeatures">
+          {PROFILE.doing.map(d => <li key={d.verb}><strong>{d.verb}.</strong> {d.text}</li>)}
+        </ul>
+        <p className="k-dmotto">&ldquo;{PROFILE.motto}&rdquo;</p>
         <h3 className="k-dsection">On the wall</h3>
         <p className="k-dtext"><Sentences text={ON_THE_WALL.text} /></p>
         <a href={ON_THE_WALL.url} target="_blank" rel="noopener noreferrer" className="k-dlink">{ON_THE_WALL.cta} <NewTab /></a>

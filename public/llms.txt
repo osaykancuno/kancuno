@@ -30,13 +30,12 @@
 ## Communities (context)
 
 - The Normies: member and holder of THE100 (https://www.normies.art/). On-chain PFP: Normie #8362. Builder of free community tools for The Normies. Creator of 8362 Coffee (https://8362coffee.com/), a real-world coffee brand tied to Normie #8362.
-- JPEG Frens: holder who contributes to the community with The Frens Forge (a burn-and-forge game on The Wall Arcade by SuperRare Studio: https://kx499cjd.srstudio.dev/) and FRENS AFTER DARK, a video mini-series for JPEG Frens (Seasons 1 and 2, on YouTube: https://www.youtube.com/@FRENSAFTERDARK).
+- JPEG Frens: holder who contributes to the community with GRAND THEFT JPEG (a multiplayer city game: play as your own Fren, grab JPEGs, raid vaults and galleries with your crew, season after season: https://rug-city-test.fly.dev/) and FRENS AFTER DARK, a video mini-series for JPEG Frens (Seasons 1 and 2, on YouTube: https://www.youtube.com/@FRENSAFTERDARK).
 - NFC: holder who contributes to the community; one of the "People of the Wall" at NFC 2027 (NFC Summit, Lisbon, 27-29 May 2027, Unicorn Factory): his name K4NCUN0 is painted on the event's wall, Panel #33, category "Builders".
 
-## The Frens Forge (JPEG Frens game)
+## GRAND THEFT JPEG (JPEG Frens game)
 
-- Play: https://kx499cjd.srstudio.dev/
-- Listed on The Wall Arcade (SuperRare Studio): https://thewallarcade.superrare.com/
+- Play: https://rug-city-test.fly.dev/
 
 ## FRENS AFTER DARK (JPEG Frens video mini-series)
 

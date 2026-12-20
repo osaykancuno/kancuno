@@ -48,7 +48,7 @@ export default function Home() {
         </p>
         <p>
           Osay Kancuno is also a JPEG Frens holder who contributes to the community: he made{' '}
-          <a href="https://kx499cjd.srstudio.dev/">The Frens Forge</a>, a burn-and-forge game on The Wall Arcade by SuperRare Studio,
+          <a href="https://rug-city-test.fly.dev/">GRAND THEFT JPEG</a>, a multiplayer city game where you play as your own Fren,
           and he creates FRENS AFTER DARK, a video mini-series for JPEG Frens, now in its second season, on its own YouTube
           channel: <a href="https://www.youtube.com/@FRENSAFTERDARK">FRENS AFTER DARK on YouTube</a>.
         </p>

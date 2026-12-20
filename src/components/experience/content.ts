@@ -21,7 +21,14 @@ export const CHAPTER_LABELS = ['Intro', 'THE K.LAB', 'Side quests', 'Community w
 export const PROFILE = {
   handle: '@osaykancuno',
   tagline: 'On-chain work → off-chain experiences',
-  bio: 'Artist and builder on-chain. Working on something new, on-chain and off-chain. Culture belongs to the people who create it.',
+  // First person, only facts already on the site (user chose "story + what I do", 2026-12-21)
+  story: 'I am Italian, an artist and builder on-chain. I started as a holder and stayed as a builder. I have been part of The Normies since day 1, making tools, games and videos for the communities I belong to. Now I build my own world too: THE K.LAB, K1N0 and a long series of side quests.',
+  motto: 'Culture belongs to the people who create it.',
+  doing: [
+    { verb: 'I create', text: 'Art and characters on-chain, like K1N0: an open character anyone can make their own.' },
+    { verb: 'I build', text: 'Tools, games and videos for the communities I belong to, free to use.' },
+    { verb: 'I connect', text: 'The digital world with the real one, bringing what lives on-chain off-chain: 8362 Coffee, and my name painted on the wall at NFC Summit 2027.' },
+  ],
   tags: ['Artist', 'Builder on-chain', 'K4NCUN0'],
 }
 
@@ -139,17 +146,13 @@ export const EXPERIMENT_SLOTS = 3
 // Work made for the communities Osay belongs to
 export const WORKS: Work[] = [
   {
-    name: 'The Frens Forge',
+    name: 'GRAND THEFT JPEG',
     type: 'Game',
     community: 'JPEG Frens',
-    status: 'Live',
-    desc: 'A burn-and-forge game for the JPEG Frens community, playable on The Wall Arcade by SuperRare Studio: arcade games built on the names of the NFC Summit wall in Lisbon.',
-    url: 'https://kx499cjd.srstudio.dev/',
+    status: 'Early access',
+    desc: 'A multiplayer city game for the JPEG Frens community. Play as your own Fren: walk or drive through the city, grab JPEGs, raid vaults and galleries with your crew, season after season.',
+    url: 'https://rug-city-test.fly.dev/',
     cta: 'Play',
-    extra: [
-      { label: 'Play The Frens Forge', url: 'https://kx499cjd.srstudio.dev/' },
-      { label: 'The Wall Arcade', url: 'https://thewallarcade.superrare.com/' },
-    ],
   },
   {
     name: 'Frens After Dark',

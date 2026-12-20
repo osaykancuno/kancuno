@@ -238,7 +238,7 @@ export function ContactChapter({ onOpen }: ChapterProps) {
         </a>
       </div>
       <div className="k-actions k-contact-actions">
-        <button type="button" className="k-btn k-btn--ghost" onClick={() => onOpen('about')}>About Kancuno</button>
+        <button type="button" className="k-btn k-btn--ghost" onClick={() => onOpen('about')}>About me</button>
       </div>
       <p className="k-foot" suppressHydrationWarning>© {new Date().getFullYear()} Osay Kancuno · K4NCUN0</p>
     </div>
