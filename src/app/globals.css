@@ -911,6 +911,7 @@ a:hover .k-arrow { transform: translate(2px, -2px); }
   letter-spacing: 0.08em;
 }
 .k-contact > .k-arrow { grid-area: arrow; align-self: center; font-size: 30px; }
+.k-contact-actions { margin-bottom: 26px; }
 .k-foot {
   font-family: var(--font-mono);
   font-size: 11px;

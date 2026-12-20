@@ -3,16 +3,15 @@ import Sentences from './Sentences'
 import MintWindow from './MintWindow'
 import { useRef, useState } from 'react'
 import Image from 'next/image'
-import Link from 'next/link'
 import {
-  CARD_WORKS, CHAPTER_LABELS, COMMUNITIES, COMMUNITY_WORK_COUNT, EXPERIMENTS, EXPERIMENTS_LEAD, EXPERIMENT_SLOTS, LINKS, PROFILE,
+  CARD_WORKS, CHAPTER_LABELS, COMMUNITIES, COMMUNITY_WORK_COUNT, EXPERIMENTS, EXPERIMENTS_LEAD, EXPERIMENT_SLOTS, KLAB, LINKS,
   type CommunityId,
 } from './content'
 
-export type DrawerKey = 'profile' | 'experiments' | 'works'
+export type DrawerKey = 'klab' | 'about' | 'experiments' | 'works'
 
 // Chapter indexes, in CHAPTER_LABELS order
-export const CH = { intro: 0, profile: 1, experiments: 2, communities: 3, contact: 4 } as const
+export const CH = { intro: 0, klab: 1, experiments: 2, communities: 3, contact: 4 } as const
 
 interface ChapterProps {
   // section: an id inside the drawer to scroll to (a community)
@@ -35,7 +34,8 @@ function Index({ n }: { n: number }) {
   )
 }
 
-export function HeroChapter() {
+// onLab: THE K.LAB button leads to chapter 2, where every detail of the project is
+export function HeroChapter({ onLab }: { onLab: () => void }) {
   return (
     <div className="k-hero">
       <p className="k-eyebrow k-reveal" style={{ ['--d' as string]: '0.05s' }}>
@@ -50,9 +50,9 @@ export function HeroChapter() {
         <div className="k-hero-ctas">
           {/* The handle is a name badge, not a link: X is reached from Contact only */}
           <span className="k-handle k-handle--badge">K4NCUN0</span>
-          <Link className="k-handle k-neon k-hero-lab" href="https://k1n0.art">
+          <button type="button" className="k-handle k-neon k-hero-lab" onClick={onLab}>
             THE K.LAB <span className="k-arrow" aria-hidden="true">→</span>
-          </Link>
+          </button>
         </div>
         <div className="k-teaser">
           <BuildTeaser />
@@ -62,25 +62,29 @@ export function HeroChapter() {
   )
 }
 
-export function ProfileChapter({ onOpen }: ChapterProps) {
+export function KLabChapter({ onOpen }: ChapterProps) {
   return (
     <div className="k-card">
-      <Index n={CH.profile} />
-      <h2 className="k-h2" tabIndex={-1}>Artist &amp;<br />builder.</h2>
-      <p className="k-mono-line k-tall-only">{PROFILE.handle} · {PROFILE.tagline}</p>
-      <p className="k-body"><Sentences text={PROFILE.bio} /></p>
-      <ul className="k-founder">
-        {PROFILE.ventures.map(v => (
-          <li key={v.label} className="k-venture">
-            <span className="k-label">{v.role} of</span>
-            <a href={v.href} target="_blank" rel="noopener noreferrer" className="k-link">
-              {v.label} <Arrow />
+      <Index n={CH.klab} />
+      <h2 className="k-h2" tabIndex={-1}>THE<br />K.LAB.</h2>
+      <p className="k-mono-line k-tall-only">k1n0.art · {KLAB.tagline}</p>
+      <p className="k-body"><Sentences text={KLAB.lead} /></p>
+      <ul className="k-list k-list--tab k-hide-sm">
+        {KLAB.rows.map(r => (
+          <li key={r.name}>
+            <a href={r.url} target="_blank" rel="noopener noreferrer">
+              <span className="k-list-name">{r.name}</span>
+              <span className="k-list-type">{r.type}</span>
+              <Arrow />
             </a>
           </li>
         ))}
       </ul>
       <div className="k-actions">
-        <button type="button" className="k-btn" onClick={() => onOpen('profile')}>Full profile</button>
+        <button type="button" className="k-btn" onClick={() => onOpen('klab')}>Full project</button>
+        <a className="k-btn k-btn--ghost" href={LINKS.lab} target="_blank" rel="noopener noreferrer">
+          Enter the Lab <Arrow />
+        </a>
       </div>
     </div>
   )
@@ -221,7 +225,7 @@ export function CommunitiesChapter({ onOpen, onTab }: ChapterProps & { onTab: (i
   )
 }
 
-export function ContactChapter() {
+export function ContactChapter({ onOpen }: ChapterProps) {
   return (
     <div className="k-card">
       <Index n={CH.contact} />
@@ -232,6 +236,9 @@ export function ContactChapter() {
           <span className="k-contact-sub">@OsayKancuno — follow me</span>
           <Arrow />
         </a>
+      </div>
+      <div className="k-actions k-contact-actions">
+        <button type="button" className="k-btn k-btn--ghost" onClick={() => onOpen('about')}>About Osay</button>
       </div>
       <p className="k-foot" suppressHydrationWarning>© {new Date().getFullYear()} Osay Kancuno · K4NCUN0</p>
     </div>

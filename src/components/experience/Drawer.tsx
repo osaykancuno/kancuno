@@ -3,14 +3,17 @@
 import { useEffect, useRef } from 'react'
 import Image from 'next/image'
 import {
-  COMMUNITIES, EXPERIMENTS, MY_NORMIE, ON_THE_WALL, PROFILE, type Community, type Work,
+  COMMUNITIES, EXPERIMENTS, KLAB, LINKS, MY_NORMIE, ON_THE_WALL, PROFILE, type Community, type Work,
 } from './content'
+import { LAB_NEXT, LAB_TOOLS } from '@/lib/lab/tools'
+import { PASS } from '@/lib/lab/chain'
 import type { DrawerKey } from './Chapters'
 import Sentences from './Sentences'
 import MintWindow from './MintWindow'
 
 const TITLES: Record<Exclude<DrawerKey, 'works'>, string> = {
-  profile: 'Profile',
+  klab: 'THE K.LAB',
+  about: 'About Osay',
   experiments: 'Side quests',
 }
 
@@ -46,22 +49,36 @@ function WorkList({ items }: { items: Work[] }) {
 }
 
 function Body({ k, community }: { k: DrawerKey; community: Community }) {
-  if (k === 'profile') {
+  if (k === 'klab') {
+    return (
+      <>
+        <p className="k-dmono">k1n0.art · {KLAB.tagline}</p>
+        <p className="k-dlead"><Sentences text={KLAB.lead} /></p>
+        <a href={LINKS.lab} target="_blank" rel="noopener noreferrer" className="k-dlink">Enter THE K.LAB <NewTab /></a>
+        <h3 className="k-dsection">K1N0</h3>
+        <p className="k-dtext"><Sentences text={KLAB.character} /></p>
+        <h3 className="k-dsection">{LAB_TOOLS.length} tools</h3>
+        <ul className="k-dfeatures">
+          {LAB_TOOLS.map(t => <li key={t.href}><strong>{t.name}</strong>: {t.desc}</li>)}
+        </ul>
+        <p className="k-dtext">Coming: {LAB_NEXT.join(', ')}.</p>
+        <h3 className="k-dsection">The collection</h3>
+        <p className="k-dtext"><Sentences text={KLAB.collection.replace('{where}', PASS.where)} /></p>
+        {KLAB.links.map(x => (
+          <a key={x.url} href={x.url} target="_blank" rel="noopener noreferrer" className="k-dlink">{x.label} <NewTab /></a>
+        ))}
+      </>
+    )
+  }
+  if (k === 'about') {
     return (
       <>
         <p className="k-dmono">{PROFILE.handle} · {PROFILE.tagline}</p>
         <p className="k-dlead"><Sentences text={PROFILE.bio} /></p>
         <ul className="k-dtags">{PROFILE.tags.map(t => <li key={t}>{t}</li>)}</ul>
-        {PROFILE.ventures.map(v => (
-          <div key={v.label}>
-            <h3 className="k-dsection">{v.role} of</h3>
-            {v.note && <p className="k-dtext">{v.note}</p>}
-            <a href={v.href} target="_blank" rel="noopener noreferrer" className="k-dlink">{v.label} <NewTab /></a>
-          </div>
-        ))}
         <h3 className="k-dsection">On the wall</h3>
         <p className="k-dtext"><Sentences text={ON_THE_WALL.text} /></p>
-        <a href={ON_THE_WALL.url} target="_blank" rel="noopener noreferrer" className="k-dlink">{ON_THE_WALL.cta} <span aria-hidden="true">↗</span><span className="sr-only"> (opens in a new tab)</span></a>
+        <a href={ON_THE_WALL.url} target="_blank" rel="noopener noreferrer" className="k-dlink">{ON_THE_WALL.cta} <NewTab /></a>
       </>
     )
   }
@@ -110,8 +127,8 @@ function Body({ k, community }: { k: DrawerKey; community: Community }) {
       {c.link && (
         <a className="k-dfeature" href={c.link.url} target="_blank" rel="noopener noreferrer">
           <span className="k-dfeature-title">{c.link.label}</span>
-          <span className="k-dfeature-sub">What The Normies stand for, on-chain and forever.</span>
-          <span className="k-dlink">Read it <NewTab /></span>
+          <span className="k-dfeature-sub">{c.link.sub}</span>
+          <span className="k-dlink">{c.link.cta} <NewTab /></span>
         </a>
       )}
       <h3 className="k-dsection">{c.works.length} works</h3>

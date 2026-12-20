@@ -2,12 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
-import Link from 'next/link'
 import type { World } from '@/lib/world/engine'
 import LogoMark from './LogoMark'
 import Drawer from './Drawer'
 import {
-  CommunitiesChapter, ContactChapter, ExperimentsChapter, HeroChapter, ProfileChapter, type DrawerKey,
+  CH, CommunitiesChapter, ContactChapter, ExperimentsChapter, HeroChapter, KLabChapter, type DrawerKey,
 } from './Chapters'
 import { CHAPTER_LABELS, COMMUNITIES } from './content'
 import { sfxDrawer, sfxMorph, sfxSection, sfxTap, unlockSfx } from '@/lib/sfx'
@@ -359,8 +358,11 @@ export default function Experience() {
           </button>
           <div className="k-header-right">
             {/* The intro already shows THE K.LAB in the hero, so the neon pill appears from the second
-                chapter on (JAMVERSE lives only in its own section, Side quests). */}
-            {active !== 0 && <Link className="k-pill k-neon" href="https://k1n0.art">THE K.LAB</Link>}
+                chapter on; like the hero button it leads to chapter 2, where every detail of the project is
+                (hidden there, since it would point at itself). */}
+            {active !== CH.intro && active !== CH.klab && (
+              <button type="button" className="k-pill k-neon" onClick={() => goTo(CH.klab)}>THE K.LAB</button>
+            )}
             <button type="button" className="k-pill" onClick={() => goTo(N - 1)}>Let&apos;s talk</button>
           </div>
         </header>
@@ -382,11 +384,11 @@ export default function Experience() {
 
         <main id="content">
           {[
-            <HeroChapter key="hero" />,
-            <ProfileChapter key="profile" onOpen={openDrawer} />,
+            <HeroChapter key="hero" onLab={() => goTo(CH.klab)} />,
+            <KLabChapter key="klab" onOpen={openDrawer} />,
             <ExperimentsChapter key="experiments" onOpen={openDrawer} />,
             <CommunitiesChapter key="communities" onOpen={openDrawer} onTab={showCommunity} />,
-            <ContactChapter key="contact" />,
+            <ContactChapter key="contact" onOpen={openDrawer} />,
           ].map((node, i) => (
             <section
               key={i}

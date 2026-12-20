@@ -24,16 +24,16 @@ export default function Home() {
         <h2>Side quests</h2>
         <p>
           Side quests, on-chain and off-chain.
-          Side quest 001, on-chain, live: <a href="https://notfungibleavatars.party/">Not Fungible Avatars</a>, a pixel-art party game with its own collection on Ethereum.
-          Somebody pulled the rug at the party: run through six places in first person, pick them out of a crowd of look-alikes and mint the one you caught.
-          Up to 10,000 Avatars, one per run on THE WALL ARCADE by SuperRare; traits, picture and live show are entirely on-chain. Nobody is fungible.
-          Mint window: 27 November to 24 December 2026, midnight Lisbon time.
-        </p>
-        <p>
-          Side quest 002, off-chain, live: <a href="https://jamverse.kancuno.com/">JAMVERSE</a>, a live music universe in 3D.
+          Side quest 001, off-chain, live: <a href="https://jamverse.kancuno.com/">JAMVERSE</a>, a live music universe in 3D.
           Make a full song alone or jam it with friends in real time: every part (drums, bass, chords, melody, texture, voice)
           is a ring you can step into. It includes a step sequencer, piano roll, song arranger and mixer, and exports WAV, stems or MIDI.
           Free, in the browser.
+        </p>
+        <p>
+          Side quest 002, on-chain, live: <a href="https://notfungibleavatars.party/">Not Fungible Avatars</a>, a pixel-art party game with its own collection on Ethereum.
+          Somebody pulled the rug at the party: run through six places in first person, pick them out of a crowd of look-alikes and mint the one you caught.
+          Up to 10,000 Avatars, one per run on THE WALL ARCADE by SuperRare; traits, picture and live show are entirely on-chain. Nobody is fungible.
+          Mint window: 27 November to 24 December 2026, midnight Lisbon time.
         </p>
         <h2>Community work</h2>
         <p>
@@ -42,6 +42,9 @@ export default function Home() {
         <p>
           Osay Kancuno is a member and holder of THE100 in The Normies community,
           with Normie #8362 as on-chain PFP, and builds community tools for The Normies.
+          He is the creator of <a href="https://8362coffee.com/">8362 Coffee</a>, a real-world coffee brand tied to Normie #8362,
+          and founder of Normies Yacht Club (normiesyachtclub.com), pixel-art yachts that live entirely on Ethereum,
+          each one born from a burned Normie.
         </p>
         <p>
           Osay Kancuno is also a JPEG Frens holder who contributes to the community: he made{' '}
@@ -56,8 +59,6 @@ export default function Home() {
           <a href="https://onthewall.nfcsummit.com/people/k4ncun0">See the wall profile</a>.
         </p>
         <p>
-          Also founder of Normies Yacht Club (normiesyachtclub.com), pixel-art yachts that live entirely on Ethereum,
-          each one born from a burned Normie, and creator of 8362 Coffee (8362coffee.com), a real-world coffee brand tied to Normie #8362.
           Contact: X @OsayKancuno.
         </p>
       </section>

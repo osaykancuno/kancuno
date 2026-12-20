@@ -20,7 +20,7 @@ const SHARE_DESCRIPTION =
 const DESCRIPTION =
   'Osay Kancuno (K4NCUN0, @OsayKancuno) is an artist and builder on-chain. ' +
   'He made THE K.LAB, an open lab around K1N0, an open CC0 character anyone can remix, with 8,362 K1N0 fully on-chain on Ethereum, revealed from an optional K1N0 Pass. ' +
-  'Also side quests like Not Fungible Avatars, a pixel-art party game with an on-chain collection, and JAMVERSE, a live music universe in 3D, plus games, tools and video for the communities he belongs to.'
+  'Also side quests like JAMVERSE, a live music universe in 3D, and Not Fungible Avatars, a pixel-art party game with an on-chain collection, plus games, tools and video for the communities he belongs to.'
 const IMAGE_ALT = 'Osay Kancuno (K4NCUN0), artist and builder on-chain, with the K4NCUN0 logo'
 
 export const metadata: Metadata = {
@@ -101,7 +101,7 @@ const JSON_LD = {
       '@type': 'VideoGame',
       '@id': `${SITE}/#notfungibleavatars`,
       name: 'Not Fungible Avatars',
-      alternateName: 'Side quest 001',
+      alternateName: 'Side quest 002',
       url: 'https://notfungibleavatars.party/',
       description:
         'Nobody is fungible. A pixel-art party game with its own collection on Ethereum: run through six places in first person, ' +
@@ -119,7 +119,7 @@ const JSON_LD = {
       '@type': 'WebApplication',
       '@id': `${SITE}/#jamverse`,
       name: 'JAMVERSE',
-      alternateName: 'Side quest 002',
+      alternateName: 'Side quest 001',
       url: 'https://jamverse.kancuno.com/',
       description:
         'A live music universe in 3D: make a full song alone or jam it with friends in real time. ' +

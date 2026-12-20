@@ -4,27 +4,44 @@
 export const LINKS = {
   x: 'https://x.com/OsayKancuno',
   normies: 'https://www.normies.art/',
-  normifesto: 'https://normifesto.netlify.app/',
   yachtClub: 'https://normiesyachtclub.com/',
   coffee: 'https://8362coffee.com/',
+  lab: 'https://k1n0.art',
   nfcWall: 'https://onthewall.nfcsummit.com/people/k4ncun0',
   nfcSummit: 'https://www.nfcsummit.com',
   jamverse: 'https://jamverse.kancuno.com/',
   notFungibleAvatars: 'https://notfungibleavatars.party/',
 }
 
-// Order matters: Osay first (profile, his own experiments), then the work he does for communities
-export const CHAPTER_LABELS = ['Intro', 'Profile', 'Side quests', 'Community work', 'Contact'] as const
+// Order matters: Osay first (THE K.LAB, his own side quests), then the work he does for communities
+// Chapter 2 is THE K.LAB: every detail of the project lives there (hero button and header pill lead to it)
+export const CHAPTER_LABELS = ['Intro', 'THE K.LAB', 'Side quests', 'Community work', 'Contact'] as const
 
+// About Osay: opened from the Contact chapter. 8362 Coffee lives in the Normies tab only.
 export const PROFILE = {
   handle: '@osaykancuno',
   tagline: 'On-chain work → off-chain experiences',
-  bio: 'Working on something new, on-chain and off-chain. Culture belongs to the people who create it.',
+  bio: 'Artist and builder on-chain. Working on something new, on-chain and off-chain. Culture belongs to the people who create it.',
   tags: ['Artist', 'Builder on-chain', 'K4NCUN0'],
-  // Creator of a real-world brand: never "founder" for 8362 Coffee. Normies Yacht Club
-  // lives in the Normies tab of Community work only, so it is not repeated here.
-  ventures: [
-    { role: 'Creator', label: '8362 Coffee', href: LINKS.coffee, note: 'A real-world coffee brand tied to Normie #8362.' },
+}
+
+// ── THE K.LAB (k1n0.art): chapter 2 and its drawer ─────────────────────────
+export const KLAB = {
+  tagline: 'One symbol. Infinite variations.',
+  lead: 'An open creative lab around K1N0, an open character with no owner. Create, remix and animate your own K1N0 in the browser, no wallet needed.',
+  character: 'Seven head blocks over an X. K1N0 and its base files are public domain under CC0 1.0: anyone may use, remix and sell them, with no permission or credit needed.',
+  // {where} is filled from PASS.where, so the copy follows the pass by itself
+  collection: '8,362 K1N0 fully on-chain on Ethereum, revealed in the Lab from a K1N0 Pass {where}. Each has four colours of its own that never change, and a look its holder keeps changing for the gas only, kept on-chain with its story.',
+  // Rows on the card, each a door into the Lab
+  rows: [
+    { name: 'K1N0', type: 'Open character · CC0', url: 'https://k1n0.art/manifesto' },
+    { name: 'The tools', type: 'In the browser', url: 'https://k1n0.art/editor' },
+    { name: 'The collection', type: '8,362 on Ethereum', url: 'https://opensea.io/collection/k1n0' },
+  ],
+  links: [
+    { label: 'The manifesto', url: 'https://k1n0.art/manifesto' },
+    { label: 'Collection on OpenSea', url: 'https://opensea.io/collection/k1n0' },
+    { label: 'Contract on Etherscan', url: 'https://etherscan.io/address/0x25c8518e54b7cbb6cfe16d11bda5d543fb9e397f' },
   ],
 }
 
@@ -60,10 +77,28 @@ export interface Experiment {
   mint?: { opens: string; closes: string; label: Record<'soon' | 'open' | 'closed', string> }
 }
 
-// The card features EXPERIMENTS[0]; the series track lists every one in order
+// The card features EXPERIMENTS[0] (JAMVERSE leads); the series track lists every one in order
 export const EXPERIMENTS: Experiment[] = [
   {
     code: 'EXP. 001',
+    name: 'JAMVERSE',
+    kind: 'Off-chain',
+    status: 'Live',
+    tagline: 'Jam together in space.',
+    desc: 'A live music universe in 3D. Make a full song alone or jam it with friends: every part (drums, bass, chords, melody, texture, voice) is a ring you can step into.',
+    features: [
+      'The space reacts: harmony builds calm structures, clashes glitch until you resolve them.',
+      'Jam live with pads, keys or a MIDI keyboard, friends join from a link in real time.',
+      'A real studio: step sequencer, piano roll, song arranger and mixer.',
+      'One tap turns a loop into a song, from intro to drop to outro.',
+      'Export WAV, stems or MIDI, and play a new seed challenge every day.',
+    ],
+    url: LINKS.jamverse,
+    cta: 'Enter JAMVERSE',
+    image: { src: '/experiments/jamverse.png', width: 1200, height: 630, alt: 'JAMVERSE: jam together in space' },
+  },
+  {
+    code: 'EXP. 002',
     name: 'NOT FUNGIBLE AVATARS',
     short: 'Not Fungible',
     kind: 'On-chain',
@@ -95,24 +130,6 @@ export const EXPERIMENTS: Experiment[] = [
         closed: 'Mint closed on 24 Dec',
       },
     },
-  },
-  {
-    code: 'EXP. 002',
-    name: 'JAMVERSE',
-    kind: 'Off-chain',
-    status: 'Live',
-    tagline: 'Jam together in space.',
-    desc: 'A live music universe in 3D. Make a full song alone or jam it with friends: every part (drums, bass, chords, melody, texture, voice) is a ring you can step into.',
-    features: [
-      'The space reacts: harmony builds calm structures, clashes glitch until you resolve them.',
-      'Jam live with pads, keys or a MIDI keyboard, friends join from a link in real time.',
-      'A real studio: step sequencer, piano roll, song arranger and mixer.',
-      'One tap turns a loop into a song, from intro to drop to outro.',
-      'Export WAV, stems or MIDI, and play a new seed challenge every day.',
-    ],
-    url: LINKS.jamverse,
-    cta: 'Enter JAMVERSE',
-    image: { src: '/experiments/jamverse.png', width: 1200, height: 630, alt: 'JAMVERSE: jam together in space' },
   },
 ]
 
@@ -192,7 +209,7 @@ export interface Community {
   name: string
   role: string // Osay's place in the community, one or two sentences
   works: Work[]
-  link?: { label: string; url: string } // a key community link next to the works
+  link?: { label: string; url: string; sub: string; cta: string } // a key link next to the works (card button + drawer feature)
 }
 
 const featureFirst = (works: Work[], names: string[]) => [
@@ -216,7 +233,8 @@ export const COMMUNITIES: Community[] = [
     role: 'THE100 member and holder, part of the community since day 1. I build free tools for the community.',
     // Air Normies and Normies Yacht Club lead (shown on the card), then the rest
     works: featureFirst([...WORKS.filter(w => w.community === 'The Normies'), ...NORMIE_TOOLS], ['Air Normies', 'Normies Yacht Club']),
-    link: { label: 'The Normifesto', url: LINKS.normifesto },
+    // 8362 Coffee: the real-world brand of Normie #8362 (always "creator", never "founder")
+    link: { label: '8362 Coffee', url: LINKS.coffee, sub: 'A real-world coffee brand tied to Normie #8362, created by K4NCUN0.', cta: 'Visit 8362 Coffee' },
   },
 ]
 
