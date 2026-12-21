@@ -42,8 +42,10 @@ interface IKLabForPaint {
 /// of one slot is one run, even at 300 px). The data is kept as the code of small contracts (no storage slots per byte).
 /// Slots 0-3 are today's; 4-6 are kept for the colours a K1N0 gains by a merge, the only way to paint with more
 /// colours: a renderer draws them only for a K1N0 that gained them (and for an approved artist's skin made with
-/// a merged K1N0, worn as the artist's work), else as ink, as today's renderers always do; 7 is not used. Data whose first byte is 0xFF (slot 7, a long run) is reserved
-/// for a later format (more slots, for K1N0 merged into more colours): this contract stores it like any other,
+/// a merged K1N0, worn as the artist's work), else as ink, as today's renderers always do; 7 is not used. Merges
+/// go on until a K1N0 holds the whole palette (its 16 colours, ink included), so past six gained colours the paint
+/// needs more slots: data whose first byte is 0xFF (slot 7, a long run) is reserved
+/// for that later format (more slots, for K1N0 merged into more colours): this contract stores it like any other,
 /// and only a renderer that knows that format can draw it. The Lab never writes a first byte of 0xFF in this format.
 /// Renderers read it with paintOf; nothing here draws.
 contract KLabPaint {
