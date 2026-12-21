@@ -52,6 +52,7 @@ const SIDES = ['right', 'back', 'left'] as const
 /** the brushes K PAINT offers: solid ones (the soft, grainy and sprayed ones have no on-chain form) */
 const KPAINT_BRUSHES = ['ink', 'marker', 'nib', 'pixel']
 const MODE_KEY = 'klab:canvas-mode'
+const BG_KEY = 'klab:canvas-bg' // the free canvas's background (user, 2026-12-21: any colour, it is the free tool)
 /** The K1N0 whose colours K PAINT uses: the Lab's design, or one the visitor holds */
 interface Source { label: string; colours: Colours; id: number | null }
 const hexToRgb = (h: string) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]
@@ -86,6 +87,9 @@ export default function KCanvas() {
   const [colour, setColour] = useState('#0f0d0a')
   const [second, setSecond] = useState('#fbc500')
   const [recent, setRecent] = useState<string[]>([])
+  const [freeBg, setFreeBg] = useState('') // '' = the default backdrop
+  useEffect(() => { try { const b = localStorage.getItem(BG_KEY); if (b && HEX.test(b)) setFreeBg(b) } catch { /* private mode */ } }, [])
+  const pickBg = (c: string) => { setFreeBg(c); try { if (c) localStorage.setItem(BG_KEY, c); else localStorage.removeItem(BG_KEY) } catch { /* private mode */ } }
   const [tolerance, setTolerance] = useState(0.12)
   const [panel, setPanel] = useState<Panel>('brush')
   const [status, setStatus] = useState('')
@@ -747,7 +751,7 @@ export default function KCanvas() {
             <button type="button" className="lab-btn lab-btn--sm lab-btn--ghost" onClick={() => { sideView.current++; v3()?.view(SIDES[sideView.current % 3]) }} title="A side, then the back, then the other side (3)">Side</button>
             <button type="button" className="lab-btn lab-btn--sm lab-btn--ghost" aria-pressed={full} onClick={toggleFull}>{full ? 'Exit full view' : 'Full view'}</button>
           </div>
-          <div ref={boxRef} className="kc-view" data-tool={tool} style={mode === 'kpaint' ? { background: backdrop } : undefined}>
+          <div ref={boxRef} className="kc-view" data-tool={tool} style={mode === 'kpaint' ? { background: backdrop } : freeBg ? { background: freeBg } : undefined}>
             <canvas
               ref={viewRef}
               className="kc-canvas"
@@ -932,6 +936,17 @@ export default function KCanvas() {
                 ))}
               </div>
               <p className="lab-note">Or set them in the <Link href="/editor">K Editor</Link>.</p>
+              <span className="lab-label">Background</span>
+              <div className="kc-swatches">
+                <label className="kc-block">
+                  <input type="color" value={freeBg || '#fbc500'} aria-label="Background colour, any colour" onChange={e => pickBg(e.target.value)} />
+                </label>
+                {[...K1N0_PALETTE, '#ffffff'].map(c => (
+                  <button key={c} type="button" className="kc-sw" style={{ background: c }} aria-label={`Background ${c}`} aria-pressed={freeBg === c} onClick={() => pickBg(c)} />
+                ))}
+              </div>
+              <div className="lab-row"><button type="button" className="lab-btn lab-btn--sm" aria-pressed={!freeBg} onClick={() => pickBg('')}>Default background</button></div>
+              <p className="lab-note">The free canvas takes any background: it shows here while you paint (PNG pictures stay transparent), never on-chain.</p>
             </Section>
           )}
 
