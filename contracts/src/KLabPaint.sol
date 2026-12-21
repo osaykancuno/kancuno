@@ -40,8 +40,9 @@ interface IKLabForPaint {
 /// slot: a byte slot << 5 | n, where n 0-30 is a run of n+1 px and n = 31 is followed by v, 1 to 3 bytes of
 /// 7 bits each (lowest first, the top bit set when another follows), for a run of 32 + v px (a whole face
 /// of one slot is one run, even at 300 px). The data is kept as the code of small contracts (no storage slots per byte).
-/// Slots 0-3 are today's; 4-6 are kept for the colours a merged K1N0 gains (a later renderer draws them, today's
-/// draw them as ink); 7 is not used. Data whose first byte is 0xFF (slot 7, a long run) is reserved
+/// Slots 0-3 are today's; 4-6 are kept for the colours a K1N0 gains by a merge, the only way to paint with more
+/// colours: a renderer draws them only for a K1N0 that gained them (and for an approved artist's skin made with
+/// a merged K1N0, worn as the artist's work), else as ink, as today's renderers always do; 7 is not used. Data whose first byte is 0xFF (slot 7, a long run) is reserved
 /// for a later format (more slots, for K1N0 merged into more colours): this contract stores it like any other,
 /// and only a renderer that knows that format can draw it. The Lab never writes a first byte of 0xFF in this format.
 /// Renderers read it with paintOf; nothing here draws.
