@@ -11,6 +11,8 @@
 // Encoding: faces in FACES order, rows top to bottom, in runs of one slot: a byte slot (3 bits) << 5 |
 // n, where n 0-30 is a run of n+1 px and n = 31 is followed by v, 1-3 bytes of 7 bits (lowest first, the
 // top bit set when another follows), for a run of 32+v px: a whole face of one slot is one run.
+// Slots are 0-4 only. A first byte of 0xFF is reserved for a later format (more slots, for merged K1N0
+// with more colours, user 2026-12-21): this encoder never writes it (its first byte is a slot 0-4 run).
 // A K1N0 with no paint stores nothing: it is the clay. Every paint is saved with its image (image.ts):
 // what the K1N0's image shows, made here once so its metadata never redraws it.
 import { DENSITY, FACES, type Face } from './atlas'

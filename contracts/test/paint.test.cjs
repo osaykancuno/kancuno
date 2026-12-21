@@ -91,6 +91,12 @@ describe('KLabPaint · K PAINT', function () {
     await (await paint.setArtist(owner.address, false)).wait()
   })
 
+  it('keeps a later format (first byte 0xFF, reserved for merged K1N0) like any other paint', async () => {
+    const later = '0xff' + '21'.repeat(40)
+    await (await paint.connect(alice).paint(7, later, IMG)).wait()
+    expect((await paint.paintOf(7)).data).to.equal(later)
+  })
+
   it('clears back to the clay', async () => {
     await expect(paint.connect(bob).clear(7)).to.be.revertedWithCustomError(paint, 'NotHolder')
     await expect(paint.connect(alice).clear(7)).to.emit(paint, 'Cleared').withArgs(7, alice.address).and.to.emit(klab, 'MetadataUpdate')

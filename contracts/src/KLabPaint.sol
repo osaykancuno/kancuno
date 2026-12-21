@@ -38,6 +38,9 @@ interface IKLabForPaint {
 /// slot: a byte slot << 5 | n, where n 0-30 is a run of n+1 px and n = 31 is followed by v, 1 to 3 bytes of
 /// 7 bits each (lowest first, the top bit set when another follows), for a run of 32 + v px (a whole face
 /// of one slot is one run, even at 300 px). The data is kept as the code of small contracts (no storage slots per byte).
+/// Slots 0-4 are this format's; 5-7 are not used. Data whose first byte is 0xFF (slot 7, a long run) is reserved
+/// for a later format (more slots, for K1N0 merged into more colours): this contract stores it like any other,
+/// and only a renderer that knows that format can draw it. The Lab never writes a first byte of 0xFF in this format.
 /// Renderers read it with paintOf; nothing here draws.
 contract KLabPaint {
     IKLabForPaint public immutable klab;
