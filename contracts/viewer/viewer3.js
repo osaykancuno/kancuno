@@ -102,7 +102,9 @@
     }
   }
   const FC = 0.56, A = 47.5 * Math.PI / 180, STEP = 1.24, R = 0.82, Fr = 1.22, LV = [0.4, 0.5, 0.62]
-  ;[A, -A].forEach((a, i) => box(0, 0.35, FC, 3.62, 0.62, 1, a, INK, -1, 0, .1, i))
+  // the two bars cross at the same height: the first sits a hair lower, so where they overlap the second one's
+  // top (and its paint) always shows, as in the image (it draws the second bar last) and in K Canvas: no flicker
+  ;[A, -A].forEach((a, i) => box(0, i ? 0.35 : 0.346, FC, 3.62, 0.62, 1, a, INK, -1, 0, .1, i))
   let bp = 2 // the black head blocks are base parts 2-5
   ;[[-STEP / 2, Fr + R * 2, 0, -1], [STEP / 2, Fr + R * 2, 0, -1], [-STEP, Fr + R, 1, -1], [0, Fr + R, 1, 1], [STEP, Fr + R, 1, -1], [-STEP / 2, Fr, 2, 2], [STEP / 2, Fr, 2, 3]]
     .forEach(([x, y, lv, s]) => box(x, LV[lv], -(y - FC), 1, 0.8, 1, 0, s > 0 ? SLOT[s] : INK, s > 0 ? s : -.5, 0, .085, s > 0 ? -1 : bp++))

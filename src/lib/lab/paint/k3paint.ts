@@ -91,9 +91,9 @@ export class KPaintView {
       const geo = skinGeometry(new RoundedBoxGeometry(p.size[0], p.size[1], p.size[2], 4, p.kind === 'bar' ? 0.1 : 0.085), i)
       const m = new Mesh(geo, skin)
       m.position.set(...p.pos)
-      // the two bars of the X cross at the same height: the second sits a hair lower, so the
-      // painted tops never flicker where they overlap
-      if (p.kind === 'bar' && p.index === 1) m.position.y -= 0.004
+      // the two bars of the X cross at the same height: the first sits a hair lower, so the painted tops never
+      // flicker where they overlap and the second one's paint shows there, as in the NFT's image and 3D piece
+      if (p.kind === 'bar' && p.index === 0) m.position.y -= 0.004
       m.rotation.set(0, p.yaw, 0)
       m.castShadow = m.receiveShadow = true
       m.userData = { base: true }
