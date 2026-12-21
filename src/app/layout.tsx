@@ -138,7 +138,7 @@ const JSON_LD = {
       url: LAB,
       description:
         'K1N0 is an open character with no owner, public domain under CC0. One symbol, infinite variations: browser tools to create, remix and animate your own K1N0, ' +
-        'in 3D: K Editor, Pixel Forge, Animation Bench (GIF and video), SVG Suite, Touch Field, Image Wrap, Echo (K1N0 echoes up to three collections you carry), Aura (K1N0 as a badge next to your PFP), K Canvas (paint right on K1N0 in 3D: a white canvas, or a K1N0 in its own colours) and Focus (a quiet room with seven frequencies made live in the browser). Creation is off-chain, no wallet needed. ' +
+        'in 3D: K Editor, Pixel Forge, Animation Bench (GIF and video), SVG Suite, Touch Field, Image Wrap, Echo (K1N0 echoes up to three collections you carry), Aura (K1N0 as a badge next to your PFP), K Canvas (paint right on K1N0 in 3D: a white canvas, or your K1N0, which starts black, with the three colours of its blocks) and Focus (a quiet room with seven frequencies made live in the browser). Creation is off-chain, no wallet needed. ' +
         `Optional K1N0 Pass (${PASS.where}), revealed in the Lab: ` +
         '8,362 K1N0 fully on-chain on Ethereum, four colours of your own that never change and a look you keep changing, kept on-chain with its story.',
       applicationCategory: 'DesignApplication',

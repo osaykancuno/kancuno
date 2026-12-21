@@ -211,7 +211,7 @@ export default function LabHome() {
           </header>
           <ol className="kl-steps kl-steps--four">
             <li><span className="kl-steps__n">01</span><strong>Create</strong><span><Zt>{`Make your K1N0 in any tool of the Lab. No wallet needed. To make it on-chain, reveal it with a K1N0 Pass${PASS.live ? '' : ' (coming soon)'}.`}</Zt></span></li>
-            <li><span className="kl-steps__n">02</span><strong>Four colours</strong><span>The background, the centre block and the two front blocks, from the 16 below; the X and four blocks stay black. Each combination exists only once.</span></li>
+            <li><span className="kl-steps__n">02</span><strong>Four colours</strong><span>The background, the centre block and the two front blocks, from the 16 below; the X and four blocks start black, and its holder may paint them with the three block colours. Each combination exists only once.</span></li>
             <li><span className="kl-steps__n">03</span><strong><Zt>Reveal this K1N0</Zt></strong><span>Log in with the wallet that holds your pass, pick your number or press Random. The Lab tells you before you sign that your colours are still available. One transaction, gas only: the light goes on, and it wakes.</span></li>
             <li><span className="kl-steps__n">04</span><strong>Give it a look</strong><span>Effects, a motion, a finish, speed and view on top of its colours, for the gas only, as often as you like. Anyone can propose a look with a link; only the holder saves it.</span></li>
           </ol>

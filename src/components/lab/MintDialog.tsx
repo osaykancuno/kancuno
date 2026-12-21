@@ -356,7 +356,7 @@ export default function MintDialog({ onClose }: { onClose: () => void }) {
                           : <span>Already <Link href={`/token?id=${taken}`} onClick={onClose}><Zt>{`K1N0 #${taken}`}</Zt></Link>. Change one colour, or <button type="button" className="tv-linkbtn" disabled={busy || finding} onClick={findFree}>{finding ? 'looking…' : 'find open colours'}</button>.</span>}
                   <details className="mint__change" open={!start.exact || !valid || undefined}>
                     <summary>Change the colours</summary>
-                    <span>The X and four blocks of the head always stay black.</span>
+                    <span>The X and four blocks of the head start black: later you may paint them with the three block colours (K PAINT).</span>
                     <div className="k1-slots">
                       {SLOTS.map((name, slot) => (
                         <div key={name} className="k1-slot" role="radiogroup" aria-label={`${name} colour`}

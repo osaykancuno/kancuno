@@ -9,8 +9,11 @@
 // Same clay K1N0 as viewer.js (src/lib/world/figure.ts geometry, the X and four head blocks black).
 // Look byte 4: speed (bits 0-1), motion of the whole K1N0 (bits 2-3), finish (bits 4-7).
 // In the NFT, THE K.LAB mark at the bottom left (it fades away while nobody moves) gives a random
-// look made only of this K1N0's own four colours: a preview, nothing is saved; "Keep" copies the
-// link to the token's page on k1n0.art, where only the holder can keep it (gas only).
+// preview of what its holder can do: a look (any effect, motion, finish, speed and view, by the same rule
+// as the Lab), and often K PAINT, the X and the black blocks painted with the three block colours in a new
+// combination. Nothing is saved. "Keep" opens the token's page on k1n0.art in a new tab, where only the
+// holder keeps a look (gas only) and paints it in K Canvas; where the frame allows no new tab (OpenSea's
+// sandbox="allow-scripts"), it copies that link instead.
 // Without a token id (the site's own previews) there is no mark: the piece is as before.
 (() => {
   const b = new Uint8Array(D.length / 2)
@@ -49,7 +52,7 @@
       }
     }
     while (j < pb.length && f < 30) {
-      const x = pb[j++], s = x >> 5 > 4 ? 0 : x >> 5
+      const x = pb[j++], s = x >> 5 > 3 ? 0 : x >> 5
       let n = (x & 31) + 1
       if (n === 32) { let v = 0; for (let k = 0; k < 3 && j < pb.length; k++) { const c = pb[j++]; v |= (c & 127) << 7 * k; if (!(c & 128)) break } n += v }
       put(s, n)
@@ -130,7 +133,7 @@ if(r>0.)q.y+=6.5-fract(t+r)*7.;
 vec4 w=vec4(q,1.);if(sh>.5){w.xyz-=ld*(w.y/ld.y);w.y=.003;}
 vw=w.xyz;vn=m;vl=l;vc=c;vs=s;vu=uv;gl_Position=vp*w;if(gh>.5)gl_Position.xy+=vec2(1.2,-.8)*px*2./rs*gl_Position.w;}`
   const fs = `precision highp float;varying vec3 vn,vl,vc,vw;varying float vs;varying vec2 vu;uniform sampler2D pt;uniform float hp;
-uniform vec4 fx;uniform vec2 mf,fog;uniform float t,sh,gh,px;uniform vec3 ld,bg,fb,eye,pat,k1,k2,k3;
+uniform vec4 fx;uniform vec2 mf,fog,cp;uniform float t,sh,gh,px;uniform vec3 ld,bg,fb,eye,pat,k1,k2,k3;
 float ef(float s){return s<0.?0.:s<1.5?fx.y:s<2.5?fx.z:fx.w;}
 float h2(vec2 q){return fract(sin(dot(q,vec2(12.9898,78.233)))*43758.5453);}
 void main(){if(gh>.5){gl_FragColor=vec4(k2,.8);return;}if(sh>.5){gl_FragColor=vec4(bg*.3,mf.y==3.?.8:.45);return;}
@@ -152,6 +155,7 @@ if(abs(vs+2.)<.5){vec2 c=vw.xz*11.5;float B=fx.x;
  if(F==5.&&X)k=k1;
  if(F==6.){if(X)k=mix(k,k2,.6);if(Bk)k=mix(k,k3,.6);}
  if(hp>.5&&vu.x>=0.){float q=floor(texture2D(pt,vu).r*255.+.5);if(q>.5&&q<3.5)k=q<1.5?k1:q<2.5?k2:k3;}
+ float cq=X?cp.x:Bk?cp.y:0.;if(cq>.5&&nn.y>-.5)k=cq<1.5?k1:cq<2.5?k2:k3;
  if(F>7.5&&F<10.5)d=step(.5,d);
  vec3 lit=k*(.5+.52*d)+(1.-k)*.1*(.5+.52*d);
  if(e==6.){vec3 m=step(vec3(.9),abs(vl));if(m.x+m.y+m.z>1.5)lit+=k*.6+.3;}
@@ -208,7 +212,6 @@ float f=smoothstep(fog.x,fog.y,distance(vw,eye));gl_FragColor=vec4(mix(k,fb,f),1
 
   // ── remix (NFT only): THE K.LAB mark gives a random look of this K1N0's own colours ──
   const BGFX = 'Plain,Glow,Pulse,Scanlines,Grain,Pixel rain,Grid,Stripes,Dots,Gradient,Checker,Spotlight,Scan beam'.split(',')
-  const HFX = [0, 1, 2, 4, 5, 6, 7, 8] // never Blink: no block is hidden
   const MOT = ['', 'Bounce', 'Sway', 'Breathe'], FIN = ['', 'Neon', 'Outline', 'Deep', 'Grain', 'Dyed', 'Tinted', 'Pixel', 'Flat', 'Toon', 'Pop art', 'Sketch', 'Riso', 'Stained glass', 'Mosaic', 'Engraving']
   const hex = v => (v & 255).toString(16).padStart(2, '0')
   const lookNow = () => {
@@ -217,44 +220,57 @@ float f=smoothstep(fog.x,fog.y,distance(vw,eye));gl_FragColor=vec4(mix(k,fb,f),1
   }
   let K, url = '', idle
   const rn = n => Math.random() * n | 0
+  // K PAINT preview: the slot (1-3, a block colour; 0 none) on the X and on the black blocks
+  let CP = [0, 0]
+  // the block colours, each once (blocks that share a colour give one paint colour)
+  const DS = [1, 2, 3].filter((s, i, a) => a.findIndex(o => b[o] === b[s]) === i)
   function remix() {
-    const was = lookNow().join()
+    const was = lookNow().join() + CP
     do {
-      FX = [rn(13), ...[0, 0, 0].map(() => Math.random() < .3 ? 0 : HFX[rn(HFX.length)])]
+      // the Lab's rule (design.ts, TokenView): every effect, Blink too, a quarter of the blocks plain
+      FX = [rn(13), ...[0, 0, 0].map(() => Math.random() < .25 ? 0 : 1 + rn(8))]
       SPD = rn(4); MO = Math.random() < .45 ? 0 : 1 + rn(3); FI = Math.random() < .25 ? 0 : 1 + rn(15)
-      yaw = (rn(41) - 20) * 2; pitch = 46 + rn(36); zoom = .85 + rn(36) / 100
-    } while (lookNow().join() === was)
+      yaw = (rn(61) - 30) * 2; pitch = 52 + rn(33); zoom = (88 + rn(33)) / 100
+      // more often than not, the base painted with the block colours: the X, the blocks, or both
+      const a = DS[rn(DS.length)], o = DS.length > 1 ? DS.filter(s => s !== a)[rn(DS.length - 1)] : 0
+      CP = Math.random() < .35 ? [0, 0] : [[a, 0], [0, a], [a, o], [a, a]][rn(4)]
+    } while (lookNow().join() + CP === was)
     ph = t; ph0 = performance.now(); show(1)
   }
-  // OpenSea frames the piece with sandbox="allow-scripts": no new tabs, no clipboard API; execCommand still copies
+  // the token's page in a new tab; OpenSea frames the piece with sandbox="allow-scripts" (no new tabs, no
+  // clipboard API): there the browser refuses the tab, and execCommand still copies the link
   function keep() {
+    let w = null
+    try { w = window.open(url, '_blank') } catch {}
+    if (w) { try { w.opener = null } catch {} K.querySelector('.n').textContent = 'Opened on k1n0.art: its holder keeps it there, for the gas.'; return }
     const u = K.querySelector('.u'); let ok = false
     try { u.hidden = false; u.select(); ok = document.execCommand('copy') } catch {}
-    u.hidden = ok; K.querySelector('.n').textContent = ok ? 'Link copied. Open it in a new tab: the holder keeps this look on k1n0.art, for the gas.' : 'Select the link and open it in a new tab.'
+    u.hidden = ok; K.querySelector('.n').textContent = ok ? 'This page opens no new tab here: the link is copied. Paste it in a new tab: its holder keeps it on k1n0.art, for the gas.' : 'Select the link and open it in a new tab.'
     if (!ok) u.select()
   }
   function show(on) {
-    const lk = lookNow(), changed = lk.some((v, i) => v !== L0[i])
+    const lk = lookNow(), changed = lk.some((v, i) => v !== L0[i]) || CP[0] || CP[1]
     url = `https://k1n0.art/token?id=${ID}&look=0x${lk.map(hex).join('')}`
     const p = K.querySelector('.p'); p.hidden = !on || !changed
     if (!p.hidden) {
-      p.querySelector('.d').textContent = [BGFX[FX[0]], FIN[FI], MOT[MO]].filter(Boolean).join(' · ')
+      const pn = s => NAME[b[s]], paint = CP[0] && CP[1] ? (CP[0] === CP[1] ? `painted ${pn(CP[0])}` : `X ${pn(CP[0])}, blocks ${pn(CP[1])}`) : CP[0] ? `X ${pn(CP[0])}` : CP[1] ? `blocks ${pn(CP[1])}` : ''
+      p.querySelector('.d').textContent = [BGFX[FX[0]], FIN[FI], MOT[MO], paint && `K PAINT: ${paint}`].filter(Boolean).join(' · ')
       p.querySelector('.u').value = url; p.querySelector('.u').hidden = true
-      p.querySelector('.n').textContent = 'A preview. Only the holder can keep it on-chain.'
+      p.querySelector('.n').textContent = CP[0] || CP[1] ? 'A preview. Only the holder can keep the look and paint the base (K Canvas) on-chain.' : 'A preview. Only the holder can keep it on-chain.'
     }
   }
   function wake() { document.body.classList.remove('i'); clearTimeout(idle); idle = setTimeout(() => K.contains(document.activeElement) || document.body.classList.add('i'), K.querySelector('.p').hidden ? 2600 : 7000) }
   if (ID >= 0) {
     const q = (x, y, c) => `<rect x="${x}" y="${y}" width="6.4" height="6.4" rx="1.3" fill="${c}"/>`
     K = document.createElement('div'); K.id = 'k'; document.body.appendChild(K)
-    K.innerHTML = `<button type="button" class="lo" title="Random look" aria-label="Try a random look of K1N0 #${ID} (a preview)"><svg viewBox="0 0 32 32" width="36" height="36" aria-hidden="true"><rect width="32" height="32" rx="6" fill="#fff6dc"/><path d="M0 8H32M0 16H32M0 24H32M8 0V32M16 0V32M24 0V32" stroke="#0f0d0a" stroke-opacity=".12" stroke-width=".5"/><path d="M9 19 L23 29.5 M23 19 L9 29.5" stroke="#0f0d0a" stroke-width="4.2" stroke-linecap="round"/>${q(10.2, 2.2, '#0f0d0a')}${q(15.4, 2.2, '#0f0d0a')}${q(6.7, 7.2, '#0f0d0a')}${q(12.8, 7.2, '#fc98ca')}${q(18.9, 7.2, '#0f0d0a')}${q(9.6, 12.2, '#c8f04a')}${q(16, 12.2, '#c8f04a')}</svg></button>` +
-      `<div class="p" hidden><p class="d" aria-live="polite"></p><p class="b"><button type="button" class="kp">Keep ↗</button><button type="button" class="bk">Back</button></p><input class="u" readonly aria-label="Link to this look on k1n0.art" spellcheck="false"><p class="n" aria-live="polite"></p></div>`
-    C.setAttribute('role', 'img'); C.setAttribute('aria-label', `K1N0 #${ID} in 3D. Drag or use the arrow keys to turn it, plus and minus to zoom. The mark at the bottom left gives it a random look of its own colours.`)
+    K.innerHTML = `<button type="button" class="lo" title="Random look" aria-label="Preview a random look and paint of K1N0 #${ID}"><svg viewBox="0 0 32 32" width="36" height="36" aria-hidden="true"><rect width="32" height="32" rx="6" fill="#fff6dc"/><path d="M0 8H32M0 16H32M0 24H32M8 0V32M16 0V32M24 0V32" stroke="#0f0d0a" stroke-opacity=".12" stroke-width=".5"/><path d="M9 19 L23 29.5 M23 19 L9 29.5" stroke="#0f0d0a" stroke-width="4.2" stroke-linecap="round"/>${q(10.2, 2.2, '#0f0d0a')}${q(15.4, 2.2, '#0f0d0a')}${q(6.7, 7.2, '#0f0d0a')}${q(12.8, 7.2, '#fc98ca')}${q(18.9, 7.2, '#0f0d0a')}${q(9.6, 12.2, '#c8f04a')}${q(16, 12.2, '#c8f04a')}</svg></button>` +
+      `<div class="p" hidden><p class="d" aria-live="polite"></p><p class="b"><button type="button" class="kp">Open on k1n0.art ↗</button><button type="button" class="bk">Back</button></p><input class="u" readonly aria-label="Link to this look on k1n0.art" spellcheck="false"><p class="n" aria-live="polite"></p></div>`
+    C.setAttribute('role', 'img'); C.setAttribute('aria-label', `K1N0 #${ID} in 3D. Drag or use the arrow keys to turn it, plus and minus to zoom. The mark at the bottom left previews a random look and K PAINT in its own colours.`)
     K.onclick = ev => {
       const x = ev.target.closest('button'); if (!x) return
       if (x.className === 'lo') remix()
       if (x.className === 'kp') keep()
-      if (x.className === 'bk') { FX = L0.slice(0, 4); SPD = L0[4] & 3; MO = L0[4] >> 2 & 3; FI = L0[4] >> 4; yaw = yaw0; pitch = pitch0; zoom = zoom0; show(0) }
+      if (x.className === 'bk') { FX = L0.slice(0, 4); SPD = L0[4] & 3; MO = L0[4] >> 2 & 3; FI = L0[4] >> 4; yaw = yaw0; pitch = pitch0; zoom = zoom0; CP = [0, 0]; show(0) }
       wake()
     }
     K.onfocusin = wake
@@ -305,6 +321,8 @@ float f=smoothstep(fog.x,fog.y,distance(vw,eye));gl_FragColor=vec4(mix(k,fb,f),1
     gl.uniform4fv(U('fx'), FX); gl.uniform2f(U('mf'), MO, FI); gl.uniform1f(U('t'), t); gl.uniform3fv(U('ld'), LD); gl.uniform3fv(U('bg'), BG); gl.uniform3fv(U('fb'), FB); gl.uniform3fv(U('eye'), eye)
     gl.uniform1f(U('px'), Math.min(w, h) / 100); gl.uniform2f(U('rs'), w, h); gl.uniform1f(U('gh'), 0)
     gl.uniform3fv(U('k1'), SLOT[1]); gl.uniform3fv(U('k2'), SLOT[2]); gl.uniform3fv(U('k3'), SLOT[3])
+    // a K PAINT preview shows instead of the K1N0's own paint
+    gl.uniform2f(U('cp'), CP[0], CP[1]); gl.uniform1f(U('hp'), PD && !CP[0] && !CP[1] ? 1 : 0)
     gl.uniform3fv(U('pat'), dark ? [1, 1, 1] : [0, 0, 0]); gl.uniform2f(U('fog'), r + 5, r + 24)
     gl.clearColor(...FB, 1); gl.clearStencil(0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT)
     gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)

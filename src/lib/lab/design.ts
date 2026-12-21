@@ -327,8 +327,9 @@ export function remix(d: KDesign, rand: () => number = Math.random): KDesign {
     depth: rand() < 0.3 ? 0.5 : 0,
     seed: Math.floor(rand() * 1e6),
   }
-  // as THE K.LAB mark in the NFT: never Blink (no block is hidden), a third of the blocks plain
-  const blockFx = () => (rand() < 0.3 ? 0 : pick([0, 1, 2, 4, 5, 6, 7, 8]))
+  // one rule with THE K.LAB mark in the NFT and the token page: every effect a holder can choose (Blink
+  // too), a quarter of the blocks plain
+  const blockFx = () => (rand() < 0.25 ? 0 : 1 + Math.floor(rand() * 8))
   out.art = {
     bg: Math.floor(rand() * 13),
     fx: Array.from({ length: 8 }, blockFx),

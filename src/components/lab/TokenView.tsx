@@ -46,7 +46,8 @@ const lookFromParam = (p: string | null): Look | null => {
   return ok ? l : null
 }
 const rnd = (a: number, b: number) => a + Math.floor(Math.random() * (b - a + 1))
-/** A random look that stays easy on the eye: often one quiet colour, a view near the front */
+/** A random look, by the same rule as THE K.LAB mark in the NFT (viewer3.js remix) and the K Editor's
+ *  (design.ts): every effect, a quarter of the blocks plain, a view near the front */
 const surprise = (): Look => ({
   fx: [rnd(0, BG_FX.length - 1), ...[0, 0, 0].map(() => (Math.random() < 0.25 ? 0 : rnd(1, HEAD_FX.length - 1)))] as Look['fx'],
   speed: rnd(0, 3),

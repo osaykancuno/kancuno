@@ -6,7 +6,7 @@
 // - Paint your K1N0 (K PAINT): the base starts ink and takes only the three colours of the K1N0's blocks
 //   (its background stays as revealed); the three
 //   coloured blocks never change. The Lab bakes it as it would be stored on-chain (70 px per block face,
-//   five slots) and shows its size and cost (paint/onchain.ts). Storing it comes with renderer update 6.
+//   four slots) and shows its size and cost (paint/onchain.ts). Storing it comes with renderer update 6.
 // Off-chain for now: the art stays in this browser (and in project files).
 import Link from 'next/link'
 import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -695,7 +695,7 @@ export default function KCanvas() {
               className="kc-canvas"
               tabIndex={0}
               role="img"
-              aria-label="K1N0 in 3D, its black base white and ready to paint. Paint with a pen, a mouse or a finger. Right-drag or two fingers turn it, the wheel or a pinch zooms, a two-finger tap undoes. Arrow keys turn it."
+              aria-label={`K1N0 in 3D, ${mode === 'kpaint' ? 'its black base ready to paint with the three colours of its blocks' : 'its black base white and ready to paint'}. Paint with a pen, a mouse or a finger. Right-drag or two fingers turn it, the wheel or a pinch zooms, a two-finger tap undoes. Arrow keys turn it.`}
             />
             <div ref={ringRef} className="kc-ring" aria-hidden="true" />
             {!ready && !glError && <p className="kc-loading">Shaping K1N0…</p>}

@@ -11,13 +11,13 @@ Everything for the collection page. Images in this folder: `logo.png` (Logo, 350
 - **Creator earnings:** your choice (the contract's own royalty is 0% until you set it with `setRoyalty`)
 - **Display theme:** Contained (the pieces are square)
 - **Explicit content:** off
-- **Traits:** keep them as they come from the contract. Colours and Looks are numbers; the rest are text. Suggested order on the page: Background, Centre, Front left, Front right, then the effects, Motion, Finish, Speed, Colours, Looks.
+- **Traits:** keep them as they come from the contract. Colours and Looks are numbers; the rest are text. Suggested order on the page: Background, Centre, Front left, Front right, then the effects, Motion, Finish, Speed, Colours, Looks. From update 6 (KLabRenderer4, look traits out of rarity): Background, Centre, Front left, Front right, Head, Number, Revealed, Colours, Looks.
 
 ## Description (OpenSea, markdown)
 
 **One symbol, infinite variations.** K1N0 is an open character with no owner: take it, remix it, make it yours.
 
-K1N0 in clay-like 3D: seven blocks for a head over an X. The X and four blocks of the head are always black; the other four colours are its own: the background, the centre block and the two front blocks. 16 colours in the palette, and **every combination exists only once.** You pick its number, from 1 to 8,362, or press Random.
+K1N0 in clay-like 3D: seven blocks for a head over an X. The X and four blocks of the head start black; the other four colours are its own: the background, the centre block and the two front blocks. 16 colours in the palette, and **every combination exists only once.** You pick its number, from 1 to 8,362, or press Random.
 
 **Born from a K1N0 Pass.** Every K1N0 is revealed from a K1N0 Pass: the holder designs it in THE K.LAB (k1n0.art/reveal) and the pass becomes it, in one transaction.
 
@@ -45,7 +45,7 @@ k1n0.art/reveal
 
 ## Thread (X)
 
-1/ K1N0 is an open character with no owner, CC0: seven blocks for a head over an X, in clay-like 3D. In THE K.LAB anyone makes their own, no wallet needed. As a K1N0 the X and four blocks stay black, and it takes four colours of its own: background, centre, two front blocks.
+1/ K1N0 is an open character with no owner, CC0: seven blocks for a head over an X, in clay-like 3D. In THE K.LAB anyone makes their own, no wallet needed. As a K1N0 the X and four blocks start black, and it takes four colours of its own: background, centre, two front blocks.
 
 2/ It starts as a K1N0 Pass on OpenSea. In the Lab you log in, design it and press Reveal: the pass becomes your K1N0, gas only. Every combination of the four colours exists once: when it is yours, nobody can have it again. You also pick your number from 1 to 8,362, or press Random.
 
@@ -57,7 +57,7 @@ k1n0.art/reveal
 
 - **Before buying,** check the token page (k1n0.art/token?id=…): its looks are listed with dates. A holder can change the look until the sale; the colours never change.
 - **Holders:** log in at the top of k1n0.art and find your pieces at k1n0.art/mine (Rabby, MetaMask, any installed wallet or WalletConnect), or paste an address. Pass holders reveal at k1n0.art/reveal.
-- **What a holder can change:** only the look (an effect per colour, a motion, a finish, speed, 3D view), an Echo included (k1n0.art/echo). The image and the 3D piece here always show the latest look; OpenSea refreshes on its own (the contract signals every change, EIP-4906). A holder can also let an app set looks for them (looks only, never transfers); a marketplace approved to sell a K1N0 cannot touch its look.
+- **What a holder can change:** the look (an effect per colour, a motion, a finish, speed, 3D view), an Echo included (k1n0.art/echo), and, from update 6, K PAINT: the black base painted with ink and the three block colours (the background never changes). The image and the 3D piece here always show the latest look; OpenSea refreshes on its own (the contract signals every change, EIP-4906). A holder can also let an app set looks for them (looks only, never transfers); a marketplace approved to sell a K1N0 cannot touch its look.
 - **What can evolve, and what never will:** the number, the four colours, every look already set and the cap of 8,362 (plus #0) are permanent. The artist can add new effects and new artwork through a new renderer until it is locked, and new ways to mint the remaining numbers through public extensions (same rules: unique colours, same cap). Every such change is an on-chain event.
 - **Busy moments:** the number and the colours are public while a reveal waits. If someone takes them first, the reveal simply fails: the pass stays yours (only gas is spent). A private RPC such as Flashbots Protect avoids that.
 
