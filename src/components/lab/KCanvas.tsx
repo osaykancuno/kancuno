@@ -926,8 +926,13 @@ export default function KCanvas() {
 
           {panel === 'k1n0' && mode === 'free' && (
             <Section title="K1N0">
-              <p className="lab-note">The three coloured blocks keep their colours on your artwork. They follow your K1N0 in the Lab:</p>
-              <div className="kc-blocks">
+              <p className="lab-note">The background and the three coloured blocks, in any colour. The blocks keep their colours on your artwork and follow your K1N0 in the Lab:</p>
+              <div className="kc-blocks kc-blocks--four">
+                {/* the background first, the same kind of picker as the blocks (user, 2026-12-21: one row) */}
+                <label className="kc-block">
+                  <input type="color" value={freeBg || '#fbc500'} aria-label="Background colour, any colour" onChange={e => pickBg(e.target.value)} />
+                  <span className="lab-label">Background</span>
+                </label>
                 {([[3, 'Centre'], [5, 'Front left'], [6, 'Front right']] as const).map(([i, label]) => (
                   <label key={i} className="kc-block">
                     <input type="color" value={HEX.test(colours[i]) ? colours[i] : '#0f0d0a'} aria-label={`${label} block colour`} onChange={e => set(x => ({ ...x, head: { ...x.head, useFill: false, cubes: x.head.cubes.map((c, k) => (k === i ? e.target.value : c)) } }), `kc-cube-${i}`)} />
@@ -935,18 +940,8 @@ export default function KCanvas() {
                   </label>
                 ))}
               </div>
-              <p className="lab-note">Or set them in the <Link href="/editor">K Editor</Link>.</p>
-              <span className="lab-label">Background</span>
-              <div className="kc-swatches">
-                <label className="kc-block">
-                  <input type="color" value={freeBg || '#fbc500'} aria-label="Background colour, any colour" onChange={e => pickBg(e.target.value)} />
-                </label>
-                {[...K1N0_PALETTE, '#ffffff'].map(c => (
-                  <button key={c} type="button" className="kc-sw" style={{ background: c }} aria-label={`Background ${c}`} aria-pressed={freeBg === c} onClick={() => pickBg(c)} />
-                ))}
-              </div>
-              <div className="lab-row"><button type="button" className="lab-btn lab-btn--sm" aria-pressed={!freeBg} onClick={() => pickBg('')}>Default background</button></div>
-              <p className="lab-note">The free canvas takes any background: it shows here while you paint (PNG pictures stay transparent), never on-chain.</p>
+              {freeBg && <div className="lab-row"><button type="button" className="lab-btn lab-btn--sm" onClick={() => pickBg('')}>Default background</button></div>}
+              <p className="lab-note">The background shows here while you paint (PNG pictures stay transparent), never on-chain. The blocks can be set in the <Link href="/editor">K Editor</Link> too.</p>
             </Section>
           )}
 
