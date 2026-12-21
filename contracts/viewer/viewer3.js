@@ -3,8 +3,9 @@
 // background, centre, front left, front right) · look (8) · looks (2) · title length (1) · title · token
 // id (2; 0xffff: none, no mark); P the K PAINT, if any: density (2) · runs, see KLabPaint: the 30 faces of
 // the black base, rows top to bottom, a byte slot << 5 | n, n 0-30 a run of n+1 px, n 31 then v in 1-3
-// bytes of 7 bits (lowest first, top bit: more) for 32+v px; slots 0 ink, 1 background, 2 centre, 3 front
-// left, 4 front right, so the paint is always in the K1N0's colours).
+// bytes of 7 bits (lowest first, top bit: more) for 32+v px; slots 0 ink, 1 centre, 2 front left, 3 front
+// right: the paint is always in the K1N0's own block colours, its background is never paint; slots 4-7, for
+// colours a later renderer knows (merged K1N0), show as ink here).
 // Same clay K1N0 as viewer.js (src/lib/world/figure.ts geometry, the X and four head blocks black).
 // Look byte 4: speed (bits 0-1), motion of the whole K1N0 (bits 2-3), finish (bits 4-7).
 // In the NFT, THE K.LAB mark at the bottom left (it fades away while nobody moves) gives a random
@@ -150,7 +151,7 @@ if(abs(vs+2.)<.5){vec2 c=vw.xz*11.5;float B=fx.x;
  bool X=abs(vs+1.)<.2,Bk=abs(vs+.5)<.2;
  if(F==5.&&X)k=k1;
  if(F==6.){if(X)k=mix(k,k2,.6);if(Bk)k=mix(k,k3,.6);}
- if(hp>.5&&vu.x>=0.){float q=floor(texture2D(pt,vu).r*255.+.5);if(q>.5)k=q<1.5?bg:q<2.5?k1:q<3.5?k2:k3;}
+ if(hp>.5&&vu.x>=0.){float q=floor(texture2D(pt,vu).r*255.+.5);if(q>.5&&q<3.5)k=q<1.5?k1:q<2.5?k2:k3;}
  if(F>7.5&&F<10.5)d=step(.5,d);
  vec3 lit=k*(.5+.52*d)+(1.-k)*.1*(.5+.52*d);
  if(e==6.){vec3 m=step(vec3(.9),abs(vl));if(m.x+m.y+m.z>1.5)lit+=k*.6+.3;}

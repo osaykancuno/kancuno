@@ -62,7 +62,7 @@ const reference = bytes => {
           for (let k = 0; k < 3 && j < bytes.length; k++) { const c = bytes[j++]; v |= (c & 127) << (7 * k); if (!(c & 128)) break }
           len = 32 + v
         }
-        slot = b >> 5 > 4 ? 0 : b >> 5
+        slot = b >> 5 > 3 ? 0 : b >> 5
       }
       const take = Math.min(len, w * h - src)
       if (shown && slot) for (let t = src; t < src + take; t++) r[(y + Math.floor(t / w)) * (TW + 1) + 1 + x + (t % w)] = slot
@@ -131,17 +131,18 @@ describe('KLabPaintArt · the paint in the image (PNG)', function () {
     await check('rows of every width', enc(Array.from({ length: 3000 }, (_, i) => [(i * 3) % 5, 1 + (i % 9)])))
   })
 
-  it('ignores what is not paint: bytes past the 30 faces, slots past 4, a cut long run', async () => {
+  it('ignores what is not paint: bytes past the 30 faces, slots past 3, a cut long run', async () => {
     await check('past the faces', enc([[3, 50000], [1, 500]]))
-    await check('slots 5-7 are ink', Buffer.from(Array.from({ length: 3000 }, (_, i) => ((i % 8) << 5) | (i % 31))))
+    await check('slots 4-7 are ink', Buffer.from(Array.from({ length: 3000 }, (_, i) => ((i % 8) << 5) | (i % 31))))
     await check('a long run cut short', Buffer.from([0x3f]))
   })
 
-  it('gives the five slots the colours of the K1N0', async () => {
+  it('gives the four slots the K1N0 ink and block colours, never its background', async () => {
     const idat = Buffer.from(await paintImage(Uint8Array.from(enc([[1, 10]]))))
     const { palette } = readPng(await pngOf('0x' + idat.toString('hex'), '0x0b02090f'))
     const pal = i => PAL.subarray(i * 3, i * 3 + 3).toString('hex')
-    expect([0, 1, 2, 3, 4].map(i => palette.subarray(i * 3, i * 3 + 3).toString('hex'))).to.deep.equal([pal(1), pal(11), pal(2), pal(9), pal(15)])
+    expect(palette.length).to.equal(12)
+    expect([0, 1, 2, 3].map(i => palette.subarray(i * 3, i * 3 + 3).toString('hex'))).to.deep.equal([pal(1), pal(2), pal(9), pal(15)])
   })
 
   it('stays light: the image of the heaviest paints', async () => {

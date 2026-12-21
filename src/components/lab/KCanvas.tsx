@@ -3,12 +3,13 @@
 // the clay: pressure-sensitive brushes, layers with blend modes, symmetry, fill, eyedropper, history,
 // gestures for tablets. Two modes, each with its own saved artwork:
 // - Free canvas: the black base (the X and the four black head blocks) turns white and takes any colour.
-// - Paint your K1N0 (K PAINT): the base stays ink and takes only the K1N0's own colours; the three
+// - Paint your K1N0 (K PAINT): the base starts ink and takes only the three colours of the K1N0's blocks
+//   (its background stays as revealed); the three
 //   coloured blocks never change. The Lab bakes it as it would be stored on-chain (70 px per block face,
 //   five slots) and shows its size and cost (paint/onchain.ts). Storing it comes with renderer update 6.
 // Off-chain for now: the art stays in this browser (and in project files).
 import Link from 'next/link'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLab } from '@/lib/lab/store'
 import { downloadBlob, slug } from '@/lib/lab/export'
 import { K1N0_PALETTE } from '@/lib/lab/base'
@@ -52,7 +53,7 @@ const MODE_KEY = 'klab:canvas-mode'
 /** The K1N0 whose colours K PAINT uses: the Lab's design, or one the visitor holds */
 interface Source { label: string; colours: Colours; id: number | null }
 const hexToRgb = (h: string) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]
-/** The palette colour nearest to `hex` (K PAINT takes only its five) */
+/** The palette colour nearest to `hex` (K PAINT takes only its four) */
 function nearest(hex: string, pal: string[]): string {
   const [r, g, b] = hexToRgb(hex)
   let best = pal[0], bd = Infinity
@@ -100,8 +101,10 @@ export default function KCanvas() {
   const [held, setHeld] = useState<Source[] | null>(null)
   const [source, setSource] = useState<Source | null>(null)
   const src = source ?? designSource
-  /** K PAINT's five colours: ink, then the K1N0's background, centre, front left, front right */
-  const palette = useMemo(() => [INK, ...src.colours.map(c => K1N0[c])], [src])
+  // K PAINT's four colours: ink, then the K1N0's centre, front left and front right blocks. Its background
+  // stays as revealed (user, 2026-12-21): it is the backdrop, never paint.
+  const palette = useMemo(() => [INK, ...src.colours.slice(1).map(c => K1N0[c])], [src])
+  const backdrop = K1N0[src.colours[0]]
   // stale: a stroke is being drawn, its size is measured when it ends (Save waits for it)
   const [stats, setStats] = useState<{ bytes: number; image: number; painted: number; stale?: boolean } | null>(null)
   const measuring = useRef(false)
@@ -135,7 +138,8 @@ export default function KCanvas() {
   const brushes = mode === 'kpaint' ? BRUSHES.filter(b => KPAINT_BRUSHES.includes(b.id)) : BRUSHES
   useEffect(() => { if (mode === 'kpaint' && !KPAINT_BRUSHES.includes(brushId)) setBrushId('ink') }, [mode, brushId])
   const tweak = (o: Partial<BrushSettings>) => setTweaks(t => ({ ...t, [brushId]: { size: brush.size, opacity: brush.opacity, flow: brush.flow, hardness: brush.hardness, ...o } }))
-  const remember = useCallback((c: string) => setRecent(r => [c, ...r.filter(x => x !== c)].slice(0, 12)), [])
+  // a low-priority update: it never holds up the stroke that is starting
+  const remember = useCallback((c: string) => startTransition(() => setRecent(r => (r[0] === c ? r : [c, ...r.filter(x => x !== c)].slice(0, 12)))), [])
 
   // the pointer handlers read the latest settings without re-binding
   const live = useRef({ tool, brush, colour, second, streamline, tolerance, penOnly, palette: [INK] as string[] })
@@ -152,7 +156,7 @@ export default function KCanvas() {
     let alive = true
     let raf = 0
     let ro: ResizeObserver | null = null
-    doc.onChange = () => setTick(t => t + 1)
+    doc.onChange = () => startTransition(() => setTick(t => t + 1)) // the panels follow, never ahead of the paint
     import('@/lib/lab/paint/k3paint').then(async ({ KPaintView }) => {
       if (!alive) return
       let v: KPaintView
@@ -169,7 +173,8 @@ export default function KCanvas() {
       const size = () => {
         const r = box.getBoundingClientRect()
         if (r.width < 10 || r.height < 10) return
-        v.resize(r.width, r.height, Math.min(2, window.devicePixelRatio || 1))
+        // phones and tablets: 1.5× is sharp enough and leaves the GPU room for painting
+        v.resize(r.width, r.height, Math.min(window.matchMedia('(pointer: coarse)').matches ? 1.5 : 2, window.devicePixelRatio || 1))
         if (!fitted) { v.fit(); fitted = true }
       }
       ro = new ResizeObserver(size)
@@ -208,7 +213,7 @@ export default function KCanvas() {
   // the coloured blocks follow the K1N0 of the Lab
   const colours = useMemo(() => {
     if (mode !== 'kpaint') return blockColours(d)
-    const c = [INK, INK, INK, palette[2], INK, palette[3], palette[4]] // the head, in HEAD order
+    const c = [INK, INK, INK, palette[1], INK, palette[2], palette[3]] // the head, in HEAD order
     return c
   }, [mode, d, palette])
   useEffect(() => { view3.current?.setColours(colours) }, [colours.join(), ready]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -218,8 +223,8 @@ export default function KCanvas() {
   useEffect(() => {
     const v = view3.current
     if (!v) return
-    v.preview = mode === 'kpaint' ? ((comp, stroking, box) => {
-      const b = bake(comp, palette, PAINT_DENSITY, box, !stroking)
+    v.preview = mode === 'kpaint' ? ((comp, stroking, boxes) => {
+      const b = bake(comp, palette, PAINT_DENSITY, boxes, !stroking)
       if (!stroking) measure(b)
       else if (!measuring.current) { measuring.current = true; measureSeq.current++; setStats(s => (s ? { ...s, stale: true } : s)) }
       return { canvas: b.preview, changed: b.changed }
@@ -336,7 +341,7 @@ export default function KCanvas() {
       setMode(next)
       setStats(null)
       if (next === 'kpaint') setPanel('k1n0')
-      setStatus(next === 'kpaint' ? 'Paint your K1N0: only its own colours, on its ink base. Its coloured blocks never change.' : 'Free canvas: any colour on a white base.')
+      setStatus(next === 'kpaint' ? 'Paint your K1N0: it starts black, and takes the three colours of its blocks. Its background and its blocks never change.' : 'Free canvas: any colour on a white base.')
     } finally { setBusy(false) }
   }
   useEffect(() => { if (view3.current) view3.current.symmetry = symmetry }, [symmetry, ready])
@@ -345,9 +350,12 @@ export default function KCanvas() {
   const rev = doc ? doc.layers.map(l => `${l.id}:${l.rev}:${l.visible}:${l.opacity}:${l.blend}:${l.alphaLock}:${l.name}`).join('|') + doc.active : ''
   useEffect(() => {
     if (!ready || !doc) return
-    const t = setTimeout(async () => {
+    let t = 0
+    const save = async () => {
+      if (doc.stroking) { t = window.setTimeout(save, 700); return } // never in the middle of a stroke
       try { await saveLocal({ ...(await doc.serialize()), extra: { colour, second, recent } }, (modeRef.current === 'kpaint' ? 'kpaint' : 'current') as SaveSlot) } catch { /* private mode or full storage */ }
-    }, 1500)
+    }
+    t = window.setTimeout(save, 1500)
     return () => clearTimeout(t)
   }, [rev, ready, doc, colour, second, recent])
 
@@ -366,17 +374,23 @@ export default function KCanvas() {
     let penSeen = false
     let space = false
 
-    const local = (e: { clientX: number; clientY: number }): [number, number] => {
-      const r = c.getBoundingClientRect()
-      return [e.clientX - r.left, e.clientY - r.top]
-    }
+    // the view's place on the page, read when a pointer goes down and on scroll or resize: reading it on
+    // every pen event (right after moving the brush ring) made the browser lay the page out again each time
+    let rect = c.getBoundingClientRect()
+    const reRect = () => { rect = c.getBoundingClientRect() }
+    window.addEventListener('scroll', reRect, { capture: true, passive: true })
+    window.addEventListener('resize', reRect, { passive: true })
+    const rectRO = new ResizeObserver(reRect)
+    rectRO.observe(c)
+    const local = (e: { clientX: number; clientY: number }): [number, number] => [e.clientX - rect.left, e.clientY - rect.top]
+    let ringSize = -1
     const pressureOf = (e: PointerEvent) => (e.pointerType === 'pen' ? (e.pressure > 0 ? e.pressure : 0.5) : 1)
     const showRing = (x: number, y: number, on: boolean) => {
       const L = live.current
       if (!on || (L.tool !== 'brush' && L.tool !== 'eraser')) { ring.style.display = 'none'; return }
       const s = L.brush.size
       ring.style.display = 'block'
-      ring.style.width = ring.style.height = `${s}px`
+      if (s !== ringSize) { ringSize = s; ring.style.width = ring.style.height = `${s}px` }
       ring.style.transform = `translate(${x - s / 2}px, ${y - s / 2}px)`
     }
     const centroid = () => {
@@ -389,6 +403,7 @@ export default function KCanvas() {
       const v = view3.current
       if (!v) return
       c.focus({ preventScroll: true })
+      reRect() // once per touch: the page above may have moved since (text, panels) without a scroll or resize
       const [x, y] = local(e)
       pointers.set(e.pointerId, { x, y, type: e.pointerType })
       try { c.setPointerCapture(e.pointerId) } catch { /* a pointer the browser no longer tracks */ }
@@ -434,6 +449,7 @@ export default function KCanvas() {
     const move = (e: PointerEvent) => {
       const v = view3.current
       if (!v) return
+      if (mode === 'none') reRect() // hovering: cheap enough, and the ring stays under the pointer
       const [x, y] = local(e)
       if (pointers.has(e.pointerId)) pointers.set(e.pointerId, { x, y, type: e.pointerType })
       showRing(x, y, e.pointerType !== 'touch' && mode !== 'orbit' && mode !== 'pan')
@@ -505,6 +521,7 @@ export default function KCanvas() {
       e.preventDefault()
       const v = view3.current
       if (!v) return
+      reRect()
       const [x, y] = local(e)
       // a mouse wheel and a pinch (ctrl) zoom; a trackpad's two fingers turn K1N0
       const mouseWheel = e.deltaMode === 1 || (Math.abs(e.deltaY) >= 50 && e.deltaX === 0 && Number.isInteger(e.deltaY))
@@ -570,6 +587,9 @@ export default function KCanvas() {
       c.removeEventListener('touchstart', noTouch)
       window.removeEventListener('keydown', keys)
       window.removeEventListener('keyup', keys)
+      window.removeEventListener('scroll', reRect, { capture: true })
+      window.removeEventListener('resize', reRect)
+      rectRO.disconnect()
     }
     // colours: read for the eyedropper on the coloured blocks
   }, [doc, ready, colours.join(), remember]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -632,7 +652,7 @@ export default function KCanvas() {
         <span className="lab-label">T.09</span>
         <h1 className="lab-tool__title">K Canvas</h1>
         <p className="lab-note"><Zt>{mode === 'kpaint'
-          ? 'Paint your K1N0: its black base is your canvas, in its own colours only. The three coloured blocks never change, and you see it as it would be on-chain.'
+          ? 'Paint your K1N0: it starts black. Bring it to light with the three colours of its blocks; its background stays as it was revealed, and the blocks never change. What you see is what goes on-chain.'
           : 'Here the black base turns white: K1N0 is your canvas. Turn it, zoom on a part and paint right on it. Its colours stay.'}</Zt></p>
         <div className="lab-seg kc-mode" role="group" aria-label="Canvas">
           <button type="button" aria-pressed={mode === 'free'} onClick={() => switchMode('free')} disabled={!ready || busy}>Free canvas</button>
@@ -669,7 +689,7 @@ export default function KCanvas() {
             <button type="button" className="lab-btn lab-btn--sm lab-btn--ghost" onClick={() => v3()?.fit()} title="Whole K1N0 (0)">Fit</button>
             <button type="button" className="lab-btn lab-btn--sm lab-btn--ghost" aria-pressed={full} onClick={toggleFull}>{full ? 'Exit full view' : 'Full view'}</button>
           </div>
-          <div ref={boxRef} className="kc-view" data-tool={tool} style={mode === 'kpaint' ? { background: palette[1] } : undefined}>
+          <div ref={boxRef} className="kc-view" data-tool={tool} style={mode === 'kpaint' ? { background: backdrop } : undefined}>
             <canvas
               ref={viewRef}
               className="kc-canvas"
@@ -732,15 +752,16 @@ export default function KCanvas() {
 
           {panel === 'colour' && mode === 'kpaint' && (
             <Section title="Colour">
-              <p className="lab-note"><Zt>{`Only ${src.label === designSource.label ? 'your K1N0' : src.label}'s own colours and ink: on-chain each becomes its slot, so the paint always shows in the K1N0's colours.`}</Zt></p>
+              <p className="lab-note"><Zt>{`Only ${src.label === designSource.label ? 'your K1N0' : src.label}'s three block colours, and ink: its background stays as it was revealed. On-chain each colour is a slot, so the paint always shows in the K1N0's own colours.`}</Zt></p>
               <div className="kc-slots" role="radiogroup" aria-label="Paint colour">
-                {palette.map((c, i) => (
+                {/* each colour once: blocks that share a colour give one paint colour (as a merge adds only new ones) */}
+                {palette.map((c, i) => palette.indexOf(c) !== i ? null : (
                   <button key={i} type="button" role="radio" aria-checked={colour === c} className="kc-slot" onClick={() => { setColour(c); remember(c) }}>
-                    <i style={{ background: c }} /><span>{SLOT_NAMES[i]}</span>
+                    <i style={{ background: c }} /><span>{palette.map((x, k) => (x === c ? SLOT_NAMES[k] : '')).filter(Boolean).join(' · ')}</span>
                   </button>
                 ))}
               </div>
-              <p className="lab-note">X swaps the two colours, D resets them. The eyedropper (I) snaps to the nearest of the five.</p>
+              <p className="lab-note">X swaps the two colours, D resets them. The eyedropper (I) snaps to the nearest of these.</p>
             </Section>
           )}
 

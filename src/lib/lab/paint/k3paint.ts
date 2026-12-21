@@ -12,7 +12,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { CUBE_SIZE, FLAT_CENTER, HEAD3D, LEVEL } from '../layout3d'
 import { ATLAS_H, ATLAS_W, BASE_PARTS, BOTTOM_UV, DENSITY, FACES, dabsAt, type Vec3 } from './atlas'
 import type { Brush } from './brushes'
-import type { PaintDoc, Rect } from './engine'
+import { addRect, type PaintDoc, type Rect } from './engine'
 
 const COLOURED = [3, 5, 6] // the centre and the two front blocks keep their colours
 const TARGET0 = new Vector3(0, 0.4, 0.35)
@@ -41,6 +41,7 @@ export class KPaintView {
   private w = 1
   private h = 1
   private uploaded = false
+  private part: HTMLCanvasElement | null = null // a region on its way to the GPU
   dirty = true
   cam = { yaw: 0, pitch: 70, dist: 9, target: TARGET0.clone() }
   symmetry = false
@@ -51,6 +52,9 @@ export class KPaintView {
     this.renderer = r
     r.shadowMap.enabled = true
     r.shadowMap.type = PCFSoftShadowMap
+    // the figure and the light never move: draw the shadows once, not on every frame of a stroke
+    r.shadowMap.autoUpdate = false
+    r.shadowMap.needsUpdate = true
     r.toneMapping = NeutralToneMapping
     r.setClearColor(0x000000, 0)
 
@@ -280,11 +284,12 @@ export class KPaintView {
    *  stroking: true during a stroke, when the bake runs at most every BAKE_MS (or twice as long as a bake
    *  takes on a slow device) and need not be measured. box: what changed since the last bake (atlas px),
    *  null for everything. */
-  preview: ((comp: HTMLCanvasElement, stroking: boolean, box: Rect | null) => { canvas: HTMLCanvasElement; changed: Rect[] | null }) | null = null
+  preview: ((comp: HTMLCanvasElement, stroking: boolean, boxes: Rect[] | null) => { canvas: HTMLCanvasElement; changed: Rect[] | null }) | null = null
   private baked = false
-  private bakeBox: Rect | 'all' | null = null
+  private bakeBox: Rect[] | 'all' | null = null
   private bakedAt = 0
   private bakeMs = 0
+  private wasStroking = false
   /** Redraw everything (after the preview is turned on or off, or the palette changed) */
   refresh() { this.doc.damage = 'all' }
 
@@ -292,17 +297,21 @@ export class KPaintView {
     const doc = this.doc
     if (doc.damage) {
       const dmg = doc.damage
-      doc.composite(dmg)
       doc.damage = null
-      if (this.preview) this.bakeBox = dmg === 'all' || this.bakeBox === 'all' ? 'all' : this.bakeBox ? union(this.bakeBox, dmg) : dmg
+      if (dmg === 'all') doc.composite('all')
+      else for (const r of dmg) doc.composite(r)
+      if (this.preview) this.bakeBox = dmg === 'all' || this.bakeBox === 'all' ? 'all' : dmg.reduce(addRect, this.bakeBox ?? [])
       else if (this.baked || dmg === 'all' || !this.uploaded) {
         this.tex.image = doc.comp
         this.tex.needsUpdate = true
         this.uploaded = true
         this.baked = false
-      } else this.upload(dmg)
+      } else for (const r of dmg) this.upload(r)
       this.dirty = true
     }
+    // a stroke has ended: one more bake (of nothing new, if the stroke is all baked) gives its measure
+    if (this.preview && this.wasStroking && !doc.stroking && !this.bakeBox) this.bakeBox = []
+    this.wasStroking = doc.stroking
     // the on-chain bake: right away between strokes, a few times a second while painting
     const now = performance.now()
     if (this.bakeBox && this.preview && (!doc.stroking || now - this.bakedAt >= Math.max(BAKE_MS, 2 * this.bakeMs))) {
@@ -332,12 +341,19 @@ export class KPaintView {
     const x0 = Math.max(0, Math.floor(r[0])), y0 = Math.max(0, Math.floor(r[1]))
     const x1 = Math.min(ATLAS_W, Math.ceil(r[2])), y1 = Math.min(ATLAS_H, Math.ceil(r[3]))
     if (!props.__webglTexture || x1 <= x0 || y1 <= y0) { this.tex.needsUpdate = true; return }
-    const data = from.getContext('2d')!.getImageData(x0, y0, x1 - x0, y1 - y0)
+    // the region goes through a small canvas of its own, GPU to GPU: reading it back with getImageData
+    // would make Chrome move the drawing off the GPU, and every stroke after it would be drawn by the CPU
+    const w = x1 - x0, h = y1 - y0
+    this.part ??= document.createElement('canvas')
+    if (this.part.width !== w || this.part.height !== h) { this.part.width = w; this.part.height = h }
+    const pg = this.part.getContext('2d')!
+    pg.globalCompositeOperation = 'copy'
+    pg.drawImage(from, x0, y0, w, h, 0, 0, w, h)
     gl.bindTexture(gl.TEXTURE_2D, props.__webglTexture)
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true)
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false)
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4)
-    gl.texSubImage2D(gl.TEXTURE_2D, 0, x0, ATLAS_H - y1, gl.RGBA, gl.UNSIGNED_BYTE, data)
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, x0, ATLAS_H - y1, gl.RGBA, gl.UNSIGNED_BYTE, this.part)
     this.renderer.resetState()
   }
 
@@ -409,4 +425,3 @@ function skinGeometry(geo: BufferGeometry, part: number): BufferGeometry {
   return geo
 }
 
-const union = (a: Rect, b: Rect): Rect => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]

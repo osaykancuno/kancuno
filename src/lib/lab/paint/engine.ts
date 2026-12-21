@@ -27,14 +27,17 @@ export interface Layer {
 }
 export type LayerInfo = Omit<Layer, 'canvas'>
 
-interface Pixels { layer: string; x: number; y: number; before: ImageData; after: ImageData }
+// before / after are canvases, not ImageData: reading pixels back (getImageData) makes Chrome move a canvas off
+// the GPU, and then every stroke on it is drawn by the CPU (it made painting stutter, 2026-12-21)
+interface Pixels { layer: string; x: number; y: number; before: HTMLCanvasElement; after: HTMLCanvasElement }
 interface LayerSnap { id: string; name: string; visible: boolean; opacity: number; blend: Blend; alphaLock: boolean; data: HTMLCanvasElement }
 type Step =
   | { kind: 'pixels'; px: Pixels }
   | { kind: 'layers'; before: LayerSnap[]; beforeActive: number; after: LayerSnap[]; afterActive: number; prop?: string }
 
 const HISTORY_STEPS = 60
-const HISTORY_BYTES = 180 * 1024 * 1024
+// the steps are GPU canvases: phones and tablets keep less of them (Safari blanks canvases past its memory budget)
+const HISTORY_BYTES = (typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches ? 72 : 180) * 1024 * 1024
 
 let uid = 0
 const newId = () => `l${Date.now().toString(36)}${(uid++).toString(36)}`
@@ -45,6 +48,23 @@ function makeCanvas(w = W, h = H) {
   return c
 }
 const ctx = (c: HTMLCanvasElement) => c.getContext('2d')!
+/** A copy of a region of a canvas, on the GPU (no read back) */
+function copyOf(src: HTMLCanvasElement, x: number, y: number, w: number, h: number) {
+  const c = makeCanvas(w, h)
+  ctx(c).drawImage(src, x, y, w, h, 0, 0, w, h)
+  return c
+}
+// the pixels of a region, read through a canvas of their own, so the source stays on the GPU
+let reader: HTMLCanvasElement | null = null
+function pixelsOf(src: HTMLCanvasElement, x: number, y: number, w: number, h: number): Uint8ClampedArray {
+  reader ??= makeCanvas(1, 1)
+  // grow only: resizing reallocates (a fill reads the whole skin, a pick one pixel)
+  if (reader.width < w || reader.height < h) { reader.width = Math.max(reader.width, w); reader.height = Math.max(reader.height, h) }
+  const g = reader.getContext('2d', { willReadFrequently: true })!
+  g.clearRect(0, 0, w, h)
+  g.drawImage(src, x, y, w, h, 0, 0, w, h)
+  return g.getImageData(0, 0, w, h).data
+}
 export type Rect = [number, number, number, number] // x0, y0, x1, y1
 
 export class PaintDoc {
@@ -62,7 +82,9 @@ export class PaintDoc {
   private future: Step[] = []
   private bytes = 0
   /** Region of `comp` to redraw and upload; 'all' after structural changes */
-  damage: Rect | 'all' | null = 'all'
+  /** Regions of `comp` to redraw and upload, a few small ones rather than one that spans the atlas (a dab
+   *  wraps onto faces far apart in it); 'all' after structural changes */
+  damage: Rect[] | 'all' | null = 'all'
   onChange: () => void = () => {}
   /** The colour of the base under the paint: white in the free canvas, ink when painting a K1N0 */
   paper = '#ffffff'
@@ -73,6 +95,7 @@ export class PaintDoc {
     this.onChange()
   }
 
+  private maskPx: Uint8ClampedArray | null = null
   private stroke: { brush: Brush; colour: string; erase: boolean; box: Rect; stamp: HTMLCanvasElement } | null = null
 
   constructor() {
@@ -206,7 +229,7 @@ export class PaintDoc {
   get canRedo() { return this.future.length > 0 }
 
   private sizeOf(s: Step) {
-    if (s.kind === 'pixels') return s.px.before.data.length * 2
+    if (s.kind === 'pixels') return s.px.before.width * s.px.before.height * 8
     return s.before.filter(b => !s.after.some(a => a.data === b.data)).length * W * H * 4
   }
 
@@ -223,8 +246,7 @@ export class PaintDoc {
     if (!s) return
     this.future.unshift(s)
     if (s.kind === 'pixels') this.putPixels(s.px.layer, s.px.x, s.px.y, s.px.before)
-    else this.restore(s.before, s.beforeActive)
-    this.changed()
+    else { this.restore(s.before, s.beforeActive); this.changed() }
   }
 
   redo() {
@@ -232,29 +254,43 @@ export class PaintDoc {
     if (!s) return
     this.past.push(s)
     if (s.kind === 'pixels') this.putPixels(s.px.layer, s.px.x, s.px.y, s.px.after)
-    else this.restore(s.after, s.afterActive)
-    this.changed()
+    else { this.restore(s.after, s.afterActive); this.changed() }
   }
 
-  private putPixels(id: string, x: number, y: number, data: ImageData) {
+  private putPixels(id: string, x: number, y: number, data: HTMLCanvasElement) {
     const l = this.layers.find(v => v.id === id)
     if (!l) return
-    ctx(l.canvas).putImageData(data, x, y)
+    const g = ctx(l.canvas)
+    g.save()
+    g.setTransform(1, 0, 0, 1, 0, 0)
+    g.globalAlpha = 1
+    g.globalCompositeOperation = 'source-over'
+    g.clearRect(x, y, data.width, data.height)
+    g.drawImage(data, x, y)
+    g.restore()
     l.rev++
+    this.region([x, y, x + data.width, y + data.height])
   }
 
-  private pixelsStep(l: Layer, r: Rect, draw: (g: CanvasRenderingContext2D) => void) {
+  /** redraw: false when what shows does not change (a stroke already shown while it was drawn) */
+  private pixelsStep(l: Layer, r: Rect, draw: (g: CanvasRenderingContext2D) => void, redraw = true) {
     const [x, y, x1, y1] = r
     const w = x1 - x
     const h = y1 - y
     if (w <= 0 || h <= 0) return
-    const g = l.canvas.getContext('2d', { willReadFrequently: true })!
-    const before = g.getImageData(x, y, w, h)
-    draw(g)
-    const after = g.getImageData(x, y, w, h)
+    const before = copyOf(l.canvas, x, y, w, h)
+    draw(ctx(l.canvas))
+    const after = copyOf(l.canvas, x, y, w, h)
     l.rev++
     this.push({ kind: 'pixels', px: { layer: l.id, x, y, before, after } })
-    this.changed()
+    if (redraw) this.region(r)
+    else this.onChange()
+  }
+
+  /** A change inside a region only: redraw and upload just that (not the whole skin) */
+  private region(r: Rect) {
+    this.hurt(r)
+    this.onChange()
   }
 
   private changed() {
@@ -264,7 +300,7 @@ export class PaintDoc {
 
   private hurt(r: Rect) {
     if (this.damage === 'all') return
-    this.damage = this.damage ? [Math.min(this.damage[0], r[0]), Math.min(this.damage[1], r[1]), Math.max(this.damage[2], r[2]), Math.max(this.damage[3], r[3])] : r
+    this.damage = addRect(this.damage ?? [], r)
   }
 
   // ── Strokes: the 3D view lays dabs (atlas px) ─────────────────────────────
@@ -319,16 +355,18 @@ export class PaintDoc {
     const box = clampRect(s.box)
     if (box) {
       const l = this.layer
-      this.pixelsStep(l, box, g => this.applyStroke(g, l, box))
+      // the stroke joins its layer exactly as `composite` showed it while it was drawn: nothing to redraw
+      this.pixelsStep(l, box, g => this.applyStroke(g, l, box), false)
     }
     this.stroke = null
-    this.damage = 'all'
   }
 
   cancelStroke() {
-    if (!this.stroke) return
+    const s = this.stroke
+    if (!s) return
     this.stroke = null
-    this.damage = 'all'
+    const box = clampRect(s.box)
+    if (box) this.hurt(box)
   }
 
   // ── Fill and pick (atlas px) ──────────────────────────────────────────────
@@ -339,8 +377,9 @@ export class PaintDoc {
     y = Math.floor(y)
     if (x < 0 || y < 0 || x >= W || y >= H) return false
     this.composite('all', false)
-    const ref = this.comp.getContext('2d', { willReadFrequently: true })!.getImageData(0, 0, W, H).data
-    const mk = this.mask.getContext('2d', { willReadFrequently: true })!.getImageData(0, 0, W, H).data
+    const ref = pixelsOf(this.comp, 0, 0, W, H)
+    this.maskPx ??= pixelsOf(this.mask, 0, 0, W, H) // the mask never changes
+    const mk = this.maskPx
     const at = (y * W + x) * 4
     if (mk[at + 3] < 128) return false
     const [r0, g0, b0, a0] = [ref[at], ref[at + 1], ref[at + 2], ref[at + 3]]
@@ -402,7 +441,7 @@ export class PaintDoc {
   pick(x: number, y: number): string | null {
     if (x < 0 || y < 0 || x >= W || y >= H) return null
     this.composite('all', false)
-    const d = this.comp.getContext('2d', { willReadFrequently: true })!.getImageData(Math.floor(x), Math.floor(y), 1, 1).data
+    const d = pixelsOf(this.comp, Math.floor(x), Math.floor(y), 1, 1)
     const hex = (v: number) => v.toString(16).padStart(2, '0')
     return `#${hex(d[0])}${hex(d[1])}${hex(d[2])}`
   }
@@ -526,4 +565,16 @@ function clipTo(g: CanvasRenderingContext2D, x: number, y: number, w: number, h:
   g.beginPath()
   g.rect(x, y, w, h)
   g.clip()
+}
+
+/** Add a region to a short list: it joins a region it overlaps or nearly touches; past 24 the list folds
+ *  into the regions' union (one region is always right, only slower) */
+export function addRect(list: Rect[], r: Rect): Rect[] {
+  const near = (a: Rect, b: Rect) => a[0] <= b[2] + 16 && b[0] <= a[2] + 16 && a[1] <= b[3] + 16 && b[1] <= a[3] + 16
+  const join = (a: Rect, b: Rect): Rect => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]
+  let cur = r
+  const rest: Rect[] = []
+  for (const e of list) { if (near(e, cur)) cur = join(e, cur); else rest.push(e) }
+  rest.push(cur)
+  return rest.length > 24 ? [rest.reduce(join)] : rest
 }

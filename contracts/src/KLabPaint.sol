@@ -11,8 +11,10 @@ interface IKLabForPaint {
 /// @title THE K.LAB · K PAINT
 /// @author K4NCUN0 (kancuno.com)
 /// @notice Paint on a K1N0, stored on-chain. Only the black base is painted (the X and the four black
-/// blocks of the head); the three coloured blocks never change. A paint uses five slots, not colours:
-/// 0 ink, 1 background, 2 centre, 3 front left, 4 front right, so every K1N0 shows it in its own colours.
+/// blocks of the head); the three coloured blocks never change, and neither does the background chosen at
+/// the reveal. A K1N0 starts black, and its holder may bring it to light with the three colours of its own
+/// blocks. A paint uses slots, not colours: 0 ink, 1 centre, 2 front left, 3 front right, so every K1N0 shows
+/// it in its own block colours.
 ///
 /// - A holder (or a look operator they chose: an app they trust with their K1N0's looks, and so with
 ///   its paint too) paints their K1N0 at HOLDER_DENSITY px per world unit, or
@@ -38,7 +40,8 @@ interface IKLabForPaint {
 /// slot: a byte slot << 5 | n, where n 0-30 is a run of n+1 px and n = 31 is followed by v, 1 to 3 bytes of
 /// 7 bits each (lowest first, the top bit set when another follows), for a run of 32 + v px (a whole face
 /// of one slot is one run, even at 300 px). The data is kept as the code of small contracts (no storage slots per byte).
-/// Slots 0-4 are this format's; 5-7 are not used. Data whose first byte is 0xFF (slot 7, a long run) is reserved
+/// Slots 0-3 are today's; 4-6 are kept for the colours a merged K1N0 gains (a later renderer draws them, today's
+/// draw them as ink); 7 is not used. Data whose first byte is 0xFF (slot 7, a long run) is reserved
 /// for a later format (more slots, for K1N0 merged into more colours): this contract stores it like any other,
 /// and only a renderer that knows that format can draw it. The Lab never writes a first byte of 0xFF in this format.
 /// Renderers read it with paintOf; nothing here draws.

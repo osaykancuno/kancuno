@@ -66,7 +66,7 @@ export function paintRows(runs: Uint8Array): Uint8Array {
         const b = runs[j++]
         len = (b & 31) + 1
         if (len === 32) len = 32 + varint()
-        slot = b >> 5 > 4 ? 0 : b >> 5
+        slot = b >> 5 > 3 ? 0 : b >> 5 // slots 4-7: colours of a later renderer (merged K1N0), ink here
       }
       const take = Math.min(len, n - src)
       if (slot && shown) for (let t = src; t < src + take; t++) r[(y + Math.floor(t / w)) * ROW + 1 + x + (t % w)] = slot

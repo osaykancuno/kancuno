@@ -2,24 +2,25 @@
 // is stored, and its holder saves it with KLabPaint (a KLab extension of update 6).
 //
 // The rules (user decisions, 2026-12-17): paint only on the black base (the X and the four black
-// head blocks), only with the K1N0's own colours plus ink; 70 px per block face (user, 2026-12-21: was 35),
+// head blocks), only with the three colours of the K1N0's own blocks plus ink (user, 2026-12-21: the
+// background chosen at the reveal stays as it is; a K1N0 starts black and its holder brings it to light); 70 px per block face (user, 2026-12-21: was 35),
 // the same detail as the K1N0's image, so the paint, the 3D piece and the image on marketplaces match.
 // Every face of the base (atlas.ts, bottoms excluded) is reduced to PAINT_DENSITY px per world unit
-// and each pixel becomes one of five SLOTS: ink, background, centre, front left, front right.
+// and each pixel becomes one of four SLOTS: ink, centre, front left, front right.
 // Slots, not colours: the same paint shows in each K1N0's own colours, so an artist's skin fits any
 // K1N0 and a K1N0 never shows a colour that is not its own.
 // Encoding: faces in FACES order, rows top to bottom, in runs of one slot: a byte slot (3 bits) << 5 |
 // n, where n 0-30 is a run of n+1 px and n = 31 is followed by v, 1-3 bytes of 7 bits (lowest first, the
 // top bit set when another follows), for a run of 32+v px: a whole face of one slot is one run.
-// Slots are 0-4 only. A first byte of 0xFF is reserved for a later format (more slots, for merged K1N0
-// with more colours, user 2026-12-21): this encoder never writes it (its first byte is a slot 0-4 run).
+// Slots are 0-3 only (4-6 are kept for the colours a merged K1N0 gains). A first byte of 0xFF is reserved for a later format (more slots, for merged K1N0
+// with more colours, user 2026-12-21): this encoder never writes it (its first byte is a slot 0-3 run).
 // A K1N0 with no paint stores nothing: it is the clay. Every paint is saved with its image (image.ts):
 // what the K1N0's image shows, made here once so its metadata never redraws it.
 import { DENSITY, FACES, type Face } from './atlas'
 
 export const PAINT_DENSITY = 70 // px per world unit (KLabPaint.HOLDER_DENSITY): a head block's top is 70 × 70 px
 export const INK = '#0f0d0a'
-export const SLOT_NAMES = ['Ink', 'Background', 'Centre', 'Front left', 'Front right'] as const
+export const SLOT_NAMES = ['Ink', 'Centre', 'Front left', 'Front right'] as const
 
 /** A face at on-chain size */
 export interface PaintFace { face: Face; w: number; h: number }
@@ -62,30 +63,44 @@ function nearestSlot(pal: [number, number, number][], R: number, G: number, B: n
 
 const rgbOf = (hex: string): [number, number, number] => [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)]
 
-let samp: HTMLCanvasElement | null = null // K × K samples of one face
-let out: HTMLCanvasElement | null = null // one face, baked
+let reader: HTMLCanvasElement | null = null // the drawing's pixels, read where a bake needs them
+let out: HTMLCanvasElement | null = null // cells of one face, baked
 let preview: HTMLCanvasElement | null = null
-/** a holder's paint, face by face, as last baked: a stroke re-bakes only the faces it touches */
+/** a holder's paint, face by face, as last baked: a stroke re-bakes only what it touches */
 let cache: { key: string; comp: HTMLCanvasElement; slots: Uint8Array[]; painted: number[] } | null = null
 
-const grow = (c: HTMLCanvasElement, w: number, h: number) => { if (c.width < w) c.width = w; if (c.height < h) c.height = h }
+/** The drawing's pixels in a region, read through a canvas of their own (the drawing stays on the GPU) */
+function pixelsAt(comp: HTMLCanvasElement, x: number, y: number, w: number, h: number): Uint8ClampedArray {
+  reader ??= document.createElement('canvas')
+  if (reader.width < w || reader.height < h) { reader.width = Math.max(reader.width, w); reader.height = Math.max(reader.height, h) }
+  const g = reader.getContext('2d', { willReadFrequently: true })!
+  g.globalCompositeOperation = 'copy'
+  g.drawImage(comp, x, y, w, h, 0, 0, w, h)
+  return g.getImageData(0, 0, w, h).data
+}
+
+type Box = [number, number, number, number]
 
 /** Bake a composited drawing (atlas size, the base's paper and every layer) into K PAINT.
- *  palette: the five slot colours [ink, background, centre, front left, front right].
+ *  palette: the four slot colours [ink, centre, front left, front right] (the background is never paint).
  *  density: px per world unit (a holder's paint: PAINT_DENSITY; an artist's skin: up to 300, the
  *  drawing's own detail). The preview (the atlas as it would look on-chain) is drawn for a holder's paint.
- *  box: for a holder's paint, the part of the drawing that changed since the last bake (atlas px): only
- *  the faces it meets are baked again. encode false: skip the runs (bytes 0), for the view during a stroke. */
-export function bake(comp: HTMLCanvasElement, palette: string[], density = PAINT_DENSITY, box: [number, number, number, number] | null = null, encode = true): Baked {
+ *  boxes: for a holder's paint, the parts of the drawing that changed since the last bake (atlas px):
+ *  only the cells under them are baked again ([] = nothing new). encode false: skip the runs (bytes 0),
+ *  for the view during a stroke.
+ *  Every on-chain pixel is the colour most of its K × K samples have (never an average, which turns the
+ *  edge between two colours into a third one); sample i of a face row is drawing pixel
+ *  rect.x + floor((i + 0.5) * rect.w / (w × K)), the same in every kind of bake, so a stroke's preview and
+ *  the paint that is saved can never differ. */
+export function bake(comp: HTMLCanvasElement, palette: string[], density = PAINT_DENSITY, boxes: Box[] | null = null, encode = true): Baked {
   const pal = palette.map(rgbOf)
   const faces = density === PAINT_DENSITY ? PAINT_FACES : paintFacesAt(density)
   const pixels = faces.reduce((n, f) => n + f.w * f.h, 0)
   const drawPreview = density === PAINT_DENSITY
-  samp ??= document.createElement('canvas')
   out ??= document.createElement('canvas')
   preview ??= document.createElement('canvas')
   const key = palette.join() + '|' + comp.width + 'x' + comp.height
-  const partial = drawPreview && !!box && cache?.key === key && cache.comp === comp
+  const partial = drawPreview && !!boxes && cache?.key === key && cache.comp === comp
   if (drawPreview && !partial) cache = { key, comp, slots: faces.map(f => new Uint8Array(f.w * f.h)), painted: faces.map(() => 0) }
   if (drawPreview && (preview.width !== comp.width || preview.height !== comp.height)) { preview.width = comp.width; preview.height = comp.height }
   const pg = preview.getContext('2d')!
@@ -93,46 +108,42 @@ export function bake(comp: HTMLCanvasElement, palette: string[], density = PAINT
     pg.clearRect(0, 0, preview.width, preview.height)
     pg.drawImage(comp, 0, 0) // anything outside the faces stays as drawn
   }
-  const sg = samp.getContext('2d', { willReadFrequently: true })!
   const og = out.getContext('2d')!
-  const slots = new Uint8Array(pixels)
+  const K = density * 2 <= DENSITY ? 2 : 1
+  const slots = !drawPreview || encode ? new Uint8Array(pixels) : null
   let at = 0
   let painted = 0
-  const changed: [number, number, number, number][] | null = partial ? [] : null
-  faces.forEach(({ face, w, h }, fi) => {
+  const changed: Box[] | null = partial ? [] : null
+
+  /** bake cells [cx0, cx1) × [cy0, cy1) of a face into its slots (and the preview) */
+  const cells = (fi: number, fslots: Uint8Array, cx0: number, cy0: number, cx1: number, cy1: number) => {
+    const { face, w, h } = faces[fi]
     const r = face.rect
-    // a face the change does not reach keeps its last bake
-    if (partial && (r.x - 6 > box![2] || r.x + r.w + 6 < box![0] || r.y - 6 > box![3] || r.y + r.h + 6 < box![1])) {
-      slots.set(cache!.slots[fi], at)
-      at += w * h
-      painted += cache!.painted[fi]
-      return
-    }
-    // each on-chain pixel takes the colour that covers most of it: K × K samples of the drawing (never
-    // an average, which turns the edge between two colours into a third one), each the nearest slot
-    const K = density * 2 <= DENSITY ? 2 : 1
-    grow(samp!, w * K, h * K)
-    sg.imageSmoothingEnabled = false
-    sg.drawImage(comp, r.x, r.y, r.w, r.h, 0, 0, w * K, h * K)
-    const src = sg.getImageData(0, 0, w * K, h * K).data
-    const img = drawPreview ? og.createImageData(w, h) : null
-    const d = img?.data
-    const fslots = drawPreview ? cache!.slots[fi] : null
-    let fpainted = 0
+    const cw = cx1 - cx0, ch = cy1 - cy0
+    // the drawing pixels of the samples, and the region that holds them
+    const sx = new Int32Array(cw * K), sy = new Int32Array(ch * K)
+    for (let i = 0; i < cw * K; i++) sx[i] = r.x + Math.floor(((cx0 * K + i + 0.5) * r.w) / (w * K))
+    for (let i = 0; i < ch * K; i++) sy[i] = r.y + Math.floor(((cy0 * K + i + 0.5) * r.h) / (h * K))
+    const ax = sx[0], ay = sy[0], aw = sx[sx.length - 1] - ax + 1, ah = sy[sy.length - 1] - ay + 1
+    const src = pixelsAt(comp, ax, ay, aw, ah)
     let lastRGB = -1, lastSlot = 0
-    const slotAt = (o: number) => {
+    const slotAt = (px: number, py: number) => {
+      const o = ((py - ay) * aw + (px - ax)) * 4
       const rgb = src[o] << 16 | src[o + 1] << 8 | src[o + 2]
       if (rgb !== lastRGB) { lastRGB = rgb; lastSlot = nearestSlot(pal, src[o], src[o + 1], src[o + 2]) }
       return lastSlot
     }
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const img = drawPreview ? og.createImageData(cw, ch) : null
+    const d = img?.data
+    let delta = 0
+    for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
       let best: number
-      if (K === 1) best = slotAt((y * w + x) * 4)
+      if (K === 1) best = slotAt(sx[x], sy[y])
       else {
         // four samples: the colour most of them have, the first one on a tie
-        const row = y * 2 * w * 2, col = x * 2
-        const a = slotAt((row + col) * 4), b = slotAt((row + col + 1) * 4)
-        const c = slotAt((row + w * 2 + col) * 4), e = slotAt((row + w * 2 + col + 1) * 4)
+        const x2 = x * 2, y2 = y * 2
+        const a = slotAt(sx[x2], sy[y2]), b = slotAt(sx[x2 + 1], sy[y2])
+        const c = slotAt(sx[x2], sy[y2 + 1]), e = slotAt(sx[x2 + 1], sy[y2 + 1])
         best = a
         let n = 1 + (b === a ? 1 : 0) + (c === a ? 1 : 0) + (e === a ? 1 : 0)
         if (n < 3) {
@@ -142,35 +153,56 @@ export function bake(comp: HTMLCanvasElement, palette: string[], density = PAINT
           if (nc > n) best = c
         }
       }
-      const i = y * w + x
-      slots[at++] = best
-      if (fslots) fslots[i] = best
-      if (best !== 0) fpainted++
+      const i = (cy0 + y) * w + cx0 + x
+      delta += (best !== 0 ? 1 : 0) - (fslots[i] !== 0 ? 1 : 0)
+      fslots[i] = best
       if (d) {
-        const col = pal[best]
-        d[i * 4] = col[0]
-        d[i * 4 + 1] = col[1]
-        d[i * 4 + 2] = col[2]
-        d[i * 4 + 3] = 255
+        const col = pal[best], q = (y * cw + x) * 4
+        d[q] = col[0]
+        d[q + 1] = col[1]
+        d[q + 2] = col[2]
+        d[q + 3] = 255
       }
     }
-    painted += fpainted
-    changed?.push([r.x - 6, r.y - 6, r.x + r.w + 6, r.y + r.h + 6])
-    if (!img) return
-    cache!.painted[fi] = fpainted
-    grow(out!, w, h)
+    if (!img) return delta
+    if (out!.width < cw || out!.height < ch) { out!.width = Math.max(out!.width, cw); out!.height = Math.max(out!.height, ch) }
     og.putImageData(img, 0, 0)
-    // back to the drawing's size, hard-edged, over the face and its gutter (no seam on the clay)
+    // back to the drawing's size, hard-edged; where the cells reach the face's edge, over its gutter too
+    const X = (cx: number) => r.x + (cx * r.w) / w, Y = (cy: number) => r.y + (cy * r.h) / h
+    const x0 = X(cx0), x1 = X(cx1), y0 = Y(cy0), y1 = Y(cy1)
     pg.imageSmoothingEnabled = false
-    pg.drawImage(out!, 0, 0, w, h, r.x, r.y, r.w, r.h)
-    pg.drawImage(out!, 0, 0, 1, h, r.x - 6, r.y, 6, r.h) // left gutter: the first column
-    pg.drawImage(out!, w - 1, 0, 1, h, r.x + r.w, r.y, 6, r.h)
-    pg.drawImage(out!, 0, 0, w, 1, r.x, r.y - 6, r.w, 6)
-    pg.drawImage(out!, 0, h - 1, w, 1, r.x, r.y + r.h, r.w, 6)
+    pg.drawImage(out!, 0, 0, cw, ch, x0, y0, x1 - x0, y1 - y0)
+    if (cx0 === 0) pg.drawImage(out!, 0, 0, 1, ch, r.x - 6, y0, 6, y1 - y0)
+    if (cx1 === w) pg.drawImage(out!, cw - 1, 0, 1, ch, r.x + r.w, y0, 6, y1 - y0)
+    if (cy0 === 0) pg.drawImage(out!, 0, 0, cw, 1, x0, r.y - 6, x1 - x0, 6)
+    if (cy1 === h) pg.drawImage(out!, 0, ch - 1, cw, 1, x0, r.y + r.h, x1 - x0, 6)
+    changed?.push([Math.floor(x0) - 6, Math.floor(y0) - 6, Math.ceil(x1) + 6, Math.ceil(y1) + 6])
+    return delta
+  }
+
+  faces.forEach(({ face, w, h }, fi) => {
+    const r = face.rect
+    const fslots = drawPreview ? cache!.slots[fi] : new Uint8Array(w * h)
+    if (!partial) {
+      const delta = cells(fi, fslots, 0, 0, w, h)
+      if (drawPreview) cache!.painted[fi] += delta
+      else painted += delta
+    } else {
+      // only the cells under a change (and one around): the samples are a whole bake's, so the result is too
+      for (const b of boxes!) {
+        if (r.x - 6 > b[2] || r.x + r.w + 6 < b[0] || r.y - 6 > b[3] || r.y + r.h + 6 < b[1]) continue
+        const cx0 = Math.max(0, Math.floor(((b[0] - r.x) * w) / r.w) - 1), cx1 = Math.min(w, Math.ceil(((b[2] - r.x) * w) / r.w) + 1)
+        const cy0 = Math.max(0, Math.floor(((b[1] - r.y) * h) / r.h) - 1), cy1 = Math.min(h, Math.ceil(((b[3] - r.y) * h) / r.h) + 1)
+        if (cx1 > cx0 && cy1 > cy0) cache!.painted[fi] += cells(fi, fslots, cx0, cy0, cx1, cy1)
+      }
+    }
+    if (slots) slots.set(fslots, at)
+    at += w * h
   })
+  if (drawPreview) painted = cache!.painted.reduce((n, v) => n + v, 0)
   // nothing painted: nothing to store, the K1N0 is its clay
-  const runs = painted && encode ? encodePaint(slots) : new Uint8Array(0)
-  return { slots, runs, bytes: runs.length, painted: painted / pixels, preview, changed }
+  const runs = painted && encode && slots ? encodePaint(slots) : new Uint8Array(0)
+  return { slots: slots ?? new Uint8Array(0), runs, bytes: runs.length, painted: painted / pixels, preview, changed }
 }
 
 /** KLabPaint's limits: a holder's paint, its image, and the two together (bytes) */
