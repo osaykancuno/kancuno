@@ -3,7 +3,7 @@
 // the clay: pressure-sensitive brushes, layers with blend modes, symmetry, fill, eyedropper, history,
 // gestures for tablets. Two modes, each with its own saved artwork:
 // - Free canvas: the black base (the X and the four black head blocks) turns white and takes any colour.
-// - Paint a K1N0 (K PAINT): the base stays ink and takes only the K1N0's own colours; the three
+// - Paint your K1N0 (K PAINT): the base stays ink and takes only the K1N0's own colours; the three
 //   coloured blocks never change. The Lab bakes it as it would be stored on-chain (70 px per block face,
 //   five slots) and shows its size and cost (paint/onchain.ts). Storing it comes with renderer update 6.
 // Off-chain for now: the art stays in this browser (and in project files).
@@ -336,7 +336,7 @@ export default function KCanvas() {
       setMode(next)
       setStats(null)
       if (next === 'kpaint') setPanel('k1n0')
-      setStatus(next === 'kpaint' ? 'Paint a K1N0: only its own colours, on its ink base. Its coloured blocks never change.' : 'Free canvas: any colour on a white base.')
+      setStatus(next === 'kpaint' ? 'Paint your K1N0: only its own colours, on its ink base. Its coloured blocks never change.' : 'Free canvas: any colour on a white base.')
     } finally { setBusy(false) }
   }
   useEffect(() => { if (view3.current) view3.current.symmetry = symmetry }, [symmetry, ready])
@@ -632,11 +632,11 @@ export default function KCanvas() {
         <span className="lab-label">T.09</span>
         <h1 className="lab-tool__title">K Canvas</h1>
         <p className="lab-note"><Zt>{mode === 'kpaint'
-          ? 'Paint a K1N0: its black base is your canvas, in its own colours only. The three coloured blocks never change, and you see it as it would be on-chain.'
+          ? 'Paint your K1N0: its black base is your canvas, in its own colours only. The three coloured blocks never change, and you see it as it would be on-chain.'
           : 'Here the black base turns white: K1N0 is your canvas. Turn it, zoom on a part and paint right on it. Its colours stay.'}</Zt></p>
         <div className="lab-seg kc-mode" role="group" aria-label="Canvas">
           <button type="button" aria-pressed={mode === 'free'} onClick={() => switchMode('free')} disabled={!ready || busy}>Free canvas</button>
-          <button type="button" aria-pressed={mode === 'kpaint'} onClick={() => switchMode('kpaint')} disabled={!ready || busy}><Zt>Paint a K1N0</Zt></button>
+          <button type="button" aria-pressed={mode === 'kpaint'} onClick={() => switchMode('kpaint')} disabled={!ready || busy}><Zt>Paint your K1N0</Zt></button>
         </div>
       </header>
 
