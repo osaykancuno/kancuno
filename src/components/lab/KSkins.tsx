@@ -183,7 +183,7 @@ export default function KSkins({ comp, palette, version, heldId, onPreview, onWo
     snap.width = c.width
     snap.height = c.height
     snap.getContext('2d')!.drawImage(c, 0, 0)
-    const base = bake(snap, palette)
+    const base = bake(snap, palette, PAINT_DENSITY, null, true, false, false)
     if (!base.painted) throw plain('Nothing painted yet: paint the skin first.')
     const image = await paintImage(base.runs)
     if (image.length > MAX_IMAGE_BYTES || base.runs.length + image.length > MAX_TOTAL_BYTES) throw plain(TOO_DETAILED)

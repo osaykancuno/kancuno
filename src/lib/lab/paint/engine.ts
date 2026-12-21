@@ -2,7 +2,7 @@
 // black base's faces, atlas.ts), on plain 2D canvases. The 3D view (k3paint.ts) turns pointer
 // positions into dabs here and shows `comp` as the texture of the clay K.
 import { drawDab, stampOf, type Brush } from './brushes'
-import { ATLAS_H as H, ATLAS_W as W, makeAtlasMask } from './atlas'
+import { ATLAS_H as H, ATLAS_W as W, FACES, makeAtlasMask } from './atlas'
 
 export type Blend = 'source-over' | 'multiply' | 'screen' | 'overlay' | 'darken' | 'lighten' | 'color-dodge' | 'color-burn' | 'hard-light' | 'soft-light' | 'difference' | 'hue' | 'color' | 'luminosity'
 export const BLENDS: { value: Blend; label: string }[] = [
@@ -14,6 +14,9 @@ export const BLENDS: { value: Blend; label: string }[] = [
 ]
 
 export const MAX_LAYERS = 8
+
+/** A fill of two colours: diagonal stripes, dots or a checker, `unit` atlas px wide */
+export interface FillPattern { kind: 'stripes' | 'dots' | 'checker'; second: string; unit: number }
 
 export interface Layer {
   id: string
@@ -372,7 +375,9 @@ export class PaintDoc {
   // ── Fill and pick (atlas px) ──────────────────────────────────────────────
   /** Flood fill on the active layer, bounded by what shows on every visible layer and by the
    *  edges of the face (each face of each block fills on its own) */
-  fill(x: number, y: number, colour: string, tolerance: number) {
+  /** pattern: lay stripes, dots or a checker of `colour` and `pattern.second` instead of one colour; its
+   *  unit is in atlas px and counts from the face's corner, so it lines up with the on-chain pixels */
+  fill(x: number, y: number, colour: string, tolerance: number, pattern?: FillPattern) {
     x = Math.floor(x)
     y = Math.floor(y)
     if (x < 0 || y < 0 || x >= W || y >= H) return false
@@ -412,8 +417,23 @@ export class PaintDoc {
     const x0 = Math.max(0, minX - 1), y0 = Math.max(0, minY - 1)
     const x1 = Math.min(W, maxX + 2), y1 = Math.min(H, maxY + 2)
     const w = x1 - x0, h = y1 - y0
-    const n = parseInt(colour.slice(1), 16)
-    const [cr, cg, cb] = [(n >> 16) & 255, (n >> 8) & 255, n & 255]
+    const rgb = (c: string) => { const n = parseInt(c.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255] }
+    const [cr, cg, cb] = rgb(colour)
+    const [sr, sg, sb] = pattern ? rgb(pattern.second) : [cr, cg, cb]
+    // the face the fill starts on: the pattern counts from its corner
+    const face = FACES.find(f => x >= f.rect.x - 6 && x < f.rect.x + f.rect.w + 6 && y >= f.rect.y - 6 && y < f.rect.y + f.rect.h + 6)
+    const ox = face?.rect.x ?? 0, oy = face?.rect.y ?? 0
+    const first = (gx: number, gy: number) => {
+      if (!pattern) return true
+      // the gutter around the face repeats its edge (no seam where the texture is filtered)
+      if (face) { gx = Math.min(Math.max(gx, ox), ox + face.rect.w - 1); gy = Math.min(Math.max(gy, oy), oy + face.rect.h - 1) }
+      const u = pattern.unit, i = Math.floor((gx - ox) / u), j = Math.floor((gy - oy) / u)
+      if (pattern.kind === 'stripes') return Math.floor((i + j) / 2) % 2 === 0 // diagonal, two units wide
+      if (pattern.kind === 'checker') return (i + j) % 2 === 0
+      // dots: a round dot in each cell of two units
+      const cx = (Math.floor((gx - ox) / (2 * u)) + 0.5) * 2 * u, cy = (Math.floor((gy - oy) / (2 * u)) + 0.5) * 2 * u
+      return Math.hypot(gx - ox + 0.5 - cx, gy - oy + 0.5 - cy) > u * 0.62
+    }
     const l = this.layer
     this.pixelsStep(l, [x0, y0, x1, y1], g => {
       const t = makeCanvas(w, h)
@@ -426,7 +446,8 @@ export class PaintDoc {
         if (!on && mk[i * 4 + 3] >= 128) on = (gx > 0 && hit[i - 1] === 1) || (gx < W - 1 && hit[i + 1] === 1) || (gy > 0 && hit[i - W] === 1) || (gy < H - 1 && hit[i + W] === 1)
         if (!on) continue
         const p = (yy * w + xx) * 4
-        im.data[p] = cr; im.data[p + 1] = cg; im.data[p + 2] = cb; im.data[p + 3] = 255
+        if (first(gx, gy)) { im.data[p] = cr; im.data[p + 1] = cg; im.data[p + 2] = cb } else { im.data[p] = sr; im.data[p + 1] = sg; im.data[p + 2] = sb }
+        im.data[p + 3] = 255
       }
       tg.putImageData(im, 0, 0)
       g.save()

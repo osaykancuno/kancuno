@@ -222,16 +222,54 @@ export class KPaintView {
   private last: { p: Vector3; r: number; flow: number } | null = null
   private carry = 0
   private seed = 1
+  /** where the last stroke ended (world), for a straight line to the next point (Shift) */
+  lastEnd: Vector3 | null = null
+  /** "stay on this face": a stroke paints only the face it starts on (and its mirror) */
+  faceLock = false
+  private locked: Set<number> | null = null
 
   begin() {
     this.last = null
     this.carry = 0
+    this.locked = null
+  }
+
+  /** A world point on screen (px), or null when it is behind the camera */
+  screenOf(p: Vector3): [number, number] | null {
+    const q = p.clone().project(this.camera)
+    if (q.z > 1 || Math.abs(q.x) > 1.2 || Math.abs(q.y) > 1.2) return null // behind the camera, or far off the view
+    return [((q.x + 1) / 2) * this.w, ((1 - q.y) / 2) * this.h]
+  }
+
+  /** The faces under a point (one, or two on an edge), facing the viewer */
+  private facesAt(p: Vec3, view: Vec3): number[] {
+    return dabsAt(p, 0.02, view).map(d => d.face)
+  }
+
+  /** Quick views: straight at the top, the front, a side or the back, the whole K1N0 framed */
+  view(name: 'top' | 'front' | 'right' | 'back' | 'left') {
+    const at = { top: [0, 89.5], front: [0, 12], right: [90, 12], back: [180, 12], left: [-90, 12] }[name]
+    this.fit()
+    this.cam.yaw = at[0]
+    this.cam.pitch = at[1]
+    // seen from a side, the flat K1N0 is low and long: aim at its middle and come closer
+    if (name !== 'top') { this.cam.target.set(0, 0.25, 0.35); this.cam.dist *= 0.8 }
+    this.placeCamera()
   }
 
   /** The brush at a screen point with a pressure (0..1). Breaks the line where it leaves the base. */
   strokeAt(sx: number, sy: number, pressure: number, brush: Brush) {
     const hit = this.hit(sx, sy)
     if (!hit || !hit.base) { this.last = null; return }
+    this.lastEnd = hit.point.clone()
+    if (this.faceLock && !this.locked) {
+      // the face the stroke starts on, and its mirror's when mirroring
+      const d = this.ray.ray.direction, p = hit.point
+      const set = new Set(this.facesAt([p.x, p.y, p.z], [d.x, d.y, d.z]))
+      if (this.symmetry) for (const f of this.facesAt([-p.x, p.y, p.z], [-d.x, d.y, d.z])) set.add(f)
+      if (!set.size) { this.last = null; return } // no face found here yet: paint nothing rather than unlocked
+      this.locked = set
+    }
     const R = (brush.size / 2) * this.unitsPerPixel(hit.point) * (brush.minSize + (1 - brush.minSize) * pressure)
     const flow = brush.flow * (brush.minFlow + (1 - brush.minFlow) * pressure)
     const view = this.ray.ray.direction
@@ -275,7 +313,7 @@ export class KPaintView {
     }
     this.seed = (this.seed * 16807) % 2147483647
     const rot = b.shape === 'grain' || b.shape === 'spray' ? (this.seed / 2147483647) * Math.PI * 2 : 0
-    for (const d of dabsAt(p, R, view)) this.doc.dab(d.x, d.y, d.r * 2, flow, rot)
+    for (const d of dabsAt(p, R, view)) if (!this.locked || this.locked.has(d.face)) this.doc.dab(d.x, d.y, d.r * 2, flow, rot)
   }
 
   // ── Frame ─────────────────────────────────────────────────────────────────
@@ -284,7 +322,7 @@ export class KPaintView {
    *  stroking: true during a stroke, when the bake runs at most every BAKE_MS (or twice as long as a bake
    *  takes on a slow device) and need not be measured. box: what changed since the last bake (atlas px),
    *  null for everything. */
-  preview: ((comp: HTMLCanvasElement, stroking: boolean, boxes: Rect[] | null) => { canvas: HTMLCanvasElement; changed: Rect[] | null }) | null = null
+  preview: ((comp: HTMLCanvasElement, stroking: boolean, boxes: Rect[] | null, exporting?: boolean) => { canvas: HTMLCanvasElement; changed: Rect[] | null }) | null = null
   private baked = false
   private bakeBox: Rect[] | 'all' | null = null
   private bakedAt = 0
@@ -360,7 +398,7 @@ export class KPaintView {
   // ── Output ────────────────────────────────────────────────────────────────
   /** What the pictures show: in K PAINT the paint as on-chain, else the drawing */
   private onchainOr(): HTMLCanvasElement {
-    return this.preview ? this.preview(this.doc.comp, true, null).canvas : this.doc.comp
+    return this.preview ? this.preview(this.doc.comp, true, null, true).canvas : this.doc.comp
   }
 
   /** A square picture of K1N0 as it is seen now, transparent around it */

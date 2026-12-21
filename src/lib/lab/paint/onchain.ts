@@ -91,15 +91,18 @@ type Box = [number, number, number, number]
  *  Every on-chain pixel is the colour most of its K × K samples have (never an average, which turns the
  *  edge between two colours into a third one); sample i of a face row is drawing pixel
  *  rect.x + floor((i + 0.5) * rect.w / (w × K)), the same in every kind of bake, so a stroke's preview and
- *  the paint that is saved can never differ. */
-export function bake(comp: HTMLCanvasElement, palette: string[], density = PAINT_DENSITY, boxes: Box[] | null = null, encode = true): Baked {
+ *  the paint that is saved can never differ.
+ *  grid: draw the on-chain pixels' grid over the preview (a guide on screen only: never in the paint, its
+ *  measure or an export). view false: only the paint (to save or show it as the NFT): the 3D view's preview
+ *  and its cache stay as they are. */
+export function bake(comp: HTMLCanvasElement, palette: string[], density = PAINT_DENSITY, boxes: Box[] | null = null, encode = true, grid = false, view = true): Baked {
   const pal = palette.map(rgbOf)
   const faces = density === PAINT_DENSITY ? PAINT_FACES : paintFacesAt(density)
   const pixels = faces.reduce((n, f) => n + f.w * f.h, 0)
-  const drawPreview = density === PAINT_DENSITY
+  const drawPreview = view && density === PAINT_DENSITY
   out ??= document.createElement('canvas')
   preview ??= document.createElement('canvas')
-  const key = palette.join() + '|' + comp.width + 'x' + comp.height
+  const key = palette.join() + '|' + comp.width + 'x' + comp.height + (grid ? '|grid' : '')
   const partial = drawPreview && !!boxes && cache?.key === key && cache.comp === comp
   if (drawPreview && !partial) cache = { key, comp, slots: faces.map(f => new Uint8Array(f.w * f.h)), painted: faces.map(() => 0) }
   if (drawPreview && (preview.width !== comp.width || preview.height !== comp.height)) { preview.width = comp.width; preview.height = comp.height }
@@ -176,6 +179,18 @@ export function bake(comp: HTMLCanvasElement, palette: string[], density = PAINT
     if (cx1 === w) pg.drawImage(out!, cw - 1, 0, 1, ch, r.x + r.w, y0, 6, y1 - y0)
     if (cy0 === 0) pg.drawImage(out!, 0, 0, cw, 1, x0, r.y - 6, x1 - x0, 6)
     if (cy1 === h) pg.drawImage(out!, 0, ch - 1, cw, 1, x0, r.y + r.h, x1 - x0, 6)
+    if (grid) {
+      // thin lines between the on-chain pixels, inside the face; clipped to the cells just drawn, so a line
+      // at their border gets only its inner half here and never darkens where it was drawn before
+      pg.save()
+      pg.beginPath()
+      pg.rect(x0, y0, x1 - x0, y1 - y0)
+      pg.clip()
+      pg.fillStyle = 'rgba(128, 120, 110, 0.5)'
+      for (let cx = Math.max(1, cx0); cx <= Math.min(w - 1, cx1); cx++) pg.fillRect(X(cx) - 0.35, y0, 0.7, y1 - y0)
+      for (let cy = Math.max(1, cy0); cy <= Math.min(h - 1, cy1); cy++) pg.fillRect(x0, Y(cy) - 0.35, x1 - x0, 0.7)
+      pg.restore()
+    }
     changed?.push([Math.floor(x0) - 6, Math.floor(y0) - 6, Math.ceil(x1) + 6, Math.ceil(y1) + 6])
     return delta
   }

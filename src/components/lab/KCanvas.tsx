@@ -15,7 +15,8 @@ import { downloadBlob, slug } from '@/lib/lab/export'
 import { K1N0_PALETTE } from '@/lib/lab/base'
 import type { KDesign } from '@/lib/lab/design'
 import { BRUSHES, brushById, drawDab, stampOf, type Brush } from '@/lib/lab/paint/brushes'
-import { BLENDS, MAX_LAYERS, PaintDoc, type Blend } from '@/lib/lab/paint/engine'
+import { BLENDS, MAX_LAYERS, PaintDoc, type Blend, type FillPattern } from '@/lib/lab/paint/engine'
+import { DENSITY } from '@/lib/lab/paint/atlas'
 import { fromProjectFile, loadLocal, saveLocal, toProjectFile, type SaveSlot } from '@/lib/lab/paint/save'
 import { bake, fitsOnChain, INK, MAX_TOTAL_BYTES, paintB64, paintGas, PAINT_DENSITY, SLOT_NAMES, type Baked } from '@/lib/lab/paint/onchain'
 import { paintImage } from '@/lib/lab/paint/image'
@@ -47,6 +48,7 @@ type Panel = (typeof PANELS)[number]['value']
 type BrushSettings = Pick<Brush, 'size' | 'opacity' | 'flow' | 'hardness'>
 const HEX = /^#[0-9a-f]{6}$/i
 type Mode = 'free' | 'kpaint'
+const SIDES = ['right', 'back', 'left'] as const
 /** the brushes K PAINT offers: solid ones (the soft, grainy and sprayed ones have no on-chain form) */
 const KPAINT_BRUSHES = ['ink', 'marker', 'nib', 'pixel']
 const MODE_KEY = 'klab:canvas-mode'
@@ -92,6 +94,11 @@ export default function KCanvas() {
   const [full, setFull] = useState(false)
   const [penOnly, setPenOnly] = useState(false)
   const [symmetry, setSymmetry] = useState(false)
+  const [faceLock, setFaceLock] = useState(false) // a stroke stays on the face it starts on
+  const [pixelGrid, setPixelGrid] = useState(false) // K PAINT: the on-chain pixels' grid, on screen only
+  const [fillStyle, setFillStyle] = useState<'solid' | FillPattern['kind']>('solid')
+  const [patternSize, setPatternSize] = useState(4) // K PAINT: on-chain pixels; free canvas: ×4 drawing px
+  const sideView = useRef(0) // the Side button goes round: right, back, left
   const [busy, setBusy] = useState(false)
   const [mode, setMode] = useState<Mode>('free')
   const modeRef = useRef<Mode>('free')
@@ -142,8 +149,8 @@ export default function KCanvas() {
   const remember = useCallback((c: string) => startTransition(() => setRecent(r => (r[0] === c ? r : [c, ...r.filter(x => x !== c)].slice(0, 12)))), [])
 
   // the pointer handlers read the latest settings without re-binding
-  const live = useRef({ tool, brush, colour, second, streamline, tolerance, penOnly, palette: [INK] as string[] })
-  live.current = { tool, brush, colour, second, streamline, tolerance, penOnly, palette }
+  const live = useRef({ tool, brush, colour, second, streamline, tolerance, penOnly, palette: [INK] as string[], fillStyle, patternSize })
+  live.current = { tool, brush, colour, second, streamline, tolerance, penOnly, palette, fillStyle, patternSize }
 
   // ── Mount: the document, the 3D view, the last artwork ─────────────────────
   useEffect(() => {
@@ -223,14 +230,14 @@ export default function KCanvas() {
   useEffect(() => {
     const v = view3.current
     if (!v) return
-    v.preview = mode === 'kpaint' ? ((comp, stroking, boxes) => {
-      const b = bake(comp, palette, PAINT_DENSITY, boxes, !stroking)
+    v.preview = mode === 'kpaint' ? ((comp, stroking, boxes, exporting) => {
+      const b = bake(comp, palette, PAINT_DENSITY, boxes, !stroking, pixelGrid && !exporting)
       if (!stroking) measure(b)
       else if (!measuring.current) { measuring.current = true; measureSeq.current++; setStats(s => (s ? { ...s, stale: true } : s)) }
       return { canvas: b.preview, changed: b.changed }
     }) : null
     v.refresh()
-  }, [mode, palette, ready, doc, measure])
+  }, [mode, palette, ready, doc, measure, pixelGrid])
   useEffect(() => {
     if (mode !== 'kpaint') return
     setColour(c => (palette.includes(c) ? c : palette[1]))
@@ -257,7 +264,7 @@ export default function KCanvas() {
   // the NFT's own 3D piece (viewer of update 6) with this paint: what OpenSea would show
   const openNft = () => {
     if (!doc) return
-    const b = bake(doc.comp, palette)
+    const b = bake(doc.comp, palette, PAINT_DENSITY, null, true, false, false)
     lastSlots.current = b.slots
     return showPiece(b.painted ? paintB64(PAINT_DENSITY, b.runs) : '')
   }
@@ -297,7 +304,7 @@ export default function KCanvas() {
       if (!account || !wallet) throw plain('Log in (top bar) with the wallet that holds this K1N0.')
       let runs: Uint8Array = new Uint8Array(0), image: Uint8Array = new Uint8Array(0)
       if (what === 'paint') {
-        const b = bake(doc.comp, palette)
+        const b = bake(doc.comp, palette, PAINT_DENSITY, null, true, false, false)
         if (!b.painted) throw plain('Nothing painted yet: paint a stroke first.')
         runs = b.runs
         image = await paintImage(runs)
@@ -341,10 +348,13 @@ export default function KCanvas() {
       setMode(next)
       setStats(null)
       if (next === 'kpaint') setPanel('k1n0')
+      if (view3.current) view3.current.lastEnd = null // a straight line never starts in the other artwork
+      setPatternSize(n => Math.min(n, next === 'kpaint' ? 12 : 24))
       setStatus(next === 'kpaint' ? 'Paint your K1N0: it starts black, and takes the three colours of its blocks. Its background and its blocks never change.' : 'Free canvas: any colour on a white base.')
     } finally { setBusy(false) }
   }
   useEffect(() => { if (view3.current) view3.current.symmetry = symmetry }, [symmetry, ready])
+  useEffect(() => { if (view3.current) view3.current.faceLock = faceLock }, [faceLock, ready])
 
   // ── Autosave, quietly, after each change ──────────────────────────────────
   const rev = doc ? doc.layers.map(l => `${l.id}:${l.rev}:${l.visible}:${l.opacity}:${l.blend}:${l.alphaLock}:${l.name}`).join('|') + doc.active : ''
@@ -434,14 +444,23 @@ export default function KCanvas() {
       }
       if (L.tool === 'fill') {
         const h = v.hit(x, y)
-        if (h?.base && h.uv && doc.fill(h.uv[0], h.uv[1], L.colour, L.tolerance)) remember(L.colour)
+        // a pattern lines up with the on-chain pixels when painting a K1N0 (one unit = one on-chain pixel)
+        const unit = modeRef.current === 'kpaint' ? (L.patternSize * DENSITY) / PAINT_DENSITY : L.patternSize * 4
+        const pattern = L.fillStyle === 'solid' ? undefined : { kind: L.fillStyle, second: L.second, unit }
+        if (h?.base && h.uv && doc.fill(h.uv[0], h.uv[1], L.colour, L.tolerance, pattern)) remember(L.colour)
         return
       }
       mode = 'draw'
       drawId = e.pointerId
       smooth = { x, y, p: pressureOf(e) }
       doc.beginStroke(L.brush, L.colour, L.tool === 'eraser')
+      // Shift: a straight line from where the last stroke ended, laid along the surfaces it crosses
+      const from = e.shiftKey && v.lastEnd ? v.screenOf(v.lastEnd) : null
       v.begin()
+      if (from) {
+        const n = Math.min(600, Math.max(2, Math.ceil(Math.hypot(x - from[0], y - from[1]) / 3)))
+        for (let i = 0; i < n; i++) v.strokeAt(from[0] + ((x - from[0]) * i) / n, from[1] + ((y - from[1]) * i) / n, smooth.p, L.brush)
+      }
       v.strokeAt(x, y, smooth.p, L.brush)
       if (L.tool === 'brush') remember(L.colour)
     }
@@ -557,6 +576,8 @@ export default function KCanvas() {
       if (k === 'x') { setColour(live.current.second); setSecond(live.current.colour); return }
       if (k === 'd') { if (modeRef.current === 'kpaint') { setColour(live.current.palette[1]); setSecond(INK) } else { setColour('#0f0d0a'); setSecond('#ffffff') } return }
       if (k === 'm') { setSymmetry(s => !s); return }
+      if (k === 'l') { setFaceLock(s => !s); return }
+      if (v && (k === '1' || k === '2' || k === '3')) { if (k === '3') sideView.current++; v.view(k === '1' ? 'top' : k === '2' ? 'front' : SIDES[sideView.current % 3]); return }
       if (k === '[' || k === ']') {
         const b = live.current.brush
         const next = Math.max(1, Math.min(400, Math.round(k === ']' ? b.size * 1.15 + 1 : b.size / 1.15 - 1)))
@@ -671,6 +692,9 @@ export default function KCanvas() {
           <button type="button" className="kc-tool" aria-pressed={symmetry} title="Mirror (M)" aria-label="Mirror: paint both sides of K1N0 at once, key M" onClick={() => setSymmetry(s => !s)}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M9 7L4 12l5 5zM15 7l5 5-5 5z" /></svg>
           </button>
+          <button type="button" className="kc-tool" aria-pressed={faceLock} title="Stay on one face (L)" aria-label="Stay on one face: a stroke paints only the face it starts on, for clean edges, key L" onClick={() => setFaceLock(s => !s)}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8l8-4 8 4-8 4zM4 8v8l8 4V12M20 8v8l-8 4" /><path d="M4 8l8 4 8-4" strokeWidth="3" /></svg>
+          </button>
           <button type="button" className="kc-swatch" title="Swap colours (X)" aria-label={`Colour ${colour}, second colour ${second}: swap`} onClick={() => { setColour(second); setSecond(colour) }}>
             <span style={{ background: second }} className="kc-swatch__b" />
             <span style={{ background: colour }} className="kc-swatch__a" />
@@ -687,6 +711,9 @@ export default function KCanvas() {
             <button type="button" className="lab-btn lab-btn--sm lab-btn--ghost" onClick={() => v3()?.turn(-45)} aria-label="Turn left">⟲</button>
             <button type="button" className="lab-btn lab-btn--sm lab-btn--ghost" onClick={() => v3()?.turn(45)} aria-label="Turn right">⟳</button>
             <button type="button" className="lab-btn lab-btn--sm lab-btn--ghost" onClick={() => v3()?.fit()} title="Whole K1N0 (0)">Fit</button>
+            <button type="button" className="lab-btn lab-btn--sm lab-btn--ghost" onClick={() => v3()?.view('top')} title="Straight from the top (1)">Top</button>
+            <button type="button" className="lab-btn lab-btn--sm lab-btn--ghost" onClick={() => v3()?.view('front')} title="Straight from the front (2)">Front</button>
+            <button type="button" className="lab-btn lab-btn--sm lab-btn--ghost" onClick={() => { sideView.current++; v3()?.view(SIDES[sideView.current % 3]) }} title="A side, then the back, then the other side (3)">Side</button>
             <button type="button" className="lab-btn lab-btn--sm lab-btn--ghost" aria-pressed={full} onClick={toggleFull}>{full ? 'Exit full view' : 'Full view'}</button>
           </div>
           <div ref={boxRef} className="kc-view" data-tool={tool} style={mode === 'kpaint' ? { background: backdrop } : undefined}>
@@ -717,7 +744,16 @@ export default function KCanvas() {
             <Section title={tool === 'fill' ? 'Fill' : tool === 'eraser' ? 'Eraser' : 'Brush'}>
               {tool === 'fill' ? (
                 <>
+                  <div className="lab-seg kc-fillstyle" role="group" aria-label="Fill style">
+                    {(['solid', 'stripes', 'dots', 'checker'] as const).map(f => (
+                      <button key={f} type="button" aria-pressed={fillStyle === f} onClick={() => setFillStyle(f)}>{f[0].toUpperCase() + f.slice(1)}</button>
+                    ))}
+                  </div>
+                  {fillStyle !== 'solid' && (
+                    <Range label="Pattern size" min={1} max={mode === 'kpaint' ? 12 : 24} step={1} value={patternSize} format={v => (mode === 'kpaint' ? `${v} on-chain px` : `${v * 4} px`)} onChange={setPatternSize} />
+                  )}
                   <Range label="Tolerance" min={0} max={0.6} step={0.01} value={tolerance} format={v => `${Math.round(v * 100)}%`} onChange={setTolerance} />
+                  {fillStyle !== 'solid' && <p className="lab-note">The pattern uses your two colours (X swaps them) and starts from the face&apos;s corner{mode === 'kpaint' ? ', on the on-chain pixels' : ''}.</p>}
                   <p className="lab-note">Tap a face: it fills up to the lines you drew. Each face of each block fills on its own. For the whole base at once, use Base coat in Layers.</p>
                 </>
               ) : (
@@ -744,7 +780,7 @@ export default function KCanvas() {
                     <label className="kc-check"><input type="checkbox" checked={penOnly} onChange={e => setPenOnly(e.target.checked)} /> Paint with the pen only</label>
                   </div>
                   {mode === 'kpaint' && <p className="lab-note"><Zt>{`Solid colour only, as the chain keeps it: what you see while you paint is what K1N0 will wear, ${PAINT_DENSITY} px per block face.`}</Zt></p>}
-                  <p className="lab-note">The size is on screen: zoom in for fine lines, out for broad strokes. Near an edge the brush wraps onto the next face. [ and ] change the size.</p>
+                  <p className="lab-note">The size is on screen: zoom in for fine lines, out for broad strokes. Near an edge the brush wraps onto the next face (or stays on its face with L). Shift-click draws a straight line from where the last stroke ended. [ and ] change the size; 1, 2 and 3 show the top, the front and the sides.</p>
                 </>
               )}
             </Section>
@@ -870,6 +906,7 @@ export default function KCanvas() {
 
           {mode === 'kpaint' && (
             <Section title="On-chain">
+              <label className="lab-check"><input type="checkbox" checked={pixelGrid} onChange={e => setPixelGrid(e.target.checked)} /> Pixel grid: the on-chain pixels, on screen only</label>
               {stats ? (
                 <dl className="kc-chain">
                   <div><dt>Detail</dt><dd>{PAINT_DENSITY} px per block face</dd></div>

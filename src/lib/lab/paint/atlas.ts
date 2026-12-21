@@ -109,32 +109,32 @@ export function normalOf(f: Face): Vec3 {
   return n
 }
 
-export interface AtlasDab { x: number; y: number; r: number }
+export interface AtlasDab { x: number; y: number; r: number; face: number }
 
 /** A round brush of radius R (world units) at a world point, laid on every face it reaches that
  *  faces the viewer (view: direction from the camera). Returns atlas dabs (px). */
 export function dabsAt(w: Vec3, R: number, view: Vec3): AtlasDab[] {
   const out: AtlasDab[] = []
-  for (const f of FACES) {
+  FACES.forEach((f, face) => {
     const part = BASE_PARTS[f.part]
     const n = dirToWorld(part, normalOf(f))
-    if (dot(n, view) > 0.02) continue // turned away
+    if (dot(n, view) > 0.02) return // turned away
     const p = toLocal(part, w)
     const plane = (f.sign * part.size[f.axis]) / 2
     // a point in front of a face (outside the part) belongs to another surface: the brush stays
     // on the part it touches and wraps only onto that part's own neighbouring faces
-    if (f.sign * (p[f.axis] - plane) > 0.02) continue
+    if (f.sign * (p[f.axis] - plane) > 0.02) return
     const d = Math.abs(p[f.axis] - plane)
-    if (d >= R) continue
+    if (d >= R) return
     const q: Vec3 = [p[0], p[1], p[2]]
     q[f.axis] = plane
     const r = Math.sqrt(R * R - d * d)
     // the circle must touch the face
     const du = Math.max(0, Math.abs(dot(q, f.u)) - f.eu)
     const dv = Math.max(0, Math.abs(dot(q, f.v)) - f.ev)
-    if (du * du + dv * dv >= r * r) continue
+    if (du * du + dv * dv >= r * r) return
     const [x, y] = faceUV(f, q)
-    out.push({ x, y, r: r * DENSITY })
-  }
+    out.push({ x, y, r: r * DENSITY, face })
+  })
   return out
 }
