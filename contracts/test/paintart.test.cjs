@@ -122,8 +122,8 @@ describe('KLabPaintArt · the paint in the image (PNG)', function () {
     await check('one pixel', enc([[1, 1]]))
     await check('one slot everywhere', enc([[2, total]]))
     await check('every slot in long runs', enc(Array.from({ length: 200 }, (_, i) => [i % 5, 1 + Math.floor(rnd(i) * 400)])))
-    await check('noise', Buffer.from(Array.from({ length: 12000 }, (_, i) => Math.floor(rnd(i) * 5) << 5)))
-    await check('alternating', Buffer.from(Array.from({ length: 12000 }, (_, i) => (1 + (i & 1)) << 5)))
+    await check('noise', Buffer.from(Array.from({ length: 16000 }, (_, i) => Math.floor(rnd(i) * 5) << 5)))
+    await check('alternating', Buffer.from(Array.from({ length: 16000 }, (_, i) => (1 + (i & 1)) << 5)))
     await check('runs of two and three', enc(Array.from({ length: 6000 }, (_, i) => [1 + (i % 4), 2 + (i % 2)])))
     await check('runs of 30 to 300 px', enc(Array.from({ length: 1500 }, (_, i) => [i % 5, 30 + (i * 37) % 270])))
     await check('long runs: one, two and three bytes of length', enc([[1, 100], [2, 159], [3, 160], [4, 5000], [1, 16415], [2, 16416], [3, 12000]]))
@@ -147,8 +147,8 @@ describe('KLabPaintArt · the paint in the image (PNG)', function () {
   it('stays light: the image of the heaviest paints', async () => {
     const sizes = []
     for (const [label, bytes] of [['a real paint', Buffer.from(JSON.parse(fs.readFileSync(path.join(__dirname, '../out/paint/sample.json'), 'utf8')).paint.slice(4), 'hex')],
-      ['noise', Buffer.from(Array.from({ length: 12000 }, (_, i) => Math.floor(rnd(i) * 5) << 5))],
-      ['alternating', Buffer.from(Array.from({ length: 12000 }, (_, i) => (1 + (i & 1)) << 5))]]) sizes.push(label + ' ' + (await check(label, bytes)) + ' bytes')
+      ['noise', Buffer.from(Array.from({ length: 16000 }, (_, i) => Math.floor(rnd(i) * 5) << 5))],
+      ['alternating', Buffer.from(Array.from({ length: 16000 }, (_, i) => (1 + (i & 1)) << 5))]]) sizes.push(label + ' ' + (await check(label, bytes)) + ' bytes')
     console.log('      ' + sizes.join(' · '))
   })
 })

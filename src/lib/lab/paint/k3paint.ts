@@ -12,12 +12,13 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { CUBE_SIZE, FLAT_CENTER, HEAD3D, LEVEL } from '../layout3d'
 import { ATLAS_H, ATLAS_W, BASE_PARTS, BOTTOM_UV, DENSITY, FACES, dabsAt, type Vec3 } from './atlas'
 import type { Brush } from './brushes'
-import type { PaintDoc } from './engine'
+import type { PaintDoc, Rect } from './engine'
 
 const COLOURED = [3, 5, 6] // the centre and the two front blocks keep their colours
 const TARGET0 = new Vector3(0, 0.4, 0.35)
 const MIN_DIST = 1.1
 const MAX_DIST = 26
+const BAKE_MS = 70 // K PAINT: the on-chain view while painting, about 14 times a second
 
 export interface Hit {
   point: Vector3
@@ -274,10 +275,16 @@ export class KPaintView {
   }
 
   // ── Frame ─────────────────────────────────────────────────────────────────
-  /** K PAINT: when set, the clay shows the drawing as it would be on-chain (baked by this function)
-   *  between strokes; during a stroke it shows the full drawing, so painting stays smooth. */
-  preview: ((comp: HTMLCanvasElement) => HTMLCanvasElement) | null = null
+  /** K PAINT: when set, the clay shows only the drawing as it will be on-chain (baked by this function),
+   *  also while a stroke is drawn (user, 2026-12-21: never show an effect the chain will not keep).
+   *  stroking: true during a stroke, when the bake runs at most every BAKE_MS (or twice as long as a bake
+   *  takes on a slow device) and need not be measured. box: what changed since the last bake (atlas px),
+   *  null for everything. */
+  preview: ((comp: HTMLCanvasElement, stroking: boolean, box: Rect | null) => { canvas: HTMLCanvasElement; changed: Rect[] | null }) | null = null
   private baked = false
+  private bakeBox: Rect | 'all' | null = null
+  private bakedAt = 0
+  private bakeMs = 0
   /** Redraw everything (after the preview is turned on or off, or the palette changed) */
   refresh() { this.doc.damage = 'all' }
 
@@ -286,17 +293,31 @@ export class KPaintView {
     if (doc.damage) {
       const dmg = doc.damage
       doc.composite(dmg)
-      if (this.preview && !doc.stroking) {
-        this.tex.image = this.preview(doc.comp)
-        this.tex.needsUpdate = true
-        this.baked = true
-      } else if (this.baked || dmg === 'all' || !this.uploaded) {
+      doc.damage = null
+      if (this.preview) this.bakeBox = dmg === 'all' || this.bakeBox === 'all' ? 'all' : this.bakeBox ? union(this.bakeBox, dmg) : dmg
+      else if (this.baked || dmg === 'all' || !this.uploaded) {
         this.tex.image = doc.comp
         this.tex.needsUpdate = true
         this.uploaded = true
         this.baked = false
       } else this.upload(dmg)
-      doc.damage = null
+      this.dirty = true
+    }
+    // the on-chain bake: right away between strokes, a few times a second while painting
+    const now = performance.now()
+    if (this.bakeBox && this.preview && (!doc.stroking || now - this.bakedAt >= Math.max(BAKE_MS, 2 * this.bakeMs))) {
+      const box = this.bakeBox === 'all' ? null : this.bakeBox
+      this.bakeBox = null
+      const b = this.preview(doc.comp, doc.stroking, box)
+      // only the faces this bake redrew go to the GPU (the whole skin is 20 MB of texture)
+      if (this.baked && this.tex.image === b.canvas && b.changed) { for (const r of b.changed) this.upload(r, b.canvas) }
+      else {
+        this.tex.image = b.canvas
+        this.tex.needsUpdate = true
+      }
+      this.baked = true
+      this.bakedAt = performance.now()
+      this.bakeMs = this.bakedAt - now
       this.dirty = true
     }
     if (!this.dirty) return
@@ -305,13 +326,13 @@ export class KPaintView {
   }
 
   /** Send only the changed region of the drawing to the GPU (strokes stay smooth on big skins) */
-  private upload(r: [number, number, number, number]) {
+  private upload(r: [number, number, number, number], from: HTMLCanvasElement = this.doc.comp) {
     const gl = this.renderer.getContext()
     const props = this.renderer.properties.get(this.tex) as { __webglTexture?: WebGLTexture }
     const x0 = Math.max(0, Math.floor(r[0])), y0 = Math.max(0, Math.floor(r[1]))
     const x1 = Math.min(ATLAS_W, Math.ceil(r[2])), y1 = Math.min(ATLAS_H, Math.ceil(r[3]))
     if (!props.__webglTexture || x1 <= x0 || y1 <= y0) { this.tex.needsUpdate = true; return }
-    const data = this.doc.comp.getContext('2d')!.getImageData(x0, y0, x1 - x0, y1 - y0)
+    const data = from.getContext('2d')!.getImageData(x0, y0, x1 - x0, y1 - y0)
     gl.bindTexture(gl.TEXTURE_2D, props.__webglTexture)
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true)
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false)
@@ -321,6 +342,11 @@ export class KPaintView {
   }
 
   // ── Output ────────────────────────────────────────────────────────────────
+  /** What the pictures show: in K PAINT the paint as on-chain, else the drawing */
+  private onchainOr(): HTMLCanvasElement {
+    return this.preview ? this.preview(this.doc.comp, true, null).canvas : this.doc.comp
+  }
+
   /** A square picture of K1N0 as it is seen now, transparent around it */
   async snapshot(size: number): Promise<Blob> {
     const { w, h } = this
@@ -330,6 +356,7 @@ export class KPaintView {
     this.camera.aspect = 1
     this.camera.updateProjectionMatrix()
     this.doc.composite('all', false)
+    this.tex.image = this.onchainOr()
     this.tex.needsUpdate = true
     this.renderer.render(this.scene, this.camera)
     const blob = await new Promise<Blob>((ok, no) => this.canvas.toBlob(b => (b ? ok(b) : no(new Error('Could not render the picture.'))), 'image/png'))
@@ -343,6 +370,7 @@ export class KPaintView {
   async glb(): Promise<Blob> {
     const { GLTFExporter } = await import('three/examples/jsm/exporters/GLTFExporter.js')
     this.doc.composite('all', false)
+    this.tex.image = this.onchainOr()
     this.tex.needsUpdate = true
     const out = await new GLTFExporter().parseAsync(this.figure, { binary: true, onlyVisible: true })
     this.doc.damage = 'all'
@@ -381,3 +409,4 @@ function skinGeometry(geo: BufferGeometry, part: number): BufferGeometry {
   return geo
 }
 
+const union = (a: Rect, b: Rect): Rect => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]

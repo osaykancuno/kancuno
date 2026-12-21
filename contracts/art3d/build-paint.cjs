@@ -1,11 +1,11 @@
 // art3d/paintfaces.json (from geometry.cjs) → src/KLabPaintArt.sol: K PAINT in the K1N0 image.
 // The image shows 18 faces of the black base; each gets the paint through one small PNG (the
-// paint at 35 px per world unit, those faces only, shelf-packed), drawn on the face with a precomputed
+// paint at 70 px per world unit, a holder's paint as it is kept, those faces only, shelf-packed), drawn on the face with a precomputed
 // matrix, clipped to the face, then shaded like the clay. Run after geometry.cjs.
 const fs = require('fs')
 const path = require('path')
 const pf = JSON.parse(fs.readFileSync(path.join(__dirname, 'paintfaces.json'), 'utf8'))
-const D = Number(process.env.PAINT_IMAGE_D || 35) // the image's detail: a thumbnail (the 3D piece shows the paint in full)
+const D = Number(process.env.PAINT_IMAGE_D || 70) // the image's detail: KLabPaint.HOLDER_DENSITY (a skin's image is the skin at this detail)
 const size = f => {
   const bar = f < 10, k = f % 5, S = bar ? [3620, 620, 1000] : [1000, 800, 1000]
   const [a, c] = k === 0 ? [S[0], S[2]] : k < 3 ? [S[0], S[1]] : [S[2], S[1]]
@@ -25,12 +25,14 @@ const pack = TW => {
   return { r, TH: y + sh }
 }
 let best = null
-for (let tw = Math.max(...shown.map(f => size(f)[0])); tw <= 600; tw += 2) {
+for (let tw = Math.max(...shown.map(f => size(f)[0])); tw <= Math.ceil(600 * D / 35); tw += 2) {
   const { r, TH } = pack(tw)
   const bytes = tw * TH // the raster's size (the RLE8 file is far smaller)
   if (!best || bytes < best.bytes) best = { tw, r, TH, bytes }
 }
 const TW = best.tw, rect = best.r, TH = best.TH
+// RECTS keeps a face's w and h in one byte each and x, y in two: a detail past 255 px a face must fail here
+if (shown.some(f => size(f)[0] > 255 || size(f)[1] > 255) || TW > 65535 || TH > 65535) throw new Error('PAINT_IMAGE_D too high for the RECTS layout')
 const fx = v => (Math.round(v * 10000) / 10000).toString()
 // per image face: the paint's pixels (atlas) → the face in the 100 x 100 picture
 const frags = pf.map((p, i) => {

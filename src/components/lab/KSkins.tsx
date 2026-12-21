@@ -23,7 +23,7 @@ const MAX_SKIN_BYTES = 24_000
 const PART = 24_000
 const MAX_TOTAL_BYTES = 32_000
 /** the details tried, finest first (px per block face) */
-const DETAILS = [300, 250, 200, 160, 130, 100, 80, 60, 45, PAINT_DENSITY]
+const DETAILS = [300, 250, 200, 160, 130, 100, 85, PAINT_DENSITY]
 const NAME = /^[A-Za-z0-9 _.'!#-]{1,48}$/
 
 interface Plan { density: number; runs: Uint8Array; image: Uint8Array; key: string }
@@ -188,7 +188,7 @@ export default function KSkins({ comp, palette, version, heldId, onPreview, onWo
     const image = await paintImage(base.runs)
     if (image.length > MAX_IMAGE_BYTES || base.runs.length + image.length > MAX_TOTAL_BYTES) throw plain(TOO_DETAILED)
     const fits = (runs: Uint8Array) => runs.length <= MAX_SKIN_BYTES && runs.length + image.length <= MAX_TOTAL_BYTES
-    // the size grows with the detail: halve the range until the finest fit is found (35 px always fits here)
+    // the size grows with the detail: halve the range until the finest fit is found (PAINT_DENSITY always fits here)
     let lo = DETAILS.length - 1, best: { density: number; runs: Uint8Array } = { density: PAINT_DENSITY, runs: base.runs }
     let hi = 0
     while (hi < lo) {

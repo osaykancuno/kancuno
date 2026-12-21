@@ -12,7 +12,7 @@ const trait = (m, n) => m.attributes.find(a => a.trait_type === n)?.value
 const DAY = 86400
 
 describe('KLabRenderer4 · permanent rarity', function () {
-  this.timeout(600000) // the gas cap test bisects tokenURI's gas: slow
+  this.timeout(1200000) // the gas cap test bisects tokenURI's gas four times: slow (5-11 min)
   let klab, r3, r4, r4look, launch, owner, kpaint, art2, viewer3, pa
 
   const mintAt = async (id, colours, look = LOOK0) => (await klab.mint(colours, '', look, id, { value: PRICE })).wait()
@@ -132,7 +132,7 @@ describe('KLabRenderer4 · permanent rarity', function () {
     await (await kpaint.connect(holder).paint(2345, data, image)).wait()
     const m = json(await klab.tokenURI(2345))
     expect(Buffer.from(m.image.split(',')[1], 'base64').toString()).to.include('data:image/png;base64,')
-    expect(Buffer.from(m.animation_url.split(',')[1], 'base64').toString()).to.include('",P="' + Buffer.from('0023' + data.slice(2), 'hex').toString('base64') + '"')
+    expect(Buffer.from(m.animation_url.split(',')[1], 'base64').toString()).to.include('",P="' + Buffer.from('0046' + data.slice(2), 'hex').toString('base64') + '"')
     expect(m.description).to.include('K PAINT: painted on-chain by ' + holder.address.toLowerCase())
     expect(m.attributes).to.deep.equal(plain.attributes) // paint is never a trait
     // an artist's skin, then back to the clay
@@ -215,8 +215,12 @@ describe('KLabRenderer4 · permanent rarity', function () {
     const rnd = i => Math.abs((Math.sin(i * 12.9898) * 43758.5453) % 1)
     const noise = n => '0x' + Buffer.from(Array.from({ length: n }, (_, i) => Math.floor(rnd(i) * 5) << 5)).toString('hex')
     const max = n => Number(n)
-    await (await kpaint.connect(holder).paint(2345, noise(max(await kpaint.MAX_HOLDER_BYTES())), img(max(await kpaint.MAX_IMAGE_BYTES())))).wait()
+    const hMax = max(await kpaint.MAX_HOLDER_BYTES())
+    await (await kpaint.connect(holder).paint(2345, noise(hMax), img(Math.min(max(await kpaint.MAX_IMAGE_BYTES()), max(await kpaint.MAX_TOTAL_BYTES()) - hMax)))).wait()
     await tu('holder paint and image at their limits:')
+    // and a lighter paint with the biggest image a holder may keep
+    await (await kpaint.connect(holder).paint(2345, noise(max(await kpaint.MAX_TOTAL_BYTES()) - max(await kpaint.MAX_IMAGE_BYTES())), img(max(await kpaint.MAX_IMAGE_BYTES())))).wait()
+    await tu('holder paint with the biggest image:')
     // an artist's skin at its limit: 24 KB at 300 px, in parts, and its image at its limit
     await (await kpaint.setArtist(owner.address, true)).wait()
     await (await kpaint.startSkin('Heavy', 300)).wait()

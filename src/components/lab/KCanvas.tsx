@@ -4,7 +4,7 @@
 // gestures for tablets. Two modes, each with its own saved artwork:
 // - Free canvas: the black base (the X and the four black head blocks) turns white and takes any colour.
 // - Paint a K1N0 (K PAINT): the base stays ink and takes only the K1N0's own colours; the three
-//   coloured blocks never change. The Lab bakes it as it would be stored on-chain (35 px per block face,
+//   coloured blocks never change. The Lab bakes it as it would be stored on-chain (70 px per block face,
 //   five slots) and shows its size and cost (paint/onchain.ts). Storing it comes with renderer update 6.
 // Off-chain for now: the art stays in this browser (and in project files).
 import Link from 'next/link'
@@ -46,6 +46,8 @@ type Panel = (typeof PANELS)[number]['value']
 type BrushSettings = Pick<Brush, 'size' | 'opacity' | 'flow' | 'hardness'>
 const HEX = /^#[0-9a-f]{6}$/i
 type Mode = 'free' | 'kpaint'
+/** the brushes K PAINT offers: solid ones (the soft, grainy and sprayed ones have no on-chain form) */
+const KPAINT_BRUSHES = ['ink', 'marker', 'nib', 'pixel']
 const MODE_KEY = 'klab:canvas-mode'
 /** The K1N0 whose colours K PAINT uses: the Lab's design, or one the visitor holds */
 interface Source { label: string; colours: Colours; id: number | null }
@@ -100,12 +102,14 @@ export default function KCanvas() {
   const src = source ?? designSource
   /** K PAINT's five colours: ink, then the K1N0's background, centre, front left, front right */
   const palette = useMemo(() => [INK, ...src.colours.map(c => K1N0[c])], [src])
-  const [onchainView, setOnchainView] = useState(true)
-  const [stats, setStats] = useState<{ bytes: number; image: number; painted: number } | null>(null)
+  // stale: a stroke is being drawn, its size is measured when it ends (Save waits for it)
+  const [stats, setStats] = useState<{ bytes: number; image: number; painted: number; stale?: boolean } | null>(null)
+  const measuring = useRef(false)
   const lastSlots = useRef<Uint8Array | null>(null) // the latest bake, for the NFT preview and saving
   /** a bake's on-chain size: the paint and the image saved with it */
   const measureSeq = useRef(0) // the image is compressed after the bake: only the latest one is shown
   const measure = useCallback((b: Baked) => {
+    measuring.current = false
     lastSlots.current = b.slots
     const n = ++measureSeq.current
     if (!b.painted) return setStats({ bytes: 0, image: 0, painted: 0 })
@@ -122,7 +126,14 @@ export default function KCanvas() {
   const [gasPrice, setGasPrice] = useState<bigint | null>(null)
 
   const base = brushById(brushId)
-  const brush: Brush = useMemo(() => ({ ...base, ...tweaks[brushId] }), [base, tweaks, brushId])
+  // K PAINT keeps only solid colour: its brushes paint at full strength with a crisp edge, so what is
+  // drawn is what the chain keeps (no soft edge, see-through stroke or spray that would turn into specks)
+  const brush: Brush = useMemo(() => {
+    const b = { ...base, ...tweaks[brushId] }
+    return mode === 'kpaint' ? { ...b, opacity: 1, flow: 1, hardness: 1, minFlow: 1 } : b
+  }, [base, tweaks, brushId, mode])
+  const brushes = mode === 'kpaint' ? BRUSHES.filter(b => KPAINT_BRUSHES.includes(b.id)) : BRUSHES
+  useEffect(() => { if (mode === 'kpaint' && !KPAINT_BRUSHES.includes(brushId)) setBrushId('ink') }, [mode, brushId])
   const tweak = (o: Partial<BrushSettings>) => setTweaks(t => ({ ...t, [brushId]: { size: brush.size, opacity: brush.opacity, flow: brush.flow, hardness: brush.hardness, ...o } }))
   const remember = useCallback((c: string) => setRecent(r => [c, ...r.filter(x => x !== c)].slice(0, 12)), [])
 
@@ -202,14 +213,19 @@ export default function KCanvas() {
   }, [mode, d, palette])
   useEffect(() => { view3.current?.setColours(colours) }, [colours.join(), ready]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // K PAINT: the clay shows the on-chain bake between strokes; the colour stays one of the five
+  // K PAINT: the clay shows only the on-chain bake, also while painting (user, 2026-12-21: no effect the
+  // chain will not keep); it is measured between strokes. The colour stays one of the five.
   useEffect(() => {
     const v = view3.current
     if (!v) return
-    v.preview = mode === 'kpaint' && onchainView ? (comp => { const b = bake(comp, palette); measure(b); return b.preview }) : null
-    if (mode === 'kpaint' && !onchainView && doc) measure(bake(doc.comp, palette))
+    v.preview = mode === 'kpaint' ? ((comp, stroking, box) => {
+      const b = bake(comp, palette, PAINT_DENSITY, box, !stroking)
+      if (!stroking) measure(b)
+      else if (!measuring.current) { measuring.current = true; measureSeq.current++; setStats(s => (s ? { ...s, stale: true } : s)) }
+      return { canvas: b.preview, changed: b.changed }
+    }) : null
     v.refresh()
-  }, [mode, onchainView, palette, ready, doc, measure])
+  }, [mode, palette, ready, doc, measure])
   useEffect(() => {
     if (mode !== 'kpaint') return
     setColour(c => (palette.includes(c) ? c : palette[1]))
@@ -687,17 +703,19 @@ export default function KCanvas() {
               ) : (
                 <>
                   <div className="kc-brushes" role="radiogroup" aria-label="Brush">
-                    {BRUSHES.map(b => (
+                    {brushes.map(b => (
                       <button key={b.id} type="button" role="radio" aria-checked={brushId === b.id} className="kc-brush" onClick={() => { setBrushId(b.id); if (tool !== 'eraser') setTool('brush') }}>
-                        <BrushSample b={{ ...b, ...tweaks[b.id] }} />
+                        <BrushSample b={mode === 'kpaint' ? { ...b, ...tweaks[b.id], opacity: 1, flow: 1, hardness: 1, minFlow: 1 } : { ...b, ...tweaks[b.id] }} />
                         <span>{b.name}</span>
                       </button>
                     ))}
                   </div>
                   <Range label="Size" min={1} max={400} step={1} value={brush.size} format={v => `${Math.round(v)} px`} onChange={size => tweak({ size })} />
-                  <Range label="Opacity" min={0.02} max={1} step={0.01} value={brush.opacity} format={v => `${Math.round(v * 100)}%`} onChange={opacity => tweak({ opacity })} />
-                  <Range label="Flow" min={0.02} max={1} step={0.01} value={brush.flow} format={v => `${Math.round(v * 100)}%`} onChange={flow => tweak({ flow })} />
-                  {(brush.shape === 'round' || brush.shape === 'grain') && (
+                  {mode === 'free' && <>
+                    <Range label="Opacity" min={0.02} max={1} step={0.01} value={brush.opacity} format={v => `${Math.round(v * 100)}%`} onChange={opacity => tweak({ opacity })} />
+                    <Range label="Flow" min={0.02} max={1} step={0.01} value={brush.flow} format={v => `${Math.round(v * 100)}%`} onChange={flow => tweak({ flow })} />
+                  </>}
+                  {mode === 'free' && (brush.shape === 'round' || brush.shape === 'grain') && (
                     <Range label="Hardness" min={0} max={1} step={0.01} value={brush.hardness} format={v => `${Math.round(v * 100)}%`} onChange={hardness => tweak({ hardness })} />
                   )}
                   <Range label="Streamline" min={0} max={1} step={0.01} value={streamline} format={v => `${Math.round(v * 100)}%`} onChange={setStreamline} />
@@ -705,6 +723,7 @@ export default function KCanvas() {
                     <button type="button" className="lab-btn lab-btn--sm lab-btn--ghost" onClick={() => setTweaks(t => { const n = { ...t }; delete n[brushId]; return n })}>Reset brush</button>
                     <label className="kc-check"><input type="checkbox" checked={penOnly} onChange={e => setPenOnly(e.target.checked)} /> Paint with the pen only</label>
                   </div>
+                  {mode === 'kpaint' && <p className="lab-note"><Zt>{`Solid colour only, as the chain keeps it: what you see while you paint is what K1N0 will wear, ${PAINT_DENSITY} px per block face.`}</Zt></p>}
                   <p className="lab-note">The size is on screen: zoom in for fine lines, out for broad strokes. Near an edge the brush wraps onto the next face. [ and ] change the size.</p>
                 </>
               )}
@@ -830,13 +849,12 @@ export default function KCanvas() {
 
           {mode === 'kpaint' && (
             <Section title="On-chain">
-              <label className="lab-check"><input type="checkbox" checked={onchainView} onChange={e => setOnchainView(e.target.checked)} /> Show it as on-chain</label>
               {stats ? (
                 <dl className="kc-chain">
                   <div><dt>Detail</dt><dd>{PAINT_DENSITY} px per block face</dd></div>
                   <div><dt>Painted</dt><dd>{Math.round(stats.painted * 100)}% of the base</dd></div>
-                  <div><dt>Size</dt><dd>{stats.bytes ? `${(stats.bytes + stats.image).toLocaleString('en')} bytes (paint ${stats.bytes.toLocaleString('en')}, image ${stats.image.toLocaleString('en')})` : 'Nothing yet: the clay'}</dd></div>
-                  {stats.bytes > 0 && <div><dt>Gas</dt><dd>≈ {paintGas(stats.bytes + stats.image).toLocaleString('en')}{gasPrice ? ` · ≈ ${(Number(BigInt(paintGas(stats.bytes + stats.image)) * gasPrice) / 1e18).toFixed(5)} ETH today` : ''}</dd></div>}
+                  <div><dt>Size</dt><dd>{stats.stale ? 'Measured when you lift the pen…' : stats.bytes ? `${(stats.bytes + stats.image).toLocaleString('en')} bytes (paint ${stats.bytes.toLocaleString('en')}, image ${stats.image.toLocaleString('en')})` : 'Nothing yet: the clay'}</dd></div>
+                  {stats.bytes > 0 && !stats.stale && <div><dt>Gas</dt><dd>≈ {paintGas(stats.bytes + stats.image).toLocaleString('en')}{gasPrice ? ` · ≈ ${(Number(BigInt(paintGas(stats.bytes + stats.image)) * gasPrice) / 1e18).toFixed(5)} ETH today` : ''}</dd></div>}
                 </dl>
               ) : <p className="lab-note">Paint a stroke to see its on-chain size.</p>}
               {stats && stats.bytes > 0 && !fitsOnChain(stats.bytes, stats.image) && (
@@ -850,7 +868,7 @@ export default function KCanvas() {
               ) : (
                 <>
                   <div className="lab-row kc-layerbar">
-                    <button type="button" className="lab-btn lab-btn--primary" aria-disabled={!!saving || !ready || undefined} onClick={() => onChain('paint')}><Zt>{`Save on K1N0 #${src.id}`}</Zt></button>
+                    <button type="button" className="lab-btn lab-btn--primary" aria-disabled={!!saving || !ready || !!stats?.stale || undefined} onClick={() => onChain('paint')}><Zt>{`Save on K1N0 #${src.id}`}</Zt></button>
                     {chainPainted !== false && chainPainted !== null && !confirmClay && <button type="button" className="lab-btn lab-btn--sm lab-btn--ghost" aria-disabled={!!saving || undefined} onClick={() => setConfirmClay(true)}>Back to the clay</button>}
                     {chainPainted !== false && chainPainted !== null && confirmClay && (
                       <>

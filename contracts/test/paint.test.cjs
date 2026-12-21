@@ -50,10 +50,10 @@ describe('KLabPaint · K PAINT', function () {
     await expect(paint.connect(bob).paint(7, data, IMG)).to.be.revertedWithCustomError(paint, 'NotHolder')
     await expect(paint.connect(alice).paint(7, '0x', IMG)).to.be.revertedWithCustomError(paint, 'NoData')
     await expect(paint.connect(alice).paint(7, data, IMG))
-      .to.emit(paint, 'Painted').withArgs(7, alice.address, 0, 35, (data.length - 2) / 2)
+      .to.emit(paint, 'Painted').withArgs(7, alice.address, 0, 70, (data.length - 2) / 2)
       .and.to.emit(klab, 'MetadataUpdate').withArgs(7)
     const p = await paint.paintOf(7)
-    expect([p.density, p.data, p.skin, p.by]).to.deep.equal([35n, data, 0n, alice.address])
+    expect([p.density, p.data, p.skin, p.by]).to.deep.equal([70n, data, 0n, alice.address])
     expect(await paint.imageOf(7)).to.equal(IMG)
     await expect(paint.connect(alice).paint(7, data, '0x0301')).to.be.revertedWithCustomError(paint, 'BadImage')
     await expect(paint.connect(alice).paint(7, data, '0x')).to.be.revertedWithCustomError(paint, 'BadImage')
@@ -65,12 +65,13 @@ describe('KLabPaint · K PAINT', function () {
 
   it('keeps a paint up to its limit and reads it back whole, refuses more', async () => {
     const runs = []
-    for (let i = 0; i < 12000; i++) runs.push([i % 5, 1]) // 12,000 one-pixel runs: the most a holder's paint weighs
+    for (let i = 0; i < 16000; i++) runs.push([i % 5, 1]) // 16,000 one-pixel runs: the most a holder's paint weighs
     const data = enc(runs)
     await (await paint.connect(alice).paint(7, data, IMG)).wait()
     expect((await paint.paintOf(7)).data).to.equal(data)
     await expect(paint.connect(alice).paint(7, data + '20', IMG)).to.be.revertedWithCustomError(paint, 'TooBig')
-    await (await paint.connect(alice).paint(7, data, img(20000))).wait() // 12,000 + 20,000: the most there is
+    await (await paint.connect(alice).paint(7, data, img(16000))).wait() // 16,000 + 16,000: the most there is
+    await expect(paint.connect(alice).paint(7, data, img(16002))).to.be.revertedWithCustomError(paint, 'TooBig')
   })
 
   it('keeps a skin within its limit', async () => {
@@ -79,7 +80,7 @@ describe('KLabPaint · K PAINT', function () {
     const id = Number(await paint.skinCount())
     await (await paint.addToSkin(id, '0x' + '1e'.repeat(24000))).wait()
     await expect(paint.addToSkin(id, '0x1e')).to.be.revertedWithCustomError(paint, 'TooBig')
-    // its 35 px version, for the image: needed, and no bigger than a holder's paint
+    // its 70 px version, for the image: needed, and no bigger than a holder's paint
     // its image: a whole bitmap (ending 0 1), and light
     await expect(paint.finishSkin(id, '0x', 0, 0)).to.be.revertedWithCustomError(paint, 'BadImage')
     await expect(paint.finishSkin(id, '0x' + '00'.repeat(11), 0, 0)).to.be.revertedWithCustomError(paint, 'BadImage') // shorter than a chunk

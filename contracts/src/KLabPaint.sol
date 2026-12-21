@@ -42,14 +42,14 @@ interface IKLabForPaint {
 contract KLabPaint {
     IKLabForPaint public immutable klab;
 
-    uint16 public constant HOLDER_DENSITY = 35;
+    uint16 public constant HOLDER_DENSITY = 70;
     uint16 public constant MAX_DENSITY = 300;
     uint256 public constant CHUNK = 24_000; // bytes per data contract (under the 24,576 code limit)
     /// The most a paint may weigh, so a K1N0's metadata stays light enough for every marketplace to read
     /// (EIP-7825 caps a call at 16,777,216 gas; the metadata of the heaviest paint takes under 15M): a
     /// holder's paint, an artist's skin, an image, and a paint or skin with its image. A rich paint at
-    /// 35 px is 2-7 KB, its image about twice that; a line-art skin at 300 px about 16 KB.
-    uint256 public constant MAX_HOLDER_BYTES = 12_000;
+    /// 70 px is 5-14 KB, its image 2-9 KB; a line-art skin at 300 px about 16 KB.
+    uint256 public constant MAX_HOLDER_BYTES = 16_000;
     uint256 public constant MAX_SKIN_BYTES = 24_000;
     uint256 public constant MAX_IMAGE_BYTES = 20_000;
     uint256 public constant MAX_TOTAL_BYTES = 32_000;

@@ -37,11 +37,11 @@ async function main() {
 
   // stripes of the K1N0's own colours, over every face
   let px = 0
-  for (let f = 0; f < 30; f++) { const [w, h] = await paint.faceSize(f, 35); px += Number(w * h) }
+  for (let f = 0; f < 30; f++) { const [w, h] = await paint.faceSize(f, 70); px += Number(w * h) }
   const stripes = (a, b, n) => { const out = []; for (let left = px, k = 0; left > 0; k++) { const r = Math.min(n, left); out.push((k % 2 ? a : b) << 5 | (r - 1)); left -= r } return '0x' + Buffer.from(out).toString('hex') }
   const A = paint.connect(artist)
   const publish = async (name, runs, price, editions) => {
-    await (await A.startSkin(name, 35)).wait()
+    await (await A.startSkin(name, 70)).wait()
     const id = Number(await paint.skinCount())
     await (await A.addToSkin(id, runs)).wait()
     await (await A.finishSkin(id, idat(await art.imageFor(runs)), price, editions)).wait()

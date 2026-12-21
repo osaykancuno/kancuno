@@ -297,8 +297,10 @@ export class PaintDoc {
     const tg = ctx(this.temp)
     tg.save()
     tg.setTransform(1, 0, 0, 1, 0, 0)
+    clipTo(tg, x, y, w, h)
     tg.globalAlpha = 1
-    tg.globalCompositeOperation = 'copy'
+    tg.clearRect(x, y, w, h)
+    tg.globalCompositeOperation = 'source-over'
     tg.drawImage(this.buffer, x, y, w, h, x, y, w, h)
     tg.globalCompositeOperation = 'destination-in'
     tg.drawImage(this.mask, x, y, w, h, x, y, w, h)
@@ -414,8 +416,12 @@ export class PaintDoc {
     const g = ctx(this.comp)
     g.save()
     g.setTransform(1, 0, 0, 1, 0, 0)
+    // only the region: 'source-in' and 'destination-in' would clear the whole canvas outside it (K PAINT
+    // bakes all of comp while a stroke is drawn)
+    clipTo(g, x, y, w, h)
     g.globalAlpha = 1
-    g.globalCompositeOperation = 'copy'
+    g.clearRect(x, y, w, h)
+    g.globalCompositeOperation = 'source-over'
     g.drawImage(this.mask, x, y, w, h, x, y, w, h)
     if (this.paper !== '#ffffff') {
       g.globalCompositeOperation = 'source-in' // the paper takes the mask's shape
@@ -430,8 +436,10 @@ export class PaintDoc {
         const lg = ctx(this.live)
         lg.save()
         lg.setTransform(1, 0, 0, 1, 0, 0)
+        clipTo(lg, x, y, w, h)
         lg.globalAlpha = 1
-        lg.globalCompositeOperation = 'copy'
+        lg.clearRect(x, y, w, h)
+        lg.globalCompositeOperation = 'source-over'
         lg.drawImage(l.canvas, x, y, w, h, x, y, w, h)
         lg.restore()
         this.applyStroke(lg, l, r)
@@ -511,4 +519,11 @@ function clampRect(r: Rect): Rect | null {
   const x0 = Math.max(0, Math.floor(r[0])), y0 = Math.max(0, Math.floor(r[1]))
   const x1 = Math.min(W, Math.ceil(r[2])), y1 = Math.min(H, Math.ceil(r[3]))
   return x1 > x0 && y1 > y0 ? [x0, y0, x1, y1] : null
+}
+
+/** Limit a context's drawing to a rectangle (until its restore) */
+function clipTo(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) {
+  g.beginPath()
+  g.rect(x, y, w, h)
+  g.clip()
 }
