@@ -1,5 +1,5 @@
 // K1N0 (v2) codec: a K design of the Lab ↔ what the KLab contract stores. A K1N0 is the clay K:
-// the X and four blocks of the head always black, and four colours of its own (palette indices):
+// the X and four blocks of the head black at the reveal (its holder may paint them later, K PAINT), and four colours of its own (palette indices):
 // background, centre block, front left and front right blocks; plus a look the holder can change
 // (an effect per colour, speed, 3D view).
 // Pure and dependency-free (type imports only), shared by the site and the contract tests.
@@ -139,11 +139,11 @@ export function mintCheck(d: KDesign): MintCheck {
   if (d.form === 'pixel') changes.push('Pixel form: a K1N0 is always the clay figure. The painted pixels are not used: its colours come from the head of the vector figure, shown here.')
   if (!d.bg.visible) changes.push('The background is hidden: it becomes Yellow.')
   else if (d.bg.fill.kind !== 'solid') changes.push(`Background ${fillName(d.bg.fill.kind)}: it becomes one solid colour.`)
-  if (!d.body.visible || d.body.line || d.body.fill.kind !== 'solid' || !isInk(d.body.fill.a)) changes.push('The X is always solid black.')
+  if (!d.body.visible || d.body.line || d.body.fill.kind !== 'solid' || !isInk(d.body.fill.a)) changes.push('The X starts solid black (you may paint it later, in K Canvas).')
   const headSrc = (i: number) => (d.head.useFill ? d.head.fill.a : d.head.cubes[i] ?? K1N0[INK])
   const otherBlocks = [0, 1, 2, 4].some(i => !isInk(headSrc(i)))
   if (!d.head.visible || d.head.line) changes.push('The head is always solid blocks.')
-  if (otherBlocks) changes.push('The back row and the two side blocks of the head are always black.')
+  if (otherBlocks) changes.push('The back row and the two side blocks of the head start black (you may paint them later, in K Canvas).')
   if (d.head.useFill && d.head.fill.kind !== 'solid') changes.push(`Head ${fillName(d.head.fill.kind)}: the coloured blocks become solid colours.`)
   const src = [d.bg.visible ? d.bg.fill.a : K1N0[0], headSrc(3), headSrc(5), headSrc(6)]
   src.forEach((c, i) => { if (!inPalette(c)) changes.push(`${SLOTS[i]} ${c.toUpperCase()} becomes ${NAMES[colours[i]]}, the nearest K1N0 colour.`) })
