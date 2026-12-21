@@ -117,7 +117,8 @@
   for (const [x, z] of [[-e, -e], [e, -e], [e, e], [-e, -e], [e, e], [-e, e]]) V.push(x, 0, z, 0, 1, 0, 0, 1, 0, ...BG, -2, 0, -1, -1)
 
   // ── shaders: fx = effects of background, centre, front left, front right; mf = motion, finish of the
-  // whole K1N0; k1-k3 its own colours (the finishes light the X and the black blocks with them only) ──
+  // whole K1N0; k1-k3 its own colours (the finishes light the X and the black blocks with them only; with K
+  // PAINT the base is the painting: finishes 5 and 6 never recolour it, its ink stays ink, as K Canvas shows it) ──
   const vs = `attribute vec3 p,n,l,c;attribute float s,r;attribute vec2 uv;varying vec2 vu;uniform mat4 vp;uniform vec4 fx;uniform vec2 mf,rs;uniform float t,sh,gh,px;uniform vec3 ld;
 varying vec3 vn,vl,vc,vw;varying float vs;
 float ef(float s){return s<0.?0.:s<1.5?fx.y:s<2.5?fx.z:fx.w;}
@@ -152,8 +153,7 @@ if(abs(vs+2.)<.5){vec2 c=vw.xz*11.5;float B=fx.x;
  if(B==12.)k=mix(k,vec3(1.),.4*smoothstep(6.,0.,abs(c.y-fract(t)*170.+85.)));
 }else{vec3 nn=normalize(vn);float d=max(dot(nn,ld),0.),e=ef(vs),F=mf.y;
  bool X=abs(vs+1.)<.2,Bk=abs(vs+.5)<.2;
- if(F==5.&&X)k=k1;
- if(F==6.){if(X)k=mix(k,k2,.6);if(Bk)k=mix(k,k3,.6);}
+ if(hp<.5){if(F==5.&&X)k=k1;if(F==6.){if(X)k=mix(k,k2,.6);if(Bk)k=mix(k,k3,.6);}}
  if(hp>.5&&vu.x>=0.){float q=floor(texture2D(pt,vu).r*255.+.5);if(q>.5&&q<3.5)k=q<1.5?k1:q<2.5?k2:k3;}
  float cq=X?cp.x:Bk?cp.y:0.;if(cq>.5&&nn.y>-.5)k=cq<1.5?k1:cq<2.5?k2:k3;
  if(F>7.5&&F<10.5)d=step(.5,d);
