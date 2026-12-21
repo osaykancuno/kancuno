@@ -60,6 +60,9 @@ contract KLabPaint {
     /// 70 px is 5-14 KB, its image 2-9 KB; a line-art skin at 300 px about 16 KB.
     uint256 public constant MAX_HOLDER_BYTES = 16_000;
     uint256 public constant MAX_SKIN_BYTES = 24_000;
+    /// @notice At most this many parts per skin: every read of a skin costs a cold call per part, so many tiny
+    /// parts could push tokenURI past the call gas cap for every K1N0 wearing it (security review, 2026-12-21)
+    uint256 public constant MAX_SKIN_PARTS = 4;
     uint256 public constant MAX_IMAGE_BYTES = 20_000;
     uint256 public constant MAX_TOTAL_BYTES = 32_000;
     uint256 public constant FACES = 30;
@@ -235,6 +238,7 @@ contract KLabPaint {
         if (s.finished) revert SkinFinishedAlready();
         if (data.length == 0) revert NoData();
         if (data.length > CHUNK) revert TooBig();
+        if (s.chunks.length >= MAX_SKIN_PARTS) revert TooBig();
         if (_length(s.chunks) + data.length > MAX_SKIN_BYTES) revert TooBig();
         s.chunks.push(_write(data));
     }
@@ -272,6 +276,7 @@ contract KLabPaint {
 
     /// @notice Your tips and editions, sent to `to` (yourself, or any address of yours)
     function withdraw(address to) external {
+        if (to == address(0)) revert SendFailed();
         uint256 amount = earnings[msg.sender];
         if (amount == 0) revert NothingToWithdraw();
         earnings[msg.sender] = 0;

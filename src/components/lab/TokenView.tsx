@@ -197,8 +197,10 @@ export default function TokenView() {
       setSaving('Checking…')
       await ensureChain(w.provider)
       if (!(await canSetLook(id, a))) throw new Error(`Only the holder of K1N0 #${id} (${short(data.owner)}), or an app they chose, can save its look. Share it with them as a link.`)
+      if (idNow.current !== id) return
       setSaving('Confirm in your wallet…')
       const h = await sendLook(w.provider, a, id, chosen)
+      if (idNow.current !== id) return // the visitor moved to another K1N0 while the wallet was open
       setHash(h)
       setSaving('Saving on-chain…')
       await waitTx(h)

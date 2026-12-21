@@ -18,13 +18,18 @@ function open(): Promise<IDBDatabase> {
 
 export async function saveLocal(doc: SavedDoc & { extra?: unknown }, key: SaveSlot = 'current') {
   const db = await open()
-  await new Promise<void>((ok, no) => {
-    const t = db.transaction(STORE, 'readwrite')
-    t.objectStore(STORE).put(doc, key)
-    t.oncomplete = () => ok()
-    t.onerror = () => no(t.error)
-  })
-  db.close()
+  try {
+    await new Promise<void>((ok, no) => {
+      const t = db.transaction(STORE, 'readwrite')
+      t.objectStore(STORE).put(doc, key)
+      t.oncomplete = () => ok()
+      t.onerror = () => no(t.error)
+      // a full disk or a private window aborts the transaction without an error event: never wait forever
+      t.onabort = () => no(t.error ?? new Error('The drawing could not be saved in this browser.'))
+    })
+  } finally {
+    db.close()
+  }
 }
 
 export async function loadLocal(key: SaveSlot = 'current'): Promise<(SavedDoc & { extra?: unknown }) | null> {
@@ -64,6 +69,8 @@ export async function fromProjectFile(file: Blob): Promise<SavedDoc & { extra?: 
     throw new Error('This is not a K Canvas project (.k1n0art).')
   }
   if (j.kind !== 'k1n0-canvas' || j.v !== 2 || !Array.isArray(j.layers)) throw new Error('This is not a K Canvas project (.k1n0art).')
+  // a crafted file must not freeze the tab: at most the layers K Canvas makes, at most its drawing's size
+  if (j.layers.length > 64 || (j.w ?? 0) > 8192 || (j.h ?? 0) > 8192) throw new Error('This project is larger than K Canvas makes.')
   const layers = await Promise.all(j.layers.map(async (l: { png?: unknown }) => {
     if (typeof l.png !== 'string' || !/^data:image\/png;base64,[A-Za-z0-9+/]+=*$/.test(l.png)) throw new Error('A layer of this project could not be read.')
     const bin = atob(l.png.slice(l.png.indexOf(',') + 1))

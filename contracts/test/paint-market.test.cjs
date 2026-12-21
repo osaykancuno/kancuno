@@ -45,6 +45,13 @@ describe('KLabPaint · artists earn from skins', function () {
     await expect(paint.connect(artist).finishSkin(id, IMG, ETH('0.01'), 0)).to.be.revertedWithCustomError(paint, 'BadEdition')
   })
 
+  it('takes a skin in at most MAX_SKIN_PARTS parts, so many tiny parts can never price tokenURI out of the gas cap', async () => {
+    await (await paint.connect(artist).startSkin('Tiny Parts', 150)).wait()
+    const id = Number(await paint.skinCount())
+    for (let i = 0; i < 4; i++) await (await paint.connect(artist).addToSkin(id, '0x01')).wait()
+    await expect(paint.connect(artist).addToSkin(id, '0x01')).to.be.revertedWithCustomError(paint, 'TooBig')
+  })
+
   it('keeps open skins at the gas only, and gives every tip whole to the artist', async () => {
     await expect(paint.connect(alice).applySkin(7, open, 0)).to.emit(paint, 'Painted').and.not.to.emit(paint, 'Tipped')
     expect(await paint.earnings(artist.address)).to.equal(0n)
@@ -146,6 +153,7 @@ describe('KLabPaint · artists earn from skins', function () {
     await (await paint.setArtist(artist.address, false)).wait()
     const owed = await paint.earnings(artist.address)
     expect(owed).to.be.greaterThan(0n)
+    await expect(paint.connect(artist).withdraw(ethers.ZeroAddress)).to.be.revertedWithCustomError(paint, 'SendFailed') // never burnt by mistake
     await expect(paint.connect(artist).withdraw(bob.address)).to.changeEtherBalances([bob, paint], [owed, -owed]) // to any address of theirs
     expect(await paint.earnings(artist.address)).to.equal(0n)
     await expect(paint.connect(artist).withdraw(artist.address)).to.be.revertedWithCustomError(paint, 'NothingToWithdraw')

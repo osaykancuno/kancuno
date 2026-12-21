@@ -100,9 +100,17 @@ export default function FocusView() {
 
       <div className="fo-foot">
         <p key={words} className="fo-line"><span><Zt>{words}</Zt></span></p>
-        <div ref={dial} className="fo-dial" role="radiogroup" aria-label="Frequency">
+        <div ref={dial} className="fo-dial" role="radiogroup" aria-label="Frequency" onKeyDown={e => {
+          // a radio group: the arrows move between frequencies, one tab stop for the whole dial
+          const d = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0
+          if (!d) return
+          e.preventDefault()
+          const n = (s.index + d + FREQUENCIES.length) % FREQUENCIES.length
+          focus.tune(n)
+          ;(dial.current?.children[n] as HTMLElement | undefined)?.focus()
+        }}>
           {FREQUENCIES.map((q, i) => (
-            <button key={q.id} type="button" role="radio" aria-checked={i === s.index} className="fo-freq" onClick={() => focus.tune(i)} style={{ '--c': K1N0[q.colours[0]] } as React.CSSProperties}>
+            <button key={q.id} type="button" role="radio" aria-checked={i === s.index} tabIndex={i === s.index ? 0 : -1} className="fo-freq" onClick={() => focus.tune(i)} style={{ '--c': K1N0[q.colours[0]] } as React.CSSProperties}>
               <strong>{q.name}</strong><span>{q.kind}</span>
             </button>
           ))}

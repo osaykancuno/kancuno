@@ -7,7 +7,9 @@ import { cardPng } from '@/lib/lab/card'
 
 export const maxDuration = 30
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms))
-const lab = () => new Response(null, { status: 307, headers: { location: LAB_OG_IMAGE.url, 'cache-control': 'no-store' } })
+// a number not minted (yet): cached briefly at the edge, so looping over ids cannot burn function time and RPC
+// quota, while a K1N0 revealed a moment ago still gets its own card within half a minute
+const lab = () => new Response(null, { status: 307, headers: { location: LAB_OG_IMAGE.url, 'cache-control': 'public, max-age=0, s-maxage=30' } })
 
 export async function GET(_: Request, { params }: { params: Promise<{ id: string }> }) {
   const raw = (await params).id

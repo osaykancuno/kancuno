@@ -242,7 +242,7 @@ export default function KCanvas() {
     if (mode !== 'kpaint') return
     setColour(c => (palette.includes(c) ? c : palette[1]))
     setSecond(c => (palette.includes(c) ? c : palette[0]))
-  }, [mode, palette])
+  }, [mode, palette, ready]) // ready: after the last artwork's colours come back, they too must be this K1N0's
   // the gas price, once, for the cost estimate
   useEffect(() => {
     if (mode !== 'kpaint' || gasPrice !== null) return
@@ -254,12 +254,19 @@ export default function KCanvas() {
     if (mode !== 'kpaint' || !account) return
     let alive = true
     ownedBy(account).then(async ids => {
+      // read in parallel, a few at a time (a public RPC limits bursts); a large collection shows its first 120
       const list: Source[] = []
-      for (const id of ids.slice(0, 24)) list.push({ label: `K1N0 #${id}`, colours: coloursFrom('0x' + (await dataOf(id)).slice(2, 10)), id })
+      const some = ids.slice(0, 120)
+      for (let i = 0; i < some.length && alive; i += 12) {
+        const part = await Promise.all(some.slice(i, i + 12).map(async id => ({ label: `K1N0 #${id}`, colours: coloursFrom('0x' + (await dataOf(id)).slice(2, 10)), id })))
+        list.push(...part)
+      }
       if (alive) setHeld(list)
     }, () => { if (alive) setHeld([]) })
     return () => { alive = false }
   }, [mode, account])
+  // another account (or none): a K1N0 chosen from the previous one is no longer theirs to paint
+  useEffect(() => { setSource(null) }, [account])
 
   // the NFT's own 3D piece (viewer of update 6) with this paint: what OpenSea would show
   const openNft = () => {
@@ -409,6 +416,27 @@ export default function KCanvas() {
       return { d: Math.hypot(b.x - a.x, b.y - a.y), a: Math.atan2(b.y - a.y, b.x - a.x), cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 }
     }
 
+    let tap: { id: number; x: number; y: number } | null = null // a touch on Fill or Pick, acted on at its lift
+    const tapAt = (x: number, y: number) => {
+      const v = view3.current
+      if (!v) return
+      const L = live.current
+      if (L.tool === 'pick') {
+        const h = v.hit(x, y)
+        const got = h ? (h.base && h.uv ? doc.pick(...h.uv) : colours[h.cube] ?? null) : null
+        const snap = got && HEX.test(got) && modeRef.current === 'kpaint' ? nearest(got, live.current.palette) : got
+        if (snap && HEX.test(snap)) { setColour(snap); remember(snap) }
+        return
+      }
+      if (L.tool === 'fill') {
+        const h = v.hit(x, y)
+        // a pattern lines up with the on-chain pixels when painting a K1N0 (one unit = one on-chain pixel)
+        const unit = modeRef.current === 'kpaint' ? (L.patternSize * DENSITY) / PAINT_DENSITY : L.patternSize * 4
+        const pattern = L.fillStyle === 'solid' ? undefined : { kind: L.fillStyle, second: L.second, unit }
+        if (h?.base && h.uv && doc.fill(h.uv[0], h.uv[1], L.colour, L.tolerance, pattern)) remember(L.colour)
+      }
+    }
+
     const down = (e: PointerEvent) => {
       const v = view3.current
       if (!v) return
@@ -423,6 +451,7 @@ export default function KCanvas() {
       // fingers: two or more are gestures; with a pen in use (or "pen only") one finger turns K1N0
       if (e.pointerType === 'touch') {
         if (pointers.size >= 2) {
+          tap = null
           if (mode === 'draw') doc.cancelStroke()
           mode = 'gesture'
           gesture = { ...centroid(), t: gesture?.t ?? performance.now(), n: Math.max(gesture?.n ?? 0, pointers.size), moved: gesture?.moved ?? 0 }
@@ -435,19 +464,10 @@ export default function KCanvas() {
       if (e.button === 1 || (right && e.shiftKey) || (space && e.shiftKey)) { mode = 'pan'; return }
       if (right || space || L.tool === 'orbit') { mode = 'orbit'; return }
       if (e.button !== 0 && e.pointerType === 'mouse') return
-      if (L.tool === 'pick') {
-        const h = v.hit(x, y)
-        const got = h ? (h.base && h.uv ? doc.pick(...h.uv) : colours[h.cube] ?? null) : null
-        const snap = got && HEX.test(got) && modeRef.current === 'kpaint' ? nearest(got, live.current.palette) : got
-        if (snap && HEX.test(snap)) { setColour(snap); remember(snap) }
-        return
-      }
-      if (L.tool === 'fill') {
-        const h = v.hit(x, y)
-        // a pattern lines up with the on-chain pixels when painting a K1N0 (one unit = one on-chain pixel)
-        const unit = modeRef.current === 'kpaint' ? (L.patternSize * DENSITY) / PAINT_DENSITY : L.patternSize * 4
-        const pattern = L.fillStyle === 'solid' ? undefined : { kind: L.fillStyle, second: L.second, unit }
-        if (h?.base && h.uv && doc.fill(h.uv[0], h.uv[1], L.colour, L.tolerance, pattern)) remember(L.colour)
+      if (L.tool === 'pick' || L.tool === 'fill') {
+        // a finger waits for its lift: it may be the first of a pinch, which must not fill or pick
+        if (e.pointerType === 'touch') { tap = { id: e.pointerId, x, y }; return }
+        tapAt(x, y)
         return
       }
       mode = 'draw'
@@ -471,6 +491,7 @@ export default function KCanvas() {
       if (mode === 'none') reRect() // hovering: cheap enough, and the ring stays under the pointer
       const [x, y] = local(e)
       if (pointers.has(e.pointerId)) pointers.set(e.pointerId, { x, y, type: e.pointerType })
+      if (tap && tap.id === e.pointerId && Math.hypot(x - tap.x, y - tap.y) > 8) tap = null
       showRing(x, y, e.pointerType !== 'touch' && mode !== 'orbit' && mode !== 'pan')
       const L = live.current
       if (mode === 'gesture' && gesture && pointers.size >= 2) {
@@ -506,6 +527,12 @@ export default function KCanvas() {
       const v = view3.current
       const was = pointers.get(e.pointerId)
       pointers.delete(e.pointerId)
+      if (tap && tap.id === e.pointerId) {
+        const t = tap
+        tap = null
+        if (e.type !== 'pointercancel' && pointers.size === 0 && mode === 'none') tapAt(t.x, t.y)
+        return
+      }
       if (mode === 'gesture' || (mode === 'orbit' && was?.type === 'touch')) {
         if (pointers.size === 0) {
           // quick taps: two fingers undo, three redo
@@ -550,9 +577,10 @@ export default function KCanvas() {
     }
 
     const keys = (e: KeyboardEvent) => {
+      if (e.type === 'keyup' && e.code === 'Space') space = false // wherever it is released
       const el = e.target as HTMLElement | null
       if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)) return
-      if (e.type === 'keyup') { if (e.code === 'Space') space = false; return }
+      if (e.type === 'keyup') return
       const v = view3.current
       const mod = e.ctrlKey || e.metaKey
       const k = e.key.toLowerCase()
@@ -597,7 +625,10 @@ export default function KCanvas() {
     c.addEventListener('touchstart', noTouch, { passive: false })
     window.addEventListener('keydown', keys)
     window.addEventListener('keyup', keys)
+    const blur = () => { space = false }
+    window.addEventListener('blur', blur)
     return () => {
+      window.removeEventListener('blur', blur)
       c.removeEventListener('pointerdown', down)
       c.removeEventListener('pointermove', move)
       c.removeEventListener('pointerup', up)

@@ -41,6 +41,8 @@ export default function RevealStage({ colours, look, id, title, hash, confirmed,
   const canvas = useRef<HTMLCanvasElement>(null)
   const scene = useRef<RevealScene | null>(null)
   const [alive, setAlive] = useState(false)
+  const aliveRef = useRef(false)
+  aliveRef.current = alive
   const [failed, setFailed] = useState(false) // no WebGL: the words still tell it
   const [ready, setReady] = useState(false) // the 3D scene is loaded
   const [elapsed, setElapsed] = useState(0) // seconds since the stage opened, for the words
@@ -71,7 +73,7 @@ export default function RevealStage({ colours, look, id, title, hash, confirmed,
       } catch { setFailed(true) }
     }, () => setFailed(true))
     const start = performance.now()
-    const tick = window.setInterval(() => setElapsed((performance.now() - start) / 1000), 200)
+    const tick = window.setInterval(() => { if (!aliveRef.current) setElapsed((performance.now() - start) / 1000) }, 200) // stops re-rendering once alive
     const onResize = () => scene.current?.resize()
     window.addEventListener('resize', onResize)
     return () => { gone = true; clearInterval(tick); window.removeEventListener('resize', onResize); scene.current?.dispose(); scene.current = null; d?.close(); document.documentElement.removeAttribute('data-reveal') }

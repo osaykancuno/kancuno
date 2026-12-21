@@ -219,8 +219,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Analytics />
         {/* the id must not be "clarity": an element id becomes window.clarity, the tag then skips
             defining its queue and Clarity fails with "a[c] is not a function" */}
+        {/* kancuno.com only, never on THE K.LAB (k1n0.art, /klab): its pages sign transactions (mint, reveal, paint,
+            skins, withdraw) and a third-party script there could read wallet addresses or alter the buttons; a
+            client-side navigation keeps a script loaded on the landing page (security review, 2026-12-21) */}
         <Script id="ms-clarity-tag" strategy="afterInteractive">{`
           (function(c,l,a,r,i,t,y){
+            var h=l.location.hostname,p=l.location.pathname;if(h==='k1n0.art'||h.slice(-9)==='.k1n0.art'||p==='/klab'||p.indexOf('/klab/')===0)return;
             c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
             t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
             y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);

@@ -67,6 +67,7 @@ export default function KSkins({ comp, palette, version, heldId, onPreview, onWo
   const { account, wallet } = useSession()
   const [skins, setSkins] = useState<Skin[] | 'error' | null>(null)
   const [held, setHeld] = useState<Record<number, number>>({}) // skin → the edition the chosen K1N0 holds
+  const [heldFor, setHeldFor] = useState<number | null>(null) // the K1N0 those editions were read for
   const [tip, setTip] = useState('')
   const [earned, setEarned] = useState(BigInt(0))
   const [fee, setFee] = useState(1000)
@@ -101,10 +102,11 @@ export default function KSkins({ comp, palette, version, heldId, onPreview, onWo
   // the editions the chosen K1N0 holds: it wears them again for the gas only
   useEffect(() => {
     setHeld({})
+    setHeldFor(null)
     if (heldId === null || !Array.isArray(skins)) return
     let alive = true
     Promise.all(skins.filter(s => s.editions).map(async s => [s.id, await editionOf(heldId, s.id)] as const))
-      .then(e => { if (alive) setHeld(Object.fromEntries(e)) }, () => undefined)
+      .then(e => { if (alive) { setHeld(Object.fromEntries(e)); setHeldFor(heldId) } }, () => undefined)
     return () => { alive = false }
   }, [heldId, skins])
   const loadEarned = useCallback((who: string | null) => {
@@ -287,7 +289,8 @@ export default function KSkins({ comp, palette, version, heldId, onPreview, onWo
               </p>
               <div className="lab-row kc-layerbar">
                 <button type="button" className="lab-btn lab-btn--sm" aria-disabled={!!busy || undefined} aria-label={`Preview “${s.name}” on your K1N0`} onClick={() => preview(s)}>Preview</button>
-                {heldId !== null && (s.editions === 0 || held[s.id] || s.sold < s.editions) && (
+                {/* an edition's button waits until we know whether this K1N0 already holds one (never a price it would not pay) */}
+                {heldId !== null && (s.editions === 0 || (heldFor === heldId && (held[s.id] || s.sold < s.editions))) && (
                   <button type="button" className={s.editions && !held[s.id] ? 'lab-btn lab-btn--sm lab-btn--primary' : 'lab-btn lab-btn--sm'} aria-disabled={!!busy || undefined}
                     aria-label={s.editions && !held[s.id] ? `Get an edition of “${s.name}” for K1N0 #${heldId}, ${eth(s.price)}` : `Wear “${s.name}” on K1N0 #${heldId}`} onClick={() => wear(s, heldId)}>
                     <Zt>{s.editions && !held[s.id] ? `Get it for #${heldId} · ${eth(s.price)}` : `Wear it on #${heldId}`}</Zt>
