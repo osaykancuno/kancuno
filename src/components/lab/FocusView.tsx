@@ -12,6 +12,7 @@ import { K1N0 } from '@/lib/lab/onchain'
 import { Zt } from './Zt'
 
 const tuneOf = (i: number): Tune => ({ lines: FREQUENCIES[i].lines, colours: FREQUENCIES[i].colours.map(c => K1N0[c]) as Tune['colours'] })
+const ROWS = [['melody', 'Melodies'], ['place', 'Places']] as const
 const clock = (ms: number) => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` }
 
 export default function FocusView() {
@@ -25,6 +26,7 @@ export default function FocusView() {
   const [mute, setMute] = useState(false) // no Web Audio
   const [line, setLine] = useState(0)
   const [left, setLeft] = useState(0)
+  const dialled = (i: number) => dial.current?.querySelectorAll<HTMLElement>('.fo-freq')[i]
 
   useEffect(() => {
     let alive = true, ro: ResizeObserver | null = null
@@ -52,9 +54,9 @@ export default function FocusView() {
   }, [])
   useEffect(() => { scene.current?.tune(tuneOf(s.index)) }, [s.index])
   useEffect(() => { scene.current?.play(s.playing) }, [s.playing])
-  // on a phone the dial slides: the frequency that is on stays in sight
+  // on a phone each row of the dial slides: the frequency that is on stays in sight
   useEffect(() => {
-    const d = dial.current, b = d?.children[s.index] as HTMLElement | undefined
+    const b = dialled(s.index), d = b?.parentElement
     if (d && b) d.scrollTo({ left: b.offsetLeft - d.offsetLeft - (d.clientWidth - b.offsetWidth) / 2, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
   }, [s.index])
 
@@ -107,12 +109,19 @@ export default function FocusView() {
           e.preventDefault()
           const n = (s.index + d + FREQUENCIES.length) % FREQUENCIES.length
           focus.tune(n)
-          ;(dial.current?.children[n] as HTMLElement | undefined)?.focus()
+          dialled(n)?.focus()
         }}>
-          {FREQUENCIES.map((q, i) => (
-            <button key={q.id} type="button" role="radio" aria-checked={i === s.index} tabIndex={i === s.index ? 0 : -1} className="fo-freq" onClick={() => focus.tune(i)} style={{ '--c': K1N0[q.colours[0]] } as React.CSSProperties}>
-              <strong>{q.name}</strong><span>{q.kind}</span>
-            </button>
+          {ROWS.map(([group, title]) => (
+            <div key={group} className="fo-group">
+              <span className="lab-label" aria-hidden="true">{title}</span>
+              <div className="fo-row">
+                {FREQUENCIES.map((q, i) => q.group === group && (
+                  <button key={q.id} type="button" role="radio" aria-checked={i === s.index} tabIndex={i === s.index ? 0 : -1} className="fo-freq" onClick={() => focus.tune(i)} style={{ '--c': K1N0[q.colours[0]] } as React.CSSProperties}>
+                    <strong>{q.name}</strong><span>{q.kind}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
           ))}
         </div>
         <div className="fo-set">

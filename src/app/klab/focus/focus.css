@@ -14,7 +14,10 @@
 .fo-foot { position: relative; z-index: 2; display: grid; justify-items: center; gap: 16px; padding: 0 max(var(--pad), env(safe-area-inset-right)) 26px max(var(--pad), env(safe-area-inset-left)); text-align: center; }
 .fo-line { margin: 0; min-height: 2.5em; display: grid; align-items: center; max-width: 30em; font-size: clamp(18px, 2.1vw, 25px); line-height: 1.25; font-weight: 600; text-wrap: balance; animation: fo-in 1.6s var(--ease-out) both; }
 @keyframes fo-in { from { opacity: 0; transform: translateY(8px); filter: blur(4px); } }
-.fo-dial { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 1080px; }
+/* two rows, what is played and where you are */
+.fo-dial { display: grid; gap: 14px; max-width: 1240px; }
+.fo-group { display: grid; justify-items: center; gap: 8px; min-width: 0; }
+.fo-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .fo-freq { display: grid; gap: 2px; min-height: 48px; padding: 8px 14px 9px; border: 1px solid var(--lab-line-2); border-radius: var(--lab-r-l); background: rgba(23, 20, 15, 0.8); color: var(--lab-text); font: inherit; text-align: left; cursor: pointer; transition: border-color 0.2s, background 0.2s; }
 .fo-freq strong { font-size: 14px; line-height: 1.2; white-space: nowrap; }
 .fo-freq span { font-family: var(--font-mono); font-size: 12px; color: var(--lab-dim); white-space: nowrap; }
@@ -40,8 +43,11 @@
   .fo-stage { min-height: max(330px, 55svh); }
   .fo-head { top: 98px; }
   .fo-head .lab-note { display: none; }
-  .fo-dial { flex-wrap: nowrap; justify-content: flex-start; width: 100vw; max-width: none; margin: 0 calc(var(--pad) * -1); padding: 2px var(--pad); overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; }
-  .fo-dial::-webkit-scrollbar { display: none; }
+  .fo-dial { width: 100vw; max-width: none; margin: 0 calc(var(--pad) * -1); gap: 12px; }
+  .fo-group { justify-items: start; gap: 6px; }
+  .fo-group > .lab-label { padding-left: var(--pad); }
+  .fo-row { flex-wrap: nowrap; justify-content: flex-start; width: 100%; padding: 2px var(--pad); overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; }
+  .fo-row::-webkit-scrollbar { display: none; }
   .fo-freq { flex: none; scroll-snap-align: center; }
   .fo-vol input { width: min(46vw, 190px); min-height: 44px; }
 }
