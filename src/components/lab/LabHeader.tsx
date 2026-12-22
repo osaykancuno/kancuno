@@ -180,7 +180,7 @@ export default function LabHeader() {
         <div className="lab-head__end">
           <LabLogin />
           <Link href="/editor" className="lab-head__go">
-            <span>Open the Lab</span>
+            <span className="lab-head__gotext">Open the Lab</span>
             <span aria-hidden="true" className="lab-head__arrow">→</span>
           </Link>
           <button type="button" className="lab-head__burger" aria-expanded={sheet} aria-controls="lab-sheet" aria-label={sheet ? 'Close the menu' : 'Open the menu'} onClick={() => setSheet(s => !s)}>

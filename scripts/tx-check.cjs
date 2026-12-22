@@ -7,15 +7,17 @@ const os = require('os')
 const PROJECT = process.argv[2] || path.join(__dirname, '..')
 const ts = require(path.join(PROJECT, 'node_modules', 'typescript'))
 const OUT = path.join(os.tmpdir(), 'klab-tx-check')
-fs.mkdirSync(OUT, { recursive: true })
+fs.rmSync(OUT, { recursive: true, force: true }) // nothing left from an earlier run
+fs.mkdirSync(path.join(OUT, 'chain'), { recursive: true })
 fs.writeFileSync(path.join(OUT, 'package.json'), '{"type":"commonjs"}')
-for (const f of ['onchain', 'chain', 'design', 'base', 'orbit']) {
+const CHAIN = fs.readdirSync(path.join(PROJECT, 'src/lib/lab/chain')).map(f => 'chain/' + f.replace(/\.ts$/, ''))
+for (const f of ['onchain', 'design', 'base', 'orbit', ...CHAIN]) {
   const src = fs.readFileSync(path.join(PROJECT, 'src/lib/lab', f + '.ts'), 'utf8')
   const js = ts.transpileModule(src, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText
   fs.writeFileSync(path.join(OUT, f + '.js'), js)
 }
 const oc = require(path.join(OUT, 'onchain.js'))
-const ch = require(path.join(OUT, 'chain.js'))
+const ch = require(path.join(OUT, 'chain'))
 const de = require(path.join(OUT, 'design.js'))
 
 let pass = 0, fail = 0

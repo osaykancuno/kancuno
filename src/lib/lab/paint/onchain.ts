@@ -32,7 +32,6 @@ export const faceSizeAt = (face: Face, density: number): [number, number] => [
 ]
 export const paintFacesAt = (density: number): PaintFace[] => FACES.map(face => { const [w, h] = faceSizeAt(face, density); return { face, w, h } })
 export const PAINT_FACES: PaintFace[] = paintFacesAt(PAINT_DENSITY)
-export const PAINT_PIXELS = PAINT_FACES.reduce((n, f) => n + f.w * f.h, 0)
 
 export interface Baked {
   /** one slot (0-4) per on-chain pixel, faces in order */

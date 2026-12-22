@@ -11,6 +11,7 @@ import { coloursFrom, decodeLook, designFromColours, MAX_SUPPLY, type Colours, t
 import { collectionUrl, dataOf, explain, KLAB, KPAINT, ownedBy, short } from '@/lib/lab/chain'
 import { useSession } from '@/lib/lab/session'
 import { WalletList } from './LabLogin'
+import LookTaste from './LookTaste'
 
 interface Piece { id: number; colours: Colours; look: Look; title: string; design: KDesign }
 
@@ -155,6 +156,7 @@ export default function HoldersView() {
                 )}
               </section>
             )}
+            {!pieces?.length && <LookTaste />}
           </div>
 
           <aside className="hv-side">

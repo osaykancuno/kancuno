@@ -30,21 +30,21 @@
 .pf-tools { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .pf-tools .lab-btn { min-height: 38px; padding: 0 6px; }
 .pf-tools .lab-btn[aria-pressed='true'] { background: var(--k-yellow); color: var(--k-ink); border-color: var(--k-yellow); }
-.pf-tools kbd { font-family: var(--font-mono); font-size: 11px; opacity: 0.7; }
+.pf-tools kbd { font-family: var(--font-mono); font-size: 12px; opacity: 0.7; }
 
 .pf-chip {
   width: 36px;
   height: 36px;
-  border-radius: 2px;
+  border-radius: var(--lab-r);
   border: 1px solid var(--lab-line-2);
   flex-shrink: 0;
   background-image: repeating-conic-gradient(#221e18 0 25%, #1a1712 0 50%);
   background-size: 10px 10px;
   position: relative;
 }
-.pf-chip > span { position: absolute; inset: 0; border-radius: 1px; }
+.pf-chip > span { position: absolute; inset: 0; border-radius: var(--lab-r); }
 
 .pf-headrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .pf-headrow .lab-section__title { margin: 0; }
-.pf-hint { margin: 6px 0 0; font-family: var(--font-mono); font-size: 11px; color: var(--lab-dim); }
-.pf-bar-disabled, .lab-bar .lab-btn[aria-disabled='true'] { opacity: 0.45; cursor: not-allowed; }
+.pf-hint { margin: 6px 0 0; font-family: var(--font-mono); font-size: 12px; color: var(--lab-dim); }
+.lab-bar .lab-btn[aria-disabled='true'] { opacity: 0.45; cursor: not-allowed; }

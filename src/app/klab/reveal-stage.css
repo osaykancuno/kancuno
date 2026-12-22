@@ -1,0 +1,34 @@
+/* The reveal moment: full screen, K1N0 in the dark, then its blocks switch it on */
+.rvs { position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #0f0d0a; color: var(--lab-text); overflow: hidden; }
+.rvs::backdrop { background: #0f0d0a; }
+.rvs__canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; transition: opacity 1.1s ease; }
+html[data-reveal], html[data-reveal] body { overflow: hidden; }
+.rvs { transition: background-color 0.8s ease; }
+.rvs[data-piece] { background: var(--rvs-bg, #0f0d0a); }
+.rvs[data-piece] .rvs__canvas { opacity: 0; }
+.rvs__tools { position: absolute; top: 18px; right: 18px; z-index: 3; display: flex; gap: 8px; }
+.rvs__btn { display: grid; place-items: center; width: 42px; height: 42px; border: 1px solid rgba(255, 246, 220, 0.22); border-radius: var(--lab-r-m); background: rgba(15, 13, 10, 0.55); color: var(--lab-text); font-size: 22px; cursor: pointer; }
+.rvs__btn svg { width: 20px; height: 20px; fill: currentColor; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+.rvs__btn:focus-visible { outline: 2px solid var(--k-yellow); outline-offset: 2px; }
+/* the real on-chain piece takes over at the end, framed like an artwork */
+.rvs__piece { position: absolute; left: 50%; top: max(18px, 3dvh); z-index: 1; width: min(46dvh, 84vw); aspect-ratio: 1; transform: translateX(-50%); border-radius: var(--lab-r-l); overflow: hidden; box-shadow: 0 50px 120px -40px rgba(0, 0, 0, 0.7); animation: rvs-piece 1.2s var(--ease-out) both; }
+.rvs__piece .k1-piece { width: 100%; height: 100%; border: 0; display: block; }
+@keyframes rvs-piece { from { opacity: 0; transform: translateX(-50%) scale(0.94); } }
+.rvs__words { z-index: 2; }
+.rvs__words { position: absolute; left: 0; right: 0; bottom: max(36px, 6dvh); z-index: 1; display: grid; justify-items: center; gap: 10px; padding: 0 var(--pad, 20px); text-align: center; pointer-events: none; }
+.rvs__words a, .rvs__words button { pointer-events: auto; }
+.rvs__big { font-size: clamp(40px, 8vw, 96px); font-weight: 900; font-stretch: 118%; letter-spacing: -0.03em; line-height: 0.95; text-shadow: 0 4px 30px rgba(0, 0, 0, 0.55); animation: rvs-in 0.9s var(--ease-out) both; }
+.rvs__line { font-size: clamp(16px, 2.2vw, 22px); color: rgba(255, 246, 220, 0.82); text-shadow: 0 2px 14px rgba(0, 0, 0, 0.6); animation: rvs-in 0.9s var(--ease-out) 0.15s both; }
+.rvs[data-alive] .rvs__words { bottom: max(18px, 3dvh); gap: 8px; }
+/* once the on-chain piece is up, the words sit right under it */
+.rvs[data-piece] .rvs__words { top: calc(max(18px, 3dvh) + min(46dvh, 84vw) + 18px); bottom: auto; }
+.rvs .rvs__cta .lab-btn--ghost { background: #0f0d0a; color: var(--lab-text); border-color: #0f0d0a; }
+.rvs[data-alive] .rvs__big { font-size: clamp(32px, 6vw, 64px); }
+.rvs[data-alive] .rvs__big, .rvs[data-alive] .rvs__line--alive { color: var(--lab-text); background: rgba(15, 13, 10, 0.72); padding: 4px 14px; border-radius: var(--lab-r-m); }
+.rvs__cta { justify-content: center; animation: rvs-in 0.9s var(--ease-out) 0.35s both; }
+.rvs__say { font-size: clamp(30px, 5.6vw, 68px); font-weight: 900; font-stretch: 118%; letter-spacing: -0.02em; color: var(--lab-text); text-shadow: 0 4px 30px rgba(0, 0, 0, 0.6); animation: rvs-say 0.7s var(--ease-out) both; }
+@keyframes rvs-say { from { opacity: 0; transform: translateY(14px); filter: blur(6px); } }
+.rvs__motto { margin-top: 4px; padding: 4px 16px; border-radius: var(--lab-r-m); background: #0f0d0a; color: var(--k-yellow); font-size: clamp(26px, 4.6vw, 54px); font-weight: 900; font-stretch: 118%; letter-spacing: -0.01em; animation: rvs-say 0.9s var(--ease-out) both; }
+.rvs__tx { pointer-events: auto; color: rgba(255, 246, 220, 0.66); }
+@keyframes rvs-in { from { opacity: 0; transform: translateY(10px); } }
+@media (prefers-reduced-motion: reduce) { .rvs__big, .rvs__line, .rvs__cta, .rvs__motto, .rvs__say, .rvs__piece { animation: none; } }

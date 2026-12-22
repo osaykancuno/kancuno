@@ -1,0 +1,82 @@
+/* "Reveal this K1N0" (MintDialog.tsx): the dialog, the check next to every design, the colour slots */
+/* Mint this K: one dialog, one button that moves forward */
+.mint {
+  width: min(860px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  border: 1px solid var(--lab-line-2);
+  border-radius: var(--lab-r-l);
+  background: var(--lab-panel);
+  color: var(--lab-text);
+  overflow: auto;
+}
+.mint::backdrop { background: rgba(8, 7, 5, 0.72); backdrop-filter: blur(3px); }
+.mint__head { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid var(--lab-line); }
+.mint__title { margin: 0; font-size: 20px; letter-spacing: -0.01em; }
+.mint__x { width: 36px; height: 36px; border: 1px solid var(--lab-line-2); border-radius: var(--lab-r-full); background: transparent; color: var(--lab-text); font-size: 20px; line-height: 1; cursor: pointer; }
+.mint__x:disabled { opacity: 0.4; cursor: default; }
+.mint__body { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 24px; padding: 20px; }
+.mint__art { margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.mint__art .lab-thumb { border: 1px solid var(--lab-line); }
+.mint__side { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.mint__steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.mint__steps li {
+  display: flex; flex-direction: column; gap: 6px; align-items: flex-start;
+  padding: 12px 14px 12px 40px; position: relative;
+  border: 1px solid var(--lab-line); border-radius: var(--lab-r); background: var(--lab-panel-2);
+  font-size: 14px; line-height: 1.45; color: var(--lab-dim);
+}
+.mint__steps li strong { color: var(--lab-text); font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+.mint__steps li::before {
+  content: ''; position: absolute; left: 14px; top: 14px; width: 14px; height: 14px; border-radius: var(--lab-r-full);
+  border: 1.5px solid var(--lab-line-2);
+}
+.mint__steps li[data-ok]::before { background: #27e07a; border-color: #27e07a; box-shadow: inset 0 0 0 3px var(--lab-panel-2); }
+.mint__steps li[data-bad]::before { background: #ff3b30; border-color: #ff3b30; box-shadow: inset 0 0 0 3px var(--lab-panel-2); }
+.mint__steps a { color: var(--lab-acc); }
+.mint__swaps { display: flex; flex-wrap: wrap; gap: 8px; }
+.mint__swap { display: inline-flex; align-items: center; gap: 4px; font-family: var(--font-mono); font-size: 12px; }
+.mint__swap i { width: 16px; height: 16px; border-radius: var(--lab-r); border: 1px solid var(--lab-line-2); display: inline-block; }
+.mint__go { width: 100%; height: 52px; font-size: 15px; display: inline-flex; align-items: center; justify-content: center; gap: 10px; }
+.mint__go:disabled { opacity: 0.55; cursor: not-allowed; }
+.mint__spin { width: 14px; height: 14px; border-radius: var(--lab-r-full); border: 2px solid currentColor; border-right-color: transparent; animation: mint-spin 0.8s linear infinite; }
+@keyframes mint-spin { to { transform: rotate(1turn); } }
+.mint__done { display: flex; flex-direction: column; gap: 16px; }
+.mint__big { margin: 0; font-size: 20px; line-height: 1.35; color: var(--lab-text); }
+.mint__more { font-size: 13px; color: var(--lab-dim); }
+.mint__more summary { cursor: pointer; font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; }
+.mint__more ul { margin: 10px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+.mint__more a { color: var(--lab-acc); }
+@media (max-width: 720px) {
+  .mint__body { grid-template-columns: 1fr; }
+  .mint__art { max-width: 220px; margin: 0 auto; }
+  /* the one button stays in reach while the steps scroll */
+  .mint__go { position: sticky; bottom: 12px; z-index: 1; box-shadow: 0 10px 30px -8px rgba(0, 0, 0, 0.7); }
+}
+@media (prefers-reduced-motion: reduce) { .mint__spin { animation: none; } }
+.mint__num { display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: 18px; color: var(--lab-text); }
+.mint__num input { width: 88px; height: 38px; padding: 0 10px; border: 1px solid var(--lab-line-2); border-radius: var(--lab-r); background: var(--lab-bg); color: var(--lab-text); font: inherit; }
+.mint__num input:focus-visible { outline: 2px solid var(--lab-acc); outline-offset: 1px; }
+.mint__opt { margin-left: 6px; font-style: normal; color: var(--lab-faint); letter-spacing: 0.08em; }
+.mint__change { width: 100%; font-size: 13px; }
+.mint__change summary { cursor: pointer; color: var(--lab-acc); font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; }
+.mint__change[open] summary { margin-bottom: 8px; }
+.mint__change > span { display: block; margin-bottom: 8px; }
+.mint__piece { border: 1px solid var(--lab-line); }
+.k1-slots { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+.k1-slot { display: grid; grid-template-columns: 84px 1fr; gap: 8px; align-items: center; }
+.k1-slot__name { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.02em; text-transform: uppercase; color: var(--lab-dim); }
+.k1-title { width: 100%; height: 36px; padding: 0 10px; border: 1px solid var(--lab-line-2); border-radius: var(--lab-r); background: var(--lab-bg); color: var(--lab-text); font: inherit; }
+/* ── Mint check (next to every "Mint this K1N0") ── */
+.mcheck { display: flex; flex-direction: column; gap: 10px; padding: 12px; margin-top: 4px; border: 1px solid var(--lab-line); border-radius: var(--lab-r); background: var(--lab-panel-2); }
+.mcheck__title { margin: 0; display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; color: var(--lab-text); }
+.mcheck__title i { width: 10px; height: 10px; border-radius: var(--lab-r-full); background: var(--lab-faint); flex-shrink: 0; }
+.mcheck[data-state='ok'] .mcheck__title i { background: #27e07a; }
+.mcheck[data-state='warn'] .mcheck__title i, .mcheck[data-state='free'] .mcheck__title i { background: var(--k-yellow); }
+.mcheck[data-state='bad'] .mcheck__title i, .mcheck[data-state='taken'] .mcheck__title i { background: #ff3b30; }
+.mcheck__list { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; line-height: 1.45; color: var(--lab-dim); }
+.mcheck__list--bad { color: #ff8a80; }
+.mcheck .lab-btn--sm { align-self: flex-start; }
+/* the K1N0's permanent rarity (renderer update 6), next to the colours and the number */
+.mcheck__rare { display: inline-flex; align-self: flex-start; padding: 4px 9px; border: 1px solid rgba(251, 197, 0, 0.45); border-radius: var(--lab-r-m); line-height: 1.45; font-family: var(--font-mono); font-size: 12px; letter-spacing: 0; color: var(--k-yellow); }
+.mint__phone { display: block; margin-top: 6px; color: var(--lab-faint); font-size: 13px; }

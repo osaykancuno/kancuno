@@ -1,0 +1,49 @@
+/* My K1N0 (/mine), Reveal (/reveal) and the artist page: two columns, the list of pieces, the passes */
+.hv, .rv { grid-template-columns: minmax(0, 1fr); } /* one full-width column: the page lays out its own grid */
+/* ── Holders (/klab/mine) ── */
+.hv-grid { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 24px; align-items: start; } /* the whole width of the page, not the tool layout's first column */
+.hv-main, .hv-side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.hv-addr { flex: 1 1 220px; min-width: 0; height: 34px; padding: 0 10px; border: 1px solid var(--lab-line-2); border-radius: var(--lab-r); background: var(--lab-panel-2); color: var(--lab-text); font-family: var(--font-mono); font-size: 13px; }
+.hv-list__title { display: block; margin-bottom: 10px; }
+.hv-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 220px)); gap: 12px; }
+.hv-card { display: flex; flex-direction: column; gap: 4px; padding: 10px; border: 1px solid var(--lab-line); border-radius: var(--lab-r); background: var(--lab-panel); color: var(--lab-text); text-decoration: none; }
+.hv-card:hover, .hv-card:focus-visible { border-color: var(--lab-acc); }
+.hv-card img, .hv-card svg { width: 100%; height: auto; aspect-ratio: 1; border-radius: var(--lab-r); display: block; }
+.hv-card__name { font-weight: 700; margin-top: 4px; }
+.hv-card__title { font-size: 13px; color: var(--lab-dim); }
+.hv-card__go { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.02em; text-transform: uppercase; color: var(--lab-acc); margin-top: 4px; }
+.hv-can { display: flex; flex-direction: column; gap: 10px; margin: 0; }
+.hv-next { display: flex; flex-direction: column; align-items: stretch; gap: 12px; margin-top: 8px; padding-top: 18px; border-top: 1px solid var(--lab-line); }
+.hv-next .lab-section__title { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.hv-can dt { font-weight: 700; font-size: 14px; }
+.hv-can dd { margin: 2px 0 0; font-size: 13px; line-height: 1.5; color: var(--lab-dim); }
+@media (max-width: 860px) { .hv-grid { grid-template-columns: 1fr; } }
+/* Reveal: the passes a wallet holds, the four steps */
+.rv-wake { max-width: 34em; margin-top: 10px; padding-left: 14px; border-left: 3px solid var(--k-yellow); font-size: 17px; line-height: 1.5; color: var(--lab-text); }
+.rv-passes { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.rv-passes li { display: inline-flex; align-items: baseline; gap: 8px; padding: 9px 13px; border: 1px solid var(--lab-line-2); border-radius: var(--lab-r-m); font-family: var(--font-mono); font-size: 14px; color: var(--lab-text); }
+.rv-steps { list-style: none; display: grid; gap: 14px; margin-bottom: 14px; }
+.rv-steps li { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; }
+.rv-steps li > span:last-child { grid-column: 2; color: var(--lab-dim); font-size: 14px; line-height: 1.5; }
+
+/* My K1N0, before a wallet's pieces are listed: the original K1N0 and some of its looks */
+.hv-taste { display: flex; flex-direction: column; gap: 12px; }
+.hv-taste .lab-stage { width: 100%; aspect-ratio: 3 / 2; }
+
+/* Reveal: the design asleep on the left, the passes and the steps on the right; on phones the passes first */
+.rv-grid { grid-column: 1 / -1; display: grid; grid-template: "sleep passes" auto "sleep how" 1fr / minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px 24px; align-items: start; }
+.rv-sleep { grid-area: sleep; position: sticky; top: 88px; display: flex; flex-direction: column; gap: 12px; }
+.rv-passcol { grid-area: passes; min-width: 0; }
+.rv-how { grid-area: how; min-width: 0; }
+.rv-sleep .lab-stage { background: #0f0d0a; width: 100%; aspect-ratio: 5 / 4; }
+.rv-sleep .k1-piece { height: 100%; filter: brightness(0.13) saturate(0.5); transition: filter 1.6s var(--ease-out); }
+.rv-sleep[data-lit] .k1-piece { filter: none; }
+.rv-sleep[data-lit] .lab-stage { box-shadow: 0 30px 120px -30px rgba(251, 197, 0, 0.55); }
+.rv-sleep .lab-stage { transition: box-shadow 1.6s var(--ease-out); }
+.rv-sleep__bar { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; }
+.rv-sleep .lab-btn[aria-pressed='true'] { background: var(--k-yellow); border-color: var(--k-yellow); color: var(--k-ink); }
+@media (max-width: 860px) {
+  .rv-grid { grid-template: "passes" "sleep" "how" / minmax(0, 1fr); }
+  .rv-sleep { position: static; }
+  .hv-taste .lab-stage, .rv-sleep .lab-stage { aspect-ratio: 1; }
+}

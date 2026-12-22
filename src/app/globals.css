@@ -253,7 +253,6 @@ ul { list-style: none; }
   .k-neon, .k-neon::before { animation: none; }
 }
 
-
 /* ── Section nav (desktop) ─────────────────────────────────────────────── */
 .k-nav {
   position: absolute;
@@ -557,44 +556,6 @@ ul { list-style: none; }
   max-width: 42ch;
   margin-bottom: 20px;
 }
-.k-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; }
-.k-tags li {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  padding: 7px 12px;
-  border: 1.5px solid var(--k-ink);
-  border-radius: 999px;
-}
-.k-founder {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-bottom: 26px;
-}
-.k-venture { display: flex; align-items: baseline; gap: 14px; }
-.k-venture .k-label { width: auto; min-width: 92px; }
-.k-label {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--k-ink-60);
-  width: 100%;
-}
-.k-link {
-  font-size: 17px;
-  font-weight: 800;
-  font-stretch: 112%;
-  text-decoration: none;
-  background: linear-gradient(var(--k-ink), var(--k-ink)) 0 100% / 100% 2px no-repeat;
-  padding-bottom: 2px;
-  transition: background-size 0.4s var(--ease-out);
-}
-.k-link:hover { background-size: 0 2px; background-position: 100% 100%; }
 .k-arrow {
   display: inline-block;
   transition: transform 0.4s var(--ease-out);
@@ -604,22 +565,8 @@ a:hover .k-arrow { transform: translate(2px, -2px); }
 
 .k-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 
-/* Hero chip (k-news) */
-.k-news {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: 14px;
-  padding: 8px 16px 8px 12px;
-  border-radius: 999px;
-  border: 1.5px solid var(--k-ink);
-  font-size: 14px;
-  transition: background 0.35s var(--ease-out), color 0.35s var(--ease-out);
-}
-.k-news:hover { background: var(--k-ink); color: var(--k-yellow); }
 /* the zero of K1N0 / K4NCUN0: the mono font's dotted zero, never an O */
 .k-zero { font-family: var(--font-mono); font-weight: inherit; }
-.k-news-dot,
 .k-exp-live {
   width: 8px;
   height: 8px;
@@ -629,16 +576,6 @@ a:hover .k-arrow { transform: translate(2px, -2px); }
   animation: k-live 1.8s var(--ease-out) infinite;
 }
 @keyframes k-live { 70% { box-shadow: 0 0 0 7px rgba(252, 152, 202, 0); } 100% { box-shadow: 0 0 0 0 rgba(252, 152, 202, 0); } }
-.k-news-code {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-.k-news-name { font-weight: 900; font-stretch: 125%; letter-spacing: 0.02em; }
-.k-news-go { transition: transform 0.35s var(--ease-out); }
-.k-news:hover .k-news-go { transform: translateX(3px); }
 
 /* Experiments: the featured experiment and the series track */
 .k-exp {
@@ -734,30 +671,6 @@ a:hover .k-arrow { transform: translate(2px, -2px); }
 .k-track li[data-live] a:focus-visible { outline: 2px solid var(--k-ink); outline-offset: 3px; }
 
 /* NFC Summit "On the wall" badge (profile) */
-.k-wall {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  margin: -8px 0 24px;
-  padding: 8px 14px 8px 10px;
-  border-radius: 999px;
-  background: rgba(21, 18, 14, 0.07);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  text-decoration: none;
-  transition: background 0.3s var(--ease-out);
-}
-.k-wall:hover { background: rgba(21, 18, 14, 0.14); }
-.k-wall-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 2px;
-  background: var(--k-pink);
-  box-shadow: 0 0 0 2px var(--k-ink);
-}
 .k-btn {
   display: inline-flex;
   align-items: center;
@@ -852,23 +765,6 @@ a:hover .k-arrow { transform: translate(2px, -2px); }
 }
 .k-list--tab { margin-bottom: 22px; }
 
-.k-stat { display: flex; align-items: center; gap: 16px; margin-bottom: 28px; }
-.k-stat strong {
-  font-size: 88px;
-  font-weight: 900;
-  font-stretch: 125%;
-  line-height: 0.8;
-  letter-spacing: -0.05em;
-}
-.k-stat span {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.6;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
 .k-contacts { display: flex; flex-direction: column; margin-bottom: 30px; }
 .k-contact {
   position: relative;
@@ -921,8 +817,6 @@ a:hover .k-arrow { transform: translate(2px, -2px); }
   color: var(--k-ink-60);
 }
 
-.k-show-sm { display: none; }
-
 /* Height-aware density (desktop/tablet): a chapter must fit its space and never
    scroll inside, so secondary details step out as the screen gets shorter.
    Everything that disappears here is still in the chapter's drawer. */
@@ -933,10 +827,6 @@ a:hover .k-arrow { transform: translate(2px, -2px); }
   .k-body { margin-bottom: 16px; }
   .k-list li:nth-child(n + 4) { display: none; }
   .k-list a { padding: 12px 0; }
-  .k-founder { margin-bottom: 18px; }
-  .k-wall { margin-bottom: 18px; }
-  .k-stat { margin-bottom: 20px; }
-  .k-stat strong { font-size: 72px; }
   .k-contacts { margin-bottom: 20px; }
   .k-contact { padding: 15px 0; }
   .k-exp { padding: 14px 18px 16px; margin-bottom: 14px; }
@@ -1266,16 +1156,11 @@ a:hover .k-arrow { transform: translate(2px, -2px); }
   .k-h2--fit { font-size: clamp(28px, 8.6vw, 40px); }
   .k-mono-line { font-size: 10.5px; margin-bottom: 10px; }
   .k-body { font-size: 15px; margin-bottom: 14px; }
-  .k-founder { margin-bottom: 16px; gap: 8px; }
-  .k-link { font-size: 15px; }
   .k-btn { height: 44px; padding: 0 18px; font-size: 14px; }
-  .k-stat { margin-bottom: 18px; }
-  .k-stat strong { font-size: 60px; }
   .k-tabs { flex-wrap: nowrap; gap: 6px; }
   .k-tab { height: 38px; font-size: 13.5px; padding: 0 14px; }
   .k-tab-count { display: none; }
   .k-tab-role { font-size: 14px; }
-  .k-news { margin-top: 10px; padding: 6px 13px 6px 10px; font-size: 13px; }
   .k-exp { padding: 14px 16px; gap: 6px; margin-bottom: 14px; border-radius: 18px; }
   .k-exp-desc { font-size: 14px; }
   .k-contact { padding: 14px 0; }
@@ -1283,7 +1168,6 @@ a:hover .k-arrow { transform: translate(2px, -2px); }
   .k-contacts { margin-bottom: 16px; }
 
   .k-hide-sm { display: none; }
-  .k-show-sm { display: inline-flex; }
 
   .k-drawer { top: 8px; right: 8px; bottom: 8px; width: calc(100vw - 16px); border-radius: 22px; }
   .k-drawer-head { padding: 20px 22px 16px; }
@@ -1302,7 +1186,6 @@ a:hover .k-arrow { transform: translate(2px, -2px); }
 
 /* Short phones: tighten the copy so it never reaches the header */
 @media (max-width: 767px) and (max-height: 680px) {
-  .k-stat { display: none; }
   .k-actions { flex-wrap: nowrap; gap: 8px; }
   .k-actions .k-btn { height: 40px; padding: 0 15px; font-size: 13px; }
   .k-body { font-size: 14px; line-height: 1.45; }
@@ -1314,7 +1197,6 @@ a:hover .k-arrow { transform: translate(2px, -2px); }
 @media (prefers-reduced-motion: reduce) {
   .k-hint-line,
   .k-tabpanel,
-  .k-news-dot,
   .k-exp-live,
   .nf-glitch,
   .nf-glitch-burst,
@@ -1343,7 +1225,7 @@ a:hover .k-arrow { transform: translate(2px, -2px); }
   .k-brand { padding: 7px; margin: -7px; }
   .k-pill, .k-handle, .k-tab { min-height: 44px; }
   .k-bar-arrows button { min-width: 44px; min-height: 44px; }
-  .k-link, .k-dlink { padding-block: 10px; }
+  .k-dlink { padding-block: 10px; }
 }
 
 /* an address that leads nowhere (not-found.tsx) */

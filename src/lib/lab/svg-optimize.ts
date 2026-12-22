@@ -56,7 +56,7 @@ const ATTR = /([^\s=<>"'\/]+)\s*=\s*("[^"]*"|'[^']*')/g
 
 function processTag(tag: string, o: OptimizeOptions): string {
   if (tag.startsWith('<?') || tag.startsWith('<!')) return tag
-  let t = tag.replace(ATTR, (all, name: string, quoted: string) => {
+  let t = tag.replace(ATTR, (_, name: string, quoted: string) => {
     const q = quoted[0]
     let val = quoted.slice(1, -1)
     if (o.editorAttrs && (name === 'data-part' || /^(inkscape|sodipodi):/.test(name))) return ''

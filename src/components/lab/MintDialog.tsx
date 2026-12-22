@@ -21,6 +21,7 @@ import { useSession } from '@/lib/lab/session'
 import K1N0Piece from './K1N0Piece'
 import ShareX from './ShareX'
 import RevealStage from './RevealStage'
+import '@/app/klab/mint.css'
 import { unlockSfx } from '@/lib/sfx'
 import { WalletList } from './LabLogin'
 import { usePassLive } from './MintSoon'
@@ -102,7 +103,7 @@ export function MintPanel({ note }: { note?: string }) {
   return (
     <div className="mcheck" data-state={state}>
       <p className="mcheck__title" aria-live="polite"><i aria-hidden="true" /><span><Zt>{title}</Zt></span></p>
-      <div className="mint__swaps" aria-label="The four colours it mints with">
+      <div className="mint__swaps" aria-label="The four colours it is revealed with">
         {check.colours.map((c, i) => <span key={i} className="mint__swap"><i style={{ background: K1N0[c] }} />{SLOTS[i]}: {NAMES[c]}</span>)}
       </div>
       {RARITY_LIVE && valid && headLine(check.colours) && <p className="mcheck__rare"><Zt>{headLine(check.colours)!}</Zt></p>}

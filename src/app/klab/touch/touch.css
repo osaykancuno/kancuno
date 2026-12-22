@@ -7,10 +7,10 @@
   left: 12px;
   padding: 4px 8px;
   font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.1em;
+  font-size: 12px;
+  letter-spacing: 0.04em;
   color: #fff6dc;
   background: rgba(15, 13, 10, 0.78);
-  border-radius: 2px;
+  border-radius: var(--lab-r);
 }
 .tf-rec::first-letter { color: #ff3b30; }

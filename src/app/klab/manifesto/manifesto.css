@@ -1,0 +1,20 @@
+/* The manifesto (/klab/manifesto). The landing shows its short version with .km-line, so it loads this too. */
+.km { max-width: calc(760px + 2 * var(--pad)); margin: 0 auto; padding: clamp(40px, 8vh, 96px) var(--pad) 24px; }
+.km-head { display: flex; flex-direction: column; gap: 14px; margin-bottom: clamp(40px, 8vh, 80px); }
+.km-title { font-size: clamp(40px, 6vw, 84px); line-height: 0.95; font-weight: 850; font-stretch: 115%; letter-spacing: -0.02em; text-wrap: balance; }
+.km-stanza { padding: clamp(28px, 5vh, 48px) 0; border-top: 1px solid var(--lab-line); }
+.km-stanza__head { display: block; margin-bottom: 16px; color: var(--k-yellow); }
+.km-mark { font-family: var(--font-mono); font-size: clamp(56px, 8vw, 96px); line-height: 1; color: var(--k-yellow); margin-bottom: 12px; }
+.km-line { font-size: clamp(19px, 2vw, 26px); line-height: 1.45; color: var(--lab-text); text-wrap: balance; }
+.km-end .km-line { font-size: clamp(26px, 3.4vw, 44px); font-weight: 800; font-stretch: 112%; line-height: 1.15; }
+.km-end .km-line + .km-line { color: var(--k-yellow); margin-top: 8px; }
+.km-cta { margin-top: 8px; }
+.km-object { margin: 28px 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.km-object img { display: block; width: 100%; height: auto; border-radius: var(--lab-r); }
+.km-object figcaption { grid-column: 1 / -1; color: var(--lab-faint); }
+/* the manifesto gets the landing panels' pointer light (ManifestoFx.tsx), over the whole page */
+.km { isolation: isolate; }
+.km-light { position: fixed; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(520px circle at var(--mx, 50%) var(--my, -40%), rgba(251, 197, 0, 0.07), transparent 60%), radial-gradient(400px circle at var(--mx, 50%) var(--my, -40%), rgba(251, 197, 0, 0.05), transparent 65%); }
+.km { position: relative; overflow-x: clip; }
+.km .kl-prompt { margin-top: 30px; color: var(--lab-faint); }
+.km .kl-cta { display: flex; flex-wrap: wrap; gap: 10px; }

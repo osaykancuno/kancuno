@@ -4,7 +4,6 @@ import { CAM_DEFAULT, type Cam } from './orbit'
 import type { KImage } from './image'
 import type { Look } from './onchain'
 
-export const DESIGN_VERSION = 1
 
 export type PatternKind = 'stripes' | 'dots' | 'checker' | 'scan' | 'grid'
 export type Fill =

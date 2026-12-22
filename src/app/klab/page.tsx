@@ -10,7 +10,9 @@ import { COLLECTION_URL, PASS } from '@/lib/lab/chain'
 import { SHORT } from '@/lib/lab/manifesto'
 import { LAB_NEXT, LAB_TOOLS } from '@/lib/lab/tools'
 import LandingFx from '@/components/lab/LandingFx'
+import Fold from '@/components/lab/Fold'
 import BlockTitle from '@/components/lab/BlockTitle'
+import './manifesto/manifesto.css'
 import './landing.css'
 
 const HERO_LINES = ['One symbol.', 'Infinite variations.']
@@ -154,20 +156,24 @@ export default function LabHome() {
                 <KThumb design={defaultDesign()} alt="The original K1N0 in 3D: black clay blocks with a pink centre and two lime front blocks over a black X, on cream" size={480} />
                 <KThumb design={{ ...defaultDesign(), view: 'flat' }} alt="The flat K1N0: the same figure as a 2D vector mark" size={480} />
               </div>
-              <ol className="kl-anatomy">
-                {ANATOMY.map(a => (
-                  <li key={a.n}><span className="lab-label">{a.n}</span><strong>{a.name}</strong><span>{a.text}</span></li>
-                ))}
-              </ol>
+              <Fold label="Its four parts">
+                <ol className="kl-anatomy">
+                  {ANATOMY.map(a => (
+                    <li key={a.n}><span className="lab-label">{a.n}</span><strong>{a.name}</strong><span>{a.text}</span></li>
+                  ))}
+                </ol>
+              </Fold>
             </div>
             <div className="kl-fw__side">
-              <h3 className="kl-h3">Light rules</h3>
-              <dl className="kl-rules">
-                <div><dt>Keep</dt><dd><Zt>K1N0 stays recognisable: seven head blocks, one X.</Zt></dd></div>
-                <div><dt>Prefer</dt><dd>Clay 3D, pixel art, neon, high contrast.</dd></div>
-                <div><dt>Open</dt><dd>Colours, textures, effects, accessories and backgrounds. All of it.</dd></div>
-                <div><dt>CC0</dt><dd><Zt>K1N0 and its base files are public domain (</Zt><a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener noreferrer">CC0 1.0<span className="lab-sr"> (opens in a new tab)</span></a>). Use them for anything, commercial work included. No permission or credit needed.</dd></div>
-              </dl>
+              <Fold label="Light rules">
+                <h3 className="kl-h3">Light rules</h3>
+                <dl className="kl-rules">
+                  <div><dt>Keep</dt><dd><Zt>K1N0 stays recognisable: seven head blocks, one X.</Zt></dd></div>
+                  <div><dt>Prefer</dt><dd>Clay 3D, pixel art, neon, high contrast.</dd></div>
+                  <div><dt>Open</dt><dd>Colours, textures, effects, accessories and backgrounds. All of it.</dd></div>
+                  <div><dt>CC0</dt><dd><Zt>K1N0 and its base files are public domain (</Zt><a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener noreferrer">CC0 1.0<span className="lab-sr"> (opens in a new tab)</span></a>). Use them for anything, commercial work included. No permission or credit needed.</dd></div>
+                </dl>
+              </Fold>
               <h3 className="kl-h3">Base files</h3>
               <BaseDownloads />
             </div>
@@ -210,10 +216,10 @@ export default function LabHome() {
             <p className="kl-sub">{MAX_SUPPLY.toLocaleString('en')} <Zt>K1N0</Zt> in all, fully on-chain on Ethereum. A K1N0 Pass, {PASS.where} for {MINT_PRICE_ETH} ETH, becomes the one you design here. Yours to design, yours to keep changing.</p>
           </header>
           <ol className="kl-steps kl-steps--four">
-            <li><span className="kl-steps__n">01</span><strong>Create</strong><span><Zt>{`Make your K1N0 in any tool of the Lab. No wallet needed. To make it on-chain, reveal it with a K1N0 Pass${PASS.live ? '' : ' (coming soon)'}.`}</Zt></span></li>
-            <li><span className="kl-steps__n">02</span><strong>Four colours</strong><span>The background, the centre block and the two front blocks, from the 16 below; the X and four blocks start black, and its holder may paint them with the three block colours. Each combination exists only once.</span></li>
-            <li><span className="kl-steps__n">03</span><strong><Zt>Reveal this K1N0</Zt></strong><span>Log in with the wallet that holds your pass, pick your number or press Random. The Lab tells you before you sign that your colours are still available. One transaction, gas only: the light goes on, and it wakes.</span></li>
-            <li><span className="kl-steps__n">04</span><strong>Give it a look</strong><span>Effects, a motion, a finish, speed and view on top of its colours, for the gas only, as often as you like. Anyone can propose a look with a link; only the holder saves it.</span></li>
+            <li><span className="kl-steps__n">01</span><strong>Create</strong><span><Zt>Make your K1N0 in any tool of the Lab. No wallet needed.</Zt></span></li>
+            <li><span className="kl-steps__n">02</span><strong>Four colours</strong><span>The background, the centre block and the two front blocks, from the 16 below. Each combination exists only once.</span></li>
+            <li><span className="kl-steps__n">03</span><strong><Zt>Reveal this K1N0</Zt></strong><span>Log in with the wallet that holds your pass and pick your number. The Lab checks your colours before you sign. One transaction, gas only: the light goes on, and it wakes.</span></li>
+            <li><span className="kl-steps__n">04</span><strong>Give it a look</strong><span>Effects, a motion, a finish, speed and view, for the gas only, as often as you like. Its colours stay.</span></li>
           </ol>
           <div className="kl-palette" role="img" aria-label={`The K1N0 palette, 16 colours: ${NAMES.join(', ')}`}>
             {K1N0.map(c => <i key={c} style={{ background: c }} title={c} />)}

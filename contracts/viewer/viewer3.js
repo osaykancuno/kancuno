@@ -135,10 +135,12 @@ if(r==0.&&s>-1.5){q.z+=.6;
 if(r>0.)q.y+=6.5-fract(t+r)*7.;
 vec4 w=vec4(q,1.);if(sh>.5){w.xyz-=ld*(w.y/ld.y);w.y=.003;}
 vw=w.xyz;vn=m;vl=l;vc=c;vs=s;vu=uv;gl_Position=vp*w;if(gh>.5)gl_Position.xy+=vec2(1.2,-.8)*px*2./rs*gl_Position.w;}`
+  // hc: light past what the screen can show keeps its colour's hue (cut channel by channel, Lime would turn yellow)
   const fs = `precision highp float;varying vec3 vn,vl,vc,vw;varying float vs;varying vec2 vu;uniform sampler2D pt;uniform float hp;
 uniform vec4 fx;uniform vec2 mf,fog,cp;uniform float t,sh,gh,px;uniform vec3 ld,bg,fb,eye,pat,k1,k2,k3;
 float ef(float s){return s<0.?0.:s<1.5?fx.y:s<2.5?fx.z:fx.w;}
 float h2(vec2 q){return fract(sin(dot(q,vec2(12.9898,78.233)))*43758.5453);}
+vec3 hc(vec3 c){float m=max(max(c.r,c.g),max(c.b,1.));return mix(c/m,vec3(1.),.5-.5/m);}
 void main(){if(gh>.5){gl_FragColor=vec4(k2,.8);return;}if(sh>.5){gl_FragColor=vec4(bg*.3,mf.y==3.?.8:.45);return;}
 vec3 k=vc;float pu=.5-.5*cos(6.2832*t);
 if(abs(vs+2.)<.5){vec2 c=vw.xz*11.5;float B=fx.x;
@@ -160,22 +162,22 @@ if(abs(vs+2.)<.5){vec2 c=vw.xz*11.5;float B=fx.x;
  float cq=X?cp.x:Bk?cp.y:0.;if(cq>.5&&nn.y>-.5)k=cq<1.5?k1:cq<2.5?k2:k3;
  if(F>7.5&&F<10.5)d=step(.5,d);
  vec3 lit=k*(.5+.52*d)+(1.-k)*.1*(.5+.52*d);
- if(e==6.){vec3 m=step(vec3(.9),abs(vl));if(m.x+m.y+m.z>1.5)lit+=k*.6+.3;}
+ if(e==6.){vec3 m=step(vec3(.9),abs(vl));if(m.x+m.y+m.z>1.5)lit=hc(lit+k*.6+.3);}
  if(e==7.){vec3 vdir=normalize(eye-vw);lit+=pow(max(dot(reflect(-ld,nn),vdir),0.),18.)*.7+vec3(.4)*smoothstep(.08,0.,abs(fract(t)*6.-3.-(vw.x-vw.z)));}
- if(e==1.)lit+=k*.45;
- if(e==2.)lit+=k*.7*pu;
+ if(e==1.)lit=hc(lit+k*.45);
+ if(e==2.)lit=hc(lit+k*.7*pu);
  if(e==3.)lit*=1.-.85*(1.-smoothstep(0.,.06,abs(t-.5)));
  if(e==5.)lit+=vec3(.55)*smoothstep(.12,0.,abs(fract(t)*6.-3.-(vw.x+vw.z)));
  if(e==8.)lit.r+=.25*step(.8,fract(sin(floor(t*14.)*12.9)*437.5));
  vec3 m=step(vec3(.9),abs(vl)),o=step(vec3(.94),abs(vl));float ed=step(1.5,m.x+m.y+m.z);
- if(F==1.)lit+=ed*((X?k2:Bk?k1:k)*.8+.2)+(X||Bk?vec3(0.):k*.2);
+ if(F==1.)lit=hc(lit+ed*((X?k2:Bk?k1:k)*.8+.2)+(X||Bk?vec3(0.):k*.2));
  if(F==2.)lit=mix(lit,vec3(1.),.85*step(1.5,o.x+o.y+o.z));
  if(F==3.)lit*=.62+.5*d;
  vec2 g=gl_FragCoord.xy/px;vec3 m8=step(vec3(.8),abs(vl));
  if(F==9.||F==10.||F==11.)lit=mix(lit,vec3(.06),ed);
  if(F==10.)lit=mix(lit,vec3(.06),.35*step(length(fract(g/3.)-.5),.28));
  if(F==11.)lit=mix(lit,vec3(.06),.22*max(step(fract(g.x/1.8),.2),step(fract(g.y/1.8),.2)));
- if(F==13.)lit=mix(lit+k*.3,vec3(.06),step(1.5,m8.x+m8.y+m8.z));
+ if(F==13.)lit=mix(hc(lit+k*.3),vec3(.06),step(1.5,m8.x+m8.y+m8.z));
  if(F==14.)lit=mix(lit,vec3(1.,.96,.86),.85*max(step(fract(g.x/2.5),.14),step(fract(g.y/2.5),.14)));
  if(F==15.)lit=mix(lit,vec3(.06),.4*step(fract(g.y/1.2),.375));
  if(F==4.)lit+=(h2(floor(gl_FragCoord.xy*.7))-.5)*.18;

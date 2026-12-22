@@ -1,0 +1,59 @@
+/* A K1N0's page (TokenView, AgentPanel) and an artist's page (ArtistView) */
+.tv { grid-template-columns: minmax(0, 1fr); } /* one full-width column: the page lays out its own grid */
+.tv-head { align-items: center; }
+.tv-head__go { margin-left: auto; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.tv-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(360px, 520px); gap: 28px; align-items: start; }
+.tv-main { position: sticky; top: 76px; }
+.tv-side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.tv-card { padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+.tv-you { color: #27e07a; font-weight: 700; }
+.tv-tabs { display: flex; gap: 4px; padding: 4px; border: 1px solid var(--lab-line); border-radius: var(--lab-r-full); background: var(--lab-panel); }
+.tv-tab { flex: 1; height: 36px; border: 0; border-radius: var(--lab-r-full); background: transparent; color: var(--lab-dim); font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; cursor: pointer; }
+.tv-tab[aria-selected='true'] { background: var(--k-yellow); color: var(--k-ink); }
+.tv-tab:focus-visible { outline: 2px solid var(--lab-acc); outline-offset: 2px; }
+.tv-hint { text-align: center; }
+.tv-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.tv-save { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--lab-line); }
+.tv-details { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; align-items: start; }
+.tv-details .tv-onchain img { width: 160px; height: 160px; }
+.tv-details .tv-onchain .lab-btn { align-self: flex-start; }
+.tv-onchain { margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.tv-onchain img { width: 220px; height: 220px; border: 1px solid var(--lab-line); border-radius: var(--lab-r); }
+.tv-colours { display: flex; flex-wrap: wrap; gap: 6px; }
+.tv-colours i { width: 22px; height: 22px; border-radius: var(--lab-r); border: 1px solid var(--lab-line-2); }
+.tv-traits { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.tv-traits li { display: flex; flex-direction: column; padding: 6px 10px; border: 1px solid var(--lab-line); border-radius: var(--lab-r); font-size: 13px; }
+.tv-traits span { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0; text-transform: uppercase; color: var(--lab-faint); }
+.tv-empty { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; }
+/* an artist: their skins, each seen on a K1N0 */
+.ar-stage { max-width: 560px; margin-bottom: 20px; }
+.ar-skins { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.ar-skins li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--lab-line); border-radius: var(--lab-r); }
+.ar-skins li[data-on] { border-color: var(--k-yellow); }
+.ar-skins strong, .ar-skins span { min-width: 0; overflow-wrap: anywhere; }
+.ar-skins li > span { grid-column: 1; color: var(--lab-dim); font-size: 13px; }
+.ar-skins .lab-btn { grid-column: 2; grid-row: 1 / span 2; }
+/* its agent */
+.ag-block { display: flex; flex-direction: column; gap: 10px; }
+.ag-block + .ag-block { padding-top: 14px; border-top: 1px solid var(--lab-line); }
+.ag-block > p { margin: 0; }
+.ag-address { font-family: var(--font-mono); font-size: 13px; overflow-wrap: anywhere; user-select: all; }
+.ag-traits { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+.ag-traits li::first-letter { text-transform: uppercase; }
+.tv .lab-tool__head + .lab-panel { max-width: 640px; }
+@media (max-width: 960px) {
+  .tv-grid { grid-template-columns: 1fr; }
+  .tv-main { position: static; }
+  .tv-stage { width: 100%; }
+  .tv-head__go { margin-left: 0; }
+}
+@media (max-width: 520px) { .tv-tab__n { display: none; } .tv-details { grid-template-columns: 1fr; } }
+.tv-main { display: flex; flex-direction: column; gap: 8px; }
+.tv-stage { aspect-ratio: 1; width: min(100%, calc(100vh - 210px)); width: min(100%, calc(100svh - 210px)); min-width: min(100%, 320px); margin-inline: auto; }
+.tv-stage .k1-piece { height: 100%; }
+.tv-fieldset { display: contents; }
+.tv-history { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 280px; overflow: auto; }
+.tv-history__item { width: 100%; text-align: left; display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border: 1px solid var(--lab-line); border-radius: var(--lab-r); background: transparent; color: var(--lab-text); font: inherit; font-size: 13px; cursor: pointer; }
+.tv-history__item span { color: var(--lab-faint); font-size: 12px; }
+.tv-history__item:hover, .tv-history__item:focus-visible { border-color: var(--lab-acc); }
+.tv-wallet { height: 40px; border: 1px solid var(--lab-line-2); border-radius: var(--lab-r-full); background: var(--lab-bg); color: var(--lab-text); font: inherit; padding: 0 12px; }

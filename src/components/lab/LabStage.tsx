@@ -157,7 +157,7 @@ export default function LabStage() {
       {gl && (
         // one fixed name, its state in aria-pressed (pressed = motion paused)
         <button type="button" className="kl-motion lab-btn lab-btn--sm" aria-pressed={!motion} onClick={toggle}>
-          <span aria-hidden="true">{motion ? '❚❚' : '▶'}</span> Pause motion
+          <span aria-hidden="true">{motion ? '❚❚' : '▶'}</span> <span className="kl-motion__text">Pause motion</span>
         </button>
       )}
     </>

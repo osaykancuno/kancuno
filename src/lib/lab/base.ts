@@ -51,15 +51,6 @@ export const K1N0_PALETTE = [
 export const SWATCHES: readonly string[] = K1N0_PALETTE
 
 // Inside tests for the vector form (canvas units), used to rasterise the K onto a pixel grid
-export function headIndexAt(px: number, py: number): number {
-  // front rows win, as they are drawn last
-  for (let i = HEAD.length - 1; i >= 0; i--) {
-    const h = HEAD[i]
-    if (px >= h.x && px <= h.x + HEAD_W && py >= h.y && py <= h.y + HEAD_H) return i
-  }
-  return -1
-}
-
 export function onBar(px: number, py: number): boolean {
   const r = BAR.thickness / 2
   const half = BAR.length / 2 - r

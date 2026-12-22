@@ -147,7 +147,7 @@ describe('KLabPaintArt · the paint in the image (PNG)', function () {
 
   it('stays light: the image of the heaviest paints', async () => {
     const sizes = []
-    for (const [label, bytes] of [['a real paint', Buffer.from(JSON.parse(fs.readFileSync(path.join(__dirname, '../out/paint/sample.json'), 'utf8')).paint.slice(4), 'hex')],
+    for (const [label, bytes] of [['a real paint', Buffer.from(JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/paint-sample.json'), 'utf8')).paint.slice(4), 'hex')],
       ['noise', Buffer.from(Array.from({ length: 16000 }, (_, i) => Math.floor(rnd(i) * 5) << 5))],
       ['alternating', Buffer.from(Array.from({ length: 16000 }, (_, i) => (1 + (i & 1)) << 5))]]) sizes.push(label + ' ' + (await check(label, bytes)) + ' bytes')
     console.log('      ' + sizes.join(' · '))

@@ -14,7 +14,7 @@ export interface Persona {
   systemPrompt: string
 }
 
-// In palette order (onchain.ts NAMES): what each colour brings
+// In palette order (NAMES in onchain.ts): what each colour brings
 const MOOD = [
   'bright and direct', 'calm and deep', 'playful and warm', 'curious about odd ideas', 'gentle and unhurried', 'steady and measured',
   'clear-headed', 'loyal and thoughtful', 'patient, always growing something', 'bold, quick to take a stand', 'sociable, glad to see you', 'grounded and practical',

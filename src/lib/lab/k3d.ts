@@ -32,8 +32,12 @@ const hash = (k: number) => {
   return x - Math.floor(x)
 }
 const col = (c: string) => new Color(isHex(c) ? c : '#000000')
-/** a → b by t, in sRGB hex (the Dyed and Tinted finishes lay the K1N0's own colours on other blocks) */
-const mixHex = (a: string, b: string, t: number) => '#' + new Color(isHex(a) ? a : '#000000').lerp(new Color(isHex(b) ? b : '#000000'), t).getHexString()
+/** a → b by t, mixed in sRGB as the contract does (three would mix in linear light, far brighter): the Dyed
+ *  and Tinted finishes lay the K1N0's own colours on other blocks */
+const mixHex = (a: string, b: string, t: number) => {
+  const srgb = (h: string) => new Color(isHex(h) ? h : '#000000').convertLinearToSRGB()
+  return '#' + srgb(a).lerp(srgb(b), t).convertSRGBToLinear().getHexString()
+}
 
 // ── Fills → canvas textures (gradients and patterns, same look as the flat renderer) ──
 function paintFill(fill: Fill, region: { x: number; y: number; w: number; h: number }, px: number): HTMLCanvasElement {
@@ -196,7 +200,6 @@ export interface TouchOptions {
   parts: 'all' | 'head' | 'body'
   field: boolean // a voxel field around the K that makes way too
 }
-export const TOUCH_DEFAULT: TouchOptions = { mode: 'push', radius: 1.9, strength: 1.1, ease: 6, parts: 'all', field: true }
 
 export class KRenderer {
   readonly canvas: HTMLCanvasElement
@@ -260,7 +263,6 @@ export class KRenderer {
 
   private o = new Object3D()
   private m = new Matrix4()
-  private q = new Quaternion()
   private ray = new Raycaster()
 
   constructor(canvas?: HTMLCanvasElement) {
@@ -745,7 +747,7 @@ export class KRenderer {
       off.lerp(this.tmpV, a)
     }
     // each bar reacts around the point of the X nearest to the pointer, so both arms can move
-    this.bars.forEach((b, i) => {
+    this.bars.forEach((_, i) => {
       const ang = i === 0 ? BAR_ANGLE : -BAR_ANGLE
       const ux = Math.cos(ang)
       const uz = -Math.sin(ang)

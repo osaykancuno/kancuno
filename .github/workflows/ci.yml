@@ -1,0 +1,66 @@
+# Every push: the site builds, the Lab's transactions still match the live contract, the two 3D engines
+# still show the same colours, and the contracts' tests pass. Nothing here signs, sends or deploys.
+name: CI
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+
+  engines:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: node scripts/engine-check.cjs
+
+  transactions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      # it reads Ethereum through public nodes, which sometimes refuse: three tries, a minute apart
+      - run: for i in 1 2 3; do node scripts/tx-check.cjs && exit 0; sleep 60; done; exit 1
+
+  contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            contracts/package-lock.json
+      - run: npm ci # the paint test runs the site's own encoder
+      - run: npm ci
+        working-directory: contracts
+      - run: npx hardhat compile
+        working-directory: contracts
+      # one process a file: together they need more memory than one has
+      - run: for f in test/*.test.cjs; do echo "── $f"; npx hardhat test --no-compile "$f" || exit 1; done
+        working-directory: contracts
+        env: { NODE_OPTIONS: --max-old-space-size=6144 }

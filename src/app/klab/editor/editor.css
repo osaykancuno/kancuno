@@ -1,0 +1,28 @@
+/* T.01 K Editor */
+/* K Editor, K1N0 mode: four colour slots */
+.k1s-slot { display: grid; grid-template-columns: 92px 1fr; gap: 10px; align-items: center; }
+.k1s-swatches { display: grid; grid-template-columns: repeat(8, 22px); gap: 6px; }
+.k1s-swatches .k1-sw { width: 22px; height: 22px; }
+@media (max-width: 420px) { .k1s-slot { grid-template-columns: 1fr; gap: 6px; } }
+/* phones: the name above its swatches, and the 16 colours in four even rows of four (44 to 56px each) */
+@media (pointer: coarse) and (max-width: 560px) {
+  .k1s-slot { grid-template-columns: 1fr; gap: 8px; }
+  .lab .lab-main .k1s-swatches { grid-template-columns: repeat(4, minmax(44px, 56px)); gap: 12px; }
+  .lab .lab-main .k1s-swatches .k1-sw { width: 100%; height: auto; aspect-ratio: 1; }
+}
+
+.ke-hint { text-align: center; }
+/* phones and tablets in portrait: K1N0 stays in sight under the bar, small, while its controls scroll */
+@media (max-width: 960px) {
+  .ke { display: flex; flex-direction: column; align-items: stretch; gap: 14px; }
+  .ke-hint { display: none; }
+}
+@media (max-width: 960px) and (min-height: 560px) {
+  .ke .lab-tool__stagewrap { position: sticky; top: calc(72px + env(safe-area-inset-top, 0px)); z-index: 2; gap: 8px; margin: 0 calc(-1 * var(--pad)); padding: 8px var(--pad); background: var(--lab-bg); border-bottom: 1px solid var(--lab-line); }
+  .ke .lab-stage { width: min(100%, 34svh); min-width: 0; }
+  .ke .lab-bar { flex-wrap: nowrap; gap: 6px; justify-content: safe center; overflow-x: auto; scrollbar-width: none; }
+  .ke .lab-bar > * { flex-shrink: 0; }
+  .ke .lab-bar .lab-btn--sm { padding: 0 8px; }
+  /* what is focused never hides under the piece */
+  .ke .lab-controls :is(button, input, select, a) { scroll-margin-top: calc(34svh + 210px); }
+}

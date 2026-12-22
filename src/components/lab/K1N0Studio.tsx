@@ -6,14 +6,14 @@
 import { useMemo, useRef, useState } from 'react'
 import { ORIGINAL_LOOK, type KDesign } from '@/lib/lab/design'
 import {
-  BG_FX, cleanName, FINISHES, MOTIONS, isDefaultName, lookFromDesign, coloursFromDesign, dataHex, designFromColours, HEAD_FX, INK, K1N0, NAMES, SLOTS, SPEEDS, validColours, type Colours, type Look,
+  BG_FX, cleanName, FINISHES, MOTIONS, isDefaultName, lookFromDesign, coloursFromDesign, dataHex, designFromColours, fixColours, HEAD_FX, INK, K1N0, NAMES, SLOTS, SPEEDS, validColours, type Colours, type Look,
 } from '@/lib/lab/onchain'
 import { exportJson, exportPng } from '@/lib/lab/export'
 import { parseDesignText } from '@/lib/lab/validate'
 import { useLab } from '@/lib/lab/store'
 import K1N0Piece from './K1N0Piece'
 import { KThumb } from './KArt'
-import { Range, Section, Seg } from './controls'
+import { Group, PhoneTabs, Range, Section, Seg } from './controls'
 import { MintPanel } from './MintDialog'
 import { Zt } from './Zt'
 
@@ -32,14 +32,6 @@ export const K1N0_PRESETS: { name: string; colours: Colours; look: Look }[] = [
   { name: 'Signal', colours: [9, 0, 4, 4], look: L([7, 7, 0, 0], 3) },
 ]
 
-/** The closest valid colours: background never black, coloured blocks never the background */
-export function fixColours(c: Colours): Colours {
-  const out = [...c] as Colours
-  if (out[0] === INK) out[0] = out.slice(1).includes(4) ? 0 : 4
-  for (let i = 1; i < 4; i++) if (out[i] === out[0]) out[i] = out[0] === INK ? 4 : INK
-  return out
-}
-
 const randomK1N0 = (): { colours: Colours; look: Look } => {
   for (;;) {
     const c: Colours = [rnd(0, 15), rnd(0, 15), rnd(0, 15), rnd(0, 15)]
@@ -57,6 +49,11 @@ const randomK1N0 = (): { colours: Colours; look: Look } => {
   }
 }
 
+// phones: the piece stays on top and the controls come one group at a time
+const TABS = [
+  { value: 'colours', label: 'Colours' }, { value: 'look', label: 'Look' }, { value: 'presets', label: 'Presets' }, { value: 'save', label: 'Reveal' }, { value: 'mode', label: 'Mode' },
+] as const
+
 export default function K1N0Studio({ onFree }: { onFree: () => void }) {
   const { design: d, set, undo, redo, canUndo, canRedo, reset } = useLab()
   // the view follows the camera (another tool may have turned it), the effects come from the look
@@ -67,6 +64,7 @@ export default function K1N0Studio({ onFree }: { onFree: () => void }) {
   const [status, setStatus] = useState('')
   const [error, setError] = useState('')
   const file = useRef<HTMLInputElement>(null)
+  const [tab, setTab] = useState<(typeof TABS)[number]['value']>('colours')
 
   const apply = (c: Colours, l: Look, name = d.name, key?: string) => set(x => designFromColours(c, x, l, name), key)
   const setSlot = (slot: number, v: number) => {
@@ -90,7 +88,7 @@ export default function K1N0Studio({ onFree }: { onFree: () => void }) {
   }
 
   return (
-    <div className="lab-tool">
+    <div className="lab-tool ke">
       <div className="lab-tool__head">
         <span className="lab-label">T.01</span>
         <h1 className="lab-tool__title" tabIndex={-1}>K Editor</h1>
@@ -108,15 +106,19 @@ export default function K1N0Studio({ onFree }: { onFree: () => void }) {
           <button type="button" className="lab-btn lab-btn--sm" onClick={() => edit({ yaw: 0, pitch: 74, zoom: 100 })}>Front view</button>
           <button type="button" className="lab-btn lab-btn--sm lab-btn--ghost" onClick={reset}>Reset</button>
         </div>
-        <p className="lab-note" style={{ textAlign: 'center' }}>The contract’s own 3D piece. Drag to look around; the view you reveal is set in Look.</p>
+        <p className="lab-note ke-hint">The contract’s own 3D piece. Drag to look around; the view you reveal is set in Look.</p>
+        <PhoneTabs value={tab} options={TABS} onChange={setTab} />
       </div>
 
       <div className="lab-controls">
+        <Group id="mode" tab={tab}>
         <Section title="Mode">
           <Seg label="Editing" value="k1n0" options={[{ value: 'k1n0', label: 'K1N0 · on-chain ready' }, { value: 'free', label: 'Open remix' }]} onChange={v => { if (v === 'free') onFree() }} />
           <p className="lab-note"><Zt>The X and four blocks of the head are black when a K1N0 is revealed (its holder may paint them later, in K Canvas). Open remix unlocks everything (CC0, not for the reveal).</Zt></p>
         </Section>
+        </Group>
 
+        <Group id="colours" tab={tab}>
         <Section title="Colours">
           <p className="lab-note">Four colours from the 16 of the palette. They are fixed forever at the reveal, and each combination can be revealed once.</p>
           {SLOTS.map((name, slot) => (
@@ -134,7 +136,9 @@ export default function K1N0Studio({ onFree }: { onFree: () => void }) {
             </div>
           ))}
         </Section>
+        </Group>
 
+        <Group id="look" tab={tab}>
         <Section title="Look">
           <p className="lab-note">An effect for each colour, a motion and a finish for the whole K1N0 (made only of its own colours), the speed and the 3D view. It is the first look of your K1N0; after the reveal you can change it on-chain whenever you like.</p>
           <div className="tv-fx">
@@ -166,7 +170,9 @@ export default function K1N0Studio({ onFree }: { onFree: () => void }) {
           <Range label="Height" min={20} max={89} step={1} value={look.pitch} format={v => `${v}°`} onChange={v => edit({ pitch: v }, 'k1-pitch')} />
           <Range label="Zoom" min={60} max={190} step={1} value={look.zoom} format={v => `${v}%`} onChange={v => edit({ zoom: v }, 'k1-zoom')} />
         </Section>
+        </Group>
 
+        <Group id="presets" tab={tab}>
         <Section title="Presets">
           <div className="lab-presets">
             {K1N0_PRESETS.map(p => (
@@ -177,7 +183,9 @@ export default function K1N0Studio({ onFree }: { onFree: () => void }) {
             ))}
           </div>
         </Section>
+        </Group>
 
+        <Group id="save" tab={tab}>
         <Section title="Save & reveal">
           <div className="lab-row">
             <button type="button" className="lab-btn" onClick={() => run('PNG', () => exportPng(d, 2048))} title="A still image of the four colours (the effects play on-chain)">PNG</button>
@@ -189,6 +197,7 @@ export default function K1N0Studio({ onFree }: { onFree: () => void }) {
           {error && <p className="lab-error" role="alert">{error}</p>}
           <MintPanel />
         </Section>
+        </Group>
       </div>
     </div>
   )

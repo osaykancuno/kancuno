@@ -8,7 +8,7 @@ import { parseDesignText } from '@/lib/lab/validate'
 import { CAM_DEFAULT, isDefaultCam } from '@/lib/lab/orbit'
 import { useLab } from '@/lib/lab/store'
 import { KPreview, KThumb } from './KArt'
-import { ColorPick, FillEditor, Range, Section, Seg } from './controls'
+import { ColorPick, FillEditor, Group, PhoneTabs, Range, Section, Seg } from './controls'
 import K1N0Studio, { toK1N0 } from './K1N0Studio'
 import { BG_FX, FINISHES, HEAD_FX, lookFromDesign, mintCheck, MOTIONS, SPEEDS } from '@/lib/lab/onchain'
 import { Zt } from './Zt'
@@ -25,9 +25,15 @@ const BLOCKS = ['Back left', 'Back right', 'Middle left', 'Centre', 'Middle righ
 const chip = (f: Fill) =>
   f.kind === 'solid' ? f.a : f.kind === 'gradient' ? `linear-gradient(135deg, ${f.a}, ${f.b})` : `repeating-linear-gradient(45deg, ${f.a} 0 4px, ${f.b} 4px 8px)`
 
+// phones: K1N0 stays on top and the controls come one group at a time
+const TABS = [
+  { value: 'layers', label: 'Layers' }, { value: 'look', label: 'Look' }, { value: 'presets', label: 'Presets' }, { value: 'save', label: 'Export' }, { value: 'mode', label: 'Mode' },
+] as const
+
 export default function KEditor() {
   const { design: d, set, undo, redo, canUndo, canRedo, reset } = useLab()
   const [part, setPart] = useState<PartId>('head')
+  const [tab, setTab] = useState<(typeof TABS)[number]['value']>('layers')
   const [cube, setCube] = useState(3)
   const [pngSize, setPngSize] = useState(2048)
   const [status, setStatus] = useState('')
@@ -44,6 +50,7 @@ export default function KEditor() {
   const pick = (p: PartId | 'pixels') => {
     if (p === 'pixels') return
     setPart(p)
+    setTab('layers')
   }
 
   const onImport = async (f: File | undefined) => {
@@ -93,7 +100,7 @@ export default function KEditor() {
   const blockColour = (i: number) => (i === 7 ? d.body.fill.a : d.head.useFill ? d.head.fill.a : d.head.cubes[i])
 
   return (
-    <div className="lab-tool">
+    <div className="lab-tool ke">
       <div className="lab-tool__head">
         <span className="lab-label">T.01</span>
         <h1 className="lab-tool__title">K Editor</h1>
@@ -117,18 +124,22 @@ export default function KEditor() {
           )}
           <button type="button" className="lab-btn lab-btn--sm lab-btn--ghost" onClick={reset}>Reset</button>
         </div>
-        <p className="lab-note" style={{ textAlign: 'center' }}>
+        <p className="lab-note ke-hint">
           {d.view === '3d' ? 'Click a part, or choose it in Layers. Drag to turn K1N0, scroll or pinch to zoom.' : 'Click a part of K1N0, or choose it in Layers.'}
         </p>
+        <PhoneTabs value={tab} options={TABS} onChange={setTab} />
       </div>
 
       <div className="lab-controls">
+        <Group id="mode" tab={tab}>
         <Section title="Mode">
           <Seg label="Editing" value="free" options={[{ value: 'k1n0', label: 'K1N0 · on-chain ready' }, { value: 'free', label: 'Open remix' }]}
             onChange={v => { if (v === 'k1n0') toMintMode() }} />
           <p className="lab-note"><Zt>Open remix: everything can change, any colour on any block and every effect of the NFT, CC0, for your own work. K1N0 mode keeps the black X and blocks and the 16 colours, so the design can be revealed exactly as shown.</Zt></p>
         </Section>
+        </Group>
 
+        <Group id="layers" tab={tab}>
         <Section title="Layers">
           <div className="lab-layers">
             {[...PARTS].reverse().map(p => {
@@ -163,7 +174,9 @@ export default function KEditor() {
             </p>
           )}
         </Section>
+        </Group>
 
+        <Group id="layers" tab={tab}>
         <Section title={PARTS.find(p => p.id === part)!.name}>
           {part === 'bg' && (
             <FillEditor k="bg" fill={d.bg.fill} onChange={(f, key) => patch(x => { x.bg.fill = f; x.bg.visible = true }, key)} />
@@ -213,7 +226,9 @@ export default function KEditor() {
             </>
           )}
         </Section>
+        </Group>
 
+        <Group id="look" tab={tab}>
         <Section title="Look" aside={<button type="button" className="lab-btn lab-btn--sm lab-btn--ghost" onClick={() => patch(x => { x.art = undefined })} disabled={!d.art}>All off</button>}>
           <p className="lab-note"><Zt>Every effect of the NFT, on any colour: one for the background and one for each block, a motion and a finish for the whole K1N0.</Zt></p>
           <div className="tv-fx">
@@ -249,9 +264,11 @@ export default function KEditor() {
           <Seg label="Speed" value={String(speed)} options={SPEEDS.map((n, i) => ({ value: String(i), label: n }))} onChange={v => patch(x => { x.anim.period = SPEED_PERIODS[Number(v)] })} />
           <p className="lab-note">Recipes, extra loops and GIF or video export: <Link href="/animate">Animation Bench</Link>.</p>
         </Section>
+        </Group>
 
         {/* the Lab's first effects: the Look above took their place; a design that still uses them shows them, to tune or clear */}
         {legacy && (
+          <Group id="look" tab={tab}>
           <Section title="Older Lab effects" aside={<button type="button" className="lab-btn lab-btn--sm lab-btn--ghost" onClick={() => patch(x => { x.fx = { ...x.fx, glow: 0, glitch: 0, pixel: 0, grain: 0, scan: 0, depth: 0 } })}>Clear</button>}>
             <p className="lab-note">This design was made with the Lab&apos;s first effects. They still work; the Look above has the same ideas as the NFT draws them.</p>
             <Range label="Neon glow" min={0} max={1} value={d.fx.glow} onChange={v => patch(x => { x.fx.glow = v }, 'fx-glow')} />
@@ -261,8 +278,10 @@ export default function KEditor() {
             <Range label="Scanlines" min={0} max={1} value={d.fx.scan} onChange={v => patch(x => { x.fx.scan = v }, 'fx-scan')} />
             <Range label="Depth" min={0} max={1} value={d.fx.depth} onChange={v => patch(x => { x.fx.depth = v }, 'fx-depth')} />
           </Section>
+          </Group>
         )}
 
+        <Group id="presets" tab={tab}>
         <Section title="Presets">
           <div className="lab-presets">
             {PRESETS.map(p => (
@@ -273,7 +292,9 @@ export default function KEditor() {
             ))}
           </div>
         </Section>
+        </Group>
 
+        <Group id="save" tab={tab}>
         <Section title="Save & export">
           <div className="lab-row">
             <label className="lab-label" htmlFor="ke-name">Name</label>
@@ -303,6 +324,7 @@ export default function KEditor() {
             <button type="button" className="lab-btn lab-btn--primary" onClick={toMintMode}><span><Zt>Switch to K1N0 mode</Zt></span></button>
           </div>
         </Section>
+        </Group>
       </div>
     </div>
   )

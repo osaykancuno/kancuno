@@ -37,3 +37,7 @@ next-env.d.ts
 
 # claude code session data
 .claude/
+
+# local work, kept on this computer only: launch videos and the print kit
+/launch/
+/k1n0-print/

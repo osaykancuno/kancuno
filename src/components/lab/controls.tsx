@@ -127,6 +127,19 @@ export function FillEditor({ fill, onChange, k, allowPattern = true }: { fill: F
   )
 }
 
+/** Phones: which group of controls shows (.lab-tabs and .lab-group in lab.css). Wider screens show every
+ *  group and no tabs. */
+export function PhoneTabs<T extends string>({ value, options, onChange }: { value: T; options: readonly { value: T; label: string }[]; onChange: (v: T) => void }) {
+  return (
+    <div className="lab-seg lab-tabs" role="group" aria-label="Controls shown">
+      {options.map(o => <button key={o.value} type="button" aria-pressed={value === o.value} onClick={() => onChange(o.value)}>{o.label}</button>)}
+    </div>
+  )
+}
+export function Group({ id, tab, children }: { id: string; tab: string; children: ReactNode }) {
+  return <div className="lab-group" data-off={id !== tab || undefined}>{children}</div>
+}
+
 export function Section({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) {
   const id = useId()
   return (

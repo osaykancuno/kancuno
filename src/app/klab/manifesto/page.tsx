@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { Zt } from '@/components/lab/Zt'
 import ManifestoFx from '@/components/lab/ManifestoFx'
 import { MANIFESTO, MANIFESTO_DESCRIPTION, MANIFESTO_END } from '@/lib/lab/manifesto'
-import '../landing.css'
+import './manifesto.css'
 
 export const metadata: Metadata = {
   title: 'The K1N0 manifesto',

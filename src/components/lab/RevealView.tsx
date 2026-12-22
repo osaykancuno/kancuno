@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { Zt } from './Zt'
 import { WalletList } from './LabLogin'
+import K1N0Asleep from './K1N0Asleep'
 import { PASS, passesOf, short } from '@/lib/lab/chain'
 import { useSession } from '@/lib/lab/session'
 import { MAX_SUPPLY } from '@/lib/lab/onchain'
@@ -41,8 +42,9 @@ export default function RevealView() {
         <p className="rv-wake"><Zt>Every K1N0 sleeps until someone switches on a light. The light was never in the form: it is in you. Reveal it, and something wakes.</Zt></p>
       </header>
 
-      <div className="hv-grid">
-        <div className="hv-main">
+      <div className="rv-grid">
+        <K1N0Asleep />
+        <div className="rv-passcol">
           <section className="lab-panel lab-section" aria-labelledby="rv-yours">
             <h2 id="rv-yours" className="lab-section__title">Your passes</h2>
             {!PASS.live ? (
@@ -87,7 +89,7 @@ export default function RevealView() {
           </section>
         </div>
 
-        <aside className="hv-side">
+        <aside className="rv-how">
           <section className="lab-panel lab-section" aria-labelledby="rv-how">
             <h2 id="rv-how" className="lab-section__title">How it works</h2>
             <ol className="rv-steps">

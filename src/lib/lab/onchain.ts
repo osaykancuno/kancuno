@@ -7,7 +7,6 @@ import { SPEED_PERIODS, type KDesign } from './design'
 
 export const MAX_SUPPLY = 8362
 export const MINT_PRICE_ETH = '0.0024' // the contract's starting price (the mint dialog reads the live one)
-export const LOGO_ID = 0 // K1N0 #0: the K4NCUN0 logo, minted to the artist with the contract
 
 // The K1N0 palette, same order as KLab.PALETTE and base.ts K1N0_PALETTE
 export const K1N0 = [
@@ -72,13 +71,19 @@ export function nearestIndex(c: string): number {
   })
   return best
 }
-export const nearestK1N0 = (c: string) => K1N0[nearestIndex(c)]
 export const inPalette = (c: string) => K1N0.includes(c.toLowerCase())
 
 /** The contract's rule: background never black; the coloured blocks apart from the background */
 export function validColours(c: Colours): boolean {
   if (c.some(v => !Number.isInteger(v) || v < 0 || v > 15)) return false
   return c[0] !== INK && c.slice(1).every(v => v !== c[0])
+}
+/** The closest valid colours: background never black, coloured blocks never the background */
+export function fixColours(c: Colours): Colours {
+  const out = [...c] as Colours
+  if (out[0] === INK) out[0] = out.slice(1).includes(4) ? 0 : 4
+  for (let i = 1; i < 4; i++) if (out[i] === out[0]) out[i] = out[0] === INK ? 4 : INK
+  return out
 }
 
 export const coloursHex = (c: Colours) => '0x' + c.map(v => v.toString(16).padStart(2, '0')).join('')

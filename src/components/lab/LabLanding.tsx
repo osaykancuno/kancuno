@@ -1,45 +1,10 @@
 'use client'
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
 import { BASE_FILES, baseFile } from '@/lib/lab/base-files'
 import { cloneDesign, defaultDesign, PRESETS, remix, type KDesign } from '@/lib/lab/design'
 import { downloadText } from '@/lib/lab/export'
 import { useLab } from '@/lib/lab/store'
-import { KPreview, KThumb, useReducedMotion } from './KArt'
-
-// Hero: the K cycling through its variations
-export function HeroK() {
-  const reduce = useReducedMotion()
-  const [i, setI] = useState(0)
-  const [stopped, setStopped] = useState(false) // the visitor's choice
-  const [held, setHeld] = useState(false) // hover or focus inside the figure
-  const paused = stopped || held || reduce
-  useEffect(() => {
-    if (paused) return
-    const id = setInterval(() => setI(n => (n + 1) % PRESETS.length), 2600)
-    return () => clearInterval(id)
-  }, [paused])
-  const d = PRESETS[i]
-  return (
-    <figure
-      className="kl-hero__art"
-      onPointerEnter={() => setHeld(true)}
-      onPointerLeave={() => setHeld(false)}
-      onFocus={() => setHeld(true)}
-      onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setHeld(false) }}
-    >
-      <div className="kl-hero__frame">
-        <KPreview design={d} uid="hero" animate paused={stopped} orbit label={`K1N0 in one of its variations: ${d.name}`} />
-      </div>
-      <figcaption className="kl-hero__cap">
-        <span className="lab-label">Variation {String(i + 1).padStart(2, '0')} / {String(PRESETS.length).padStart(2, '0')} · {d.name} · Drag to turn</span>
-        <button type="button" className="lab-btn lab-btn--sm lab-btn--ghost" onClick={() => setStopped(s => !s)}>
-          {stopped ? 'Play' : 'Pause'}
-        </button>
-      </figcaption>
-    </figure>
-  )
-}
+import { KThumb } from './KArt'
 
 export function BaseDownloads() {
   return (

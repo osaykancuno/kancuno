@@ -67,7 +67,7 @@ Set up by the artist in OpenSea Studio (Create a Drop, ERC-721). Price 0.0024 ET
 
 - **Name:** K1N0 Pass
 - **Description:** A K1N0 Pass becomes the K1N0 you design. Mint the pass here, then reveal it in THE K.LAB (k1n0.art/reveal): log in with the wallet that holds it, choose four colours nobody else has, a look, your number from 1 to 8,362 and a title, and press Reveal. One transaction, gas only: the pass goes to THE K.LAB and your K1N0 is minted to you, fully on-chain on Ethereum. Every combination of colours exists once. K1N0 is CC0.
-- **After the drop exists:** its contract address, its deploy block and the drop page go in `src/lib/lab/chain.ts` (PASS_DEPLOYED), and the redeem contract (KLabPassRedeem) is deployed with the pass address and the agent adapter, and approved as a KLab extension.
+- **After the drop exists:** its contract address, its deploy block and the drop page go in `src/lib/lab/chain/config.ts` (PASS_DEPLOYED), and the redeem contract (KLabPassRedeem) is deployed with the pass address and the agent adapter, and approved as a KLab extension.
 
 ## To add when the reveal opens (agents)
 

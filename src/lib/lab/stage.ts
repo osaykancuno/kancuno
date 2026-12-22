@@ -4,13 +4,13 @@
 // the camera and the state of the world, and the world eases from one to the next.
 //
 // The field is three InstancedMeshes (tiles, bars, cubes) moved in the vertex shader, so the
-// CPU only updates uniforms. K1N0 in front is nine clay parts plus its tile, moved on the CPU.
+// CPU only updates uniforms. K1N0 in front is nine clay parts, moved on the CPU.
 // Effects light and move K1N0, they never change its form: parts move as whole blocks.
 
 import {
   AdditiveBlending, BufferGeometry, CanvasTexture, Color, DirectionalLight, DoubleSide, EdgesGeometry, Float32BufferAttribute,
   Fog, Group, HemisphereLight, InstancedBufferAttribute, InstancedMesh, LineBasicMaterial, LineSegments, MathUtils, Matrix4, Mesh,
-  MeshBasicMaterial, MeshLambertMaterial, MeshStandardMaterial, NeutralToneMapping, Object3D, PCFSoftShadowMap, PerspectiveCamera, Plane,
+  MeshBasicMaterial, MeshLambertMaterial, MeshStandardMaterial, NeutralToneMapping, Object3D, PCFSoftShadowMap, PerspectiveCamera, Plane, PlaneGeometry,
   PMREMGenerator, Raycaster, RepeatWrapping, RingGeometry, Scene, SRGBColorSpace, TorusGeometry, Vector2, Vector3, WebGLRenderer,
 } from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
@@ -36,15 +36,16 @@ const zOf = (y: number) => -(y - FLAT_CENTER)
 interface Look {
   cam: [number, number, number]; at: [number, number, number]; shift: number; fog: [number, number]
   dim: number; drain: number; wave: number; explode: number; pads: number; grid: number; spin: number; cycle: number
+  pool: number // the light on the floor under K1N0, so its black blocks stand out from the dark
 }
 const L = (p: Partial<Look> & Pick<Look, 'cam' | 'at' | 'shift' | 'fog'>): Look =>
-  ({ dim: 0, drain: 0, wave: 0.4, explode: 0, pads: 0, grid: 0, spin: 0, cycle: 0, ...p })
+  ({ dim: 0, drain: 0, wave: 0.4, explode: 0, pads: 0, grid: 0, spin: 0, cycle: 0, pool: 1, ...p })
 const LOOKS: Record<Station, Look> = {
   hero: L({ cam: [4.14, 8.56, 13.8], at: [0, 1.0, 0], shift: 0.44, fog: [19, 86], wave: 1, spin: 0.12 }),
   manifesto: L({ cam: [-9.66, 7.18, 9.11], at: [0, 0.85, 0], shift: -0.36, fog: [10, 41], dim: 1, wave: 0.3 }),
-  what: L({ cam: [8.28, 7.18, 10.21], at: [0, 0.7, 0], shift: 0.36, fog: [17, 66], dim: 0.45, wave: 0.45 }),
+  what: L({ cam: [8.28, 7.18, 10.21], at: [0, 0.7, 0], shift: 0.36, fog: [17, 66], dim: 0.45, wave: 0.45, pool: 0.6 }),
   tools: L({ cam: [-7.45, 11.87, 11.87], at: [0, 0.3, 0], shift: -0.36, fog: [19, 80], dim: 0.55, wave: 0.25, pads: 1 }),
-  framework: L({ cam: [9.66, 9.11, 11.32], at: [0, 1.8, 0], shift: 0.36, fog: [17, 63], dim: 0.8, wave: 0, explode: 1, grid: 1 }),
+  framework: L({ cam: [9.66, 9.11, 11.32], at: [0, 1.8, 0], shift: 0.36, fog: [17, 63], dim: 0.8, wave: 0, explode: 1, grid: 1, pool: 0.6 }),
   gallery: L({ cam: [0, 72, 0.04], at: [0, 0, 0], shift: -0.36, fog: [70, 170], wave: 0.15 }),
   mint: L({ cam: [7.6, 7.3, 11.9], at: [0, 0.85, 0], shift: 0.36, fog: [14, 58], drain: 0.985, wave: 0.35, cycle: 1 }),
   how: L({ cam: [-4.2, 18, 24], at: [0, 0, 0], shift: -0.36, fog: [26, 110], wave: 1.4, spin: 0.2 }),
@@ -110,6 +111,22 @@ vec3 kInk = vec3(0.0052, 0.0042, 0.0031);
 diffuseColor.rgb = mix(kInk, diffuseColor.rgb, step(uDrain, vHash));
 diffuseColor.rgb = mix(diffuseColor.rgb, kInk * 0.6, uDim * (1.0 - vLit));
 `
+
+/** A pool of warm light, fading out to nothing before the first K1N0 of the field */
+function poolLight(): CanvasTexture {
+  const c = document.createElement('canvas')
+  c.width = c.height = 256
+  const g = c.getContext('2d')!
+  const grad = g.createRadialGradient(128, 128, 0, 128, 128, 128)
+  grad.addColorStop(0, 'rgb(176, 138, 62)')
+  grad.addColorStop(0.3, 'rgb(136, 104, 44)')
+  grad.addColorStop(0.62, 'rgb(54, 40, 16)')
+  grad.addColorStop(1, 'rgb(0, 0, 0)')
+  g.fillStyle = grad; g.fillRect(0, 0, 256, 256)
+  const t = new CanvasTexture(c)
+  t.colorSpace = SRGBColorSpace
+  return t
+}
 
 function stripes(): CanvasTexture {
   const c = document.createElement('canvas')
@@ -182,6 +199,7 @@ export class LabStage {
   private rings: Mesh[] = []
   private pads: Mesh[] = []
   private grid: LineSegments
+  private pool: Mesh
   private key: DirectionalLight
   private ray = new Raycaster()
   private floorPlane = new Plane(new Vector3(0, 1, 0), 0)
@@ -228,7 +246,7 @@ export class LabStage {
 
     this.buildField(opts.mobile ? 2400 : MAX_SUPPLY)
 
-    // K1N0 in front: clay parts, its tile, a wireframe ghost for the off-chain sketch
+    // K1N0 in front: clay parts and a wireframe ghost for the off-chain sketch
     const mat = (c: string) => this.keep(new MeshStandardMaterial({ color: c, roughness: 0.52, metalness: 0 }))
     this.mats = { ink: mat(K1N0[INK]), centre: mat(K1N0[2]), f1: mat(K1N0[15]), f2: mat(K1N0[15]) }
     this.colours.forEach((c, i) => this.shown[i].set(K1N0[c]))
@@ -250,6 +268,12 @@ export class LabStage {
     // no tile under K1N0: it stands on the dark floor of the Lab, its own background never shows
     this.hero.add(this.body)
     scene.add(this.hero)
+
+    // the floor under it is lit, never K1N0 itself: its colours stay exactly its own
+    this.pool = new Mesh(this.keep(new PlaneGeometry(17, 17)), this.keep(new MeshBasicMaterial({ map: this.keep(poolLight()), transparent: true, blending: AdditiveBlending, depthWrite: false, fog: false, toneMapped: false })))
+    this.pool.rotation.x = -Math.PI / 2
+    this.pool.position.y = 0.004
+    scene.add(this.pool)
 
     // The bridge: a ring of light passing up through K1N0, from sketch to chain
     const scanMat = this.keep(new MeshBasicMaterial({ color: 0xfbc500, transparent: true, opacity: 0, blending: AdditiveBlending, side: DoubleSide, depthWrite: false }))
@@ -410,7 +434,7 @@ export class LabStage {
     const cur = this.cur
     const target = {
       dim: mix(l => l.dim), drain: mix(l => l.drain), wave: mix(l => l.wave), explode: mix(l => l.explode),
-      pads: mix(l => l.pads), grid: mix(l => l.grid), spin: mix(l => l.spin), cycle: mix(l => l.cycle),
+      pads: mix(l => l.pads), grid: mix(l => l.grid), spin: mix(l => l.spin), cycle: mix(l => l.cycle), pool: mix(l => l.pool),
       shift: this.mobile ? 0 : mix(l => l.shift), fogN: mix(l => l.fog[0]), fogF: mix(l => l.fog[1]),
     }
     cur.dim += (target.dim - cur.dim) * ease
@@ -419,6 +443,7 @@ export class LabStage {
     cur.explode += (target.explode - cur.explode) * ease
     cur.pads += (target.pads - cur.pads) * fast
     cur.grid += (target.grid - cur.grid) * ease
+    cur.pool += (target.pool - cur.pool) * ease
     cur.spin = target.spin
     cur.cycle = target.cycle
     cur.shiftX += (target.shift - cur.shiftX) * ease
@@ -565,6 +590,7 @@ export class LabStage {
       ;(pad.material as MeshBasicMaterial).opacity = cur.pads * (i === lit ? 1 : 0.28)
       pad.scale.setScalar(i === lit ? 1.35 + Math.sin(t * 4) * 0.06 : 1)
     })
+    ;(this.pool.material as MeshBasicMaterial).opacity = cur.pool
     ;(this.grid.material as LineBasicMaterial).opacity = cur.grid * 0.32
 
     this.key.target.updateMatrixWorld()

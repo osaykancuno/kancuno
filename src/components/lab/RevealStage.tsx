@@ -11,6 +11,7 @@ import { sfxRevealFlood, sfxRevealIgnite, sfxRevealLand, unlockSfx } from '@/lib
 import K1N0Piece from './K1N0Piece'
 import ShareX from './ShareX'
 import { tokenMarketUrl, txUrl } from '@/lib/lab/chain'
+import '@/app/klab/reveal-stage.css'
 import { ASSEMBLE, type RevealScene } from '@/lib/lab/reveal3d'
 import { Zt } from './Zt'
 

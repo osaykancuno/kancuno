@@ -3,6 +3,7 @@ import { cardPath, labMeta } from '@/lib/lab/meta'
 import { MAX_SUPPLY } from '@/lib/lab/onchain'
 import { Suspense } from 'react'
 import TokenView from '@/components/lab/TokenView'
+import '../token.css'
 
 const ABOUT = 'A K1N0 from THE K.LAB with its own colour combination, fully on-chain on Ethereum. See it in 3D, change its look if you hold it, remix it.'
 

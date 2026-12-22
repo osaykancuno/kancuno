@@ -1,4 +1,4 @@
-// K PAINT in the image, rehearsed on Hardhat's in-process network: renders out/paint/sample.json
+// K PAINT in the image, rehearsed on Hardhat's in-process network: renders test/fixtures/paint-sample.json
 // (a K Canvas paint: density then runs) with KLabArt3D2, through its image (the rows of KLabPaintArt.imageFor
 // compressed into the PNG IDAT chunk KLabPaint keeps), plus a fine-detail paint (one-pixel stripes: the BMP's absolute mode), and checks that
 // without paint the image is KLabArt3D's, byte for byte.
@@ -6,13 +6,13 @@
 const { ethers } = require('hardhat')
 const fs = require('fs'), path = require('path')
 ;(async () => {
-  const s = JSON.parse(fs.readFileSync(path.join(__dirname, '../out/paint/sample.json'), 'utf8'))
+  const s = JSON.parse(fs.readFileSync(path.join(__dirname, '../test/fixtures/paint-sample.json'), 'utf8'))
   const f = n => ethers.getContractFactory(n)
   const bg = await (await f('KLabArtBg')).deploy()
   const art = await (await f('src/KLabArt3D.sol:KLabArt3D')).deploy(await bg.getAddress())
   const pa = await (await f('KLabPaintArt')).deploy()
   const art2 = await (await f('KLabArt3D2')).deploy(await bg.getAddress(), await pa.getAddress())
-  const out = path.join(__dirname, '../out/paint')
+  const out = path.join(__dirname, '../out/paint'); fs.mkdirSync(out, { recursive: true })
   const { idat } = require('../art3d/png-idat.cjs')
   const image = idat(await pa.imageFor('0x' + s.paint.slice(4))).slice(2)
   const fine = Buffer.from(Array.from({ length: 12000 }, (_, i) => ((1 + (i % 4)) << 5))) // 1, 2, 3, 4, 1, ... one pixel each
