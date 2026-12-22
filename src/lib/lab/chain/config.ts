@@ -64,6 +64,17 @@ export const PASS = {
   /** where it is, in words: every page says it through this, so nothing is left to change when it comes out */
   get where(): string { return this.live ? 'on OpenSea' : 'coming soon on OpenSea' },
 }
+
+// The curtain (user, 2026-12-22): until the launch the Lab shows nothing of its on-chain side. While this
+// is closed, /reveal, /mine and /token show one "Coming soon" room (ComingSoon.tsx), the login, K1N0 mode
+// in K Editor and "Paint your K1N0" in K Canvas are away, and every text keeps quiet about the details.
+// It opens by itself with the pass (PASS_DEPLOYED); true here opens it earlier. To rehearse on this
+// computer or a preview: NEXT_PUBLIC_KLAB_ONCHAIN=1.
+const CURTAIN_UP = false
+export const ONCHAIN = {
+  get open(): boolean { return CURTAIN_UP || process.env.NEXT_PUBLIC_KLAB_ONCHAIN === '1' || PASS.live },
+}
+
 // Agents: KLabPassRedeem also registers every K1N0 it reveals as an ERC-8004 agent (through the ERC-8217
 // adapter, bound to the K1N0) and opens its ERC-6551 wallet. On as soon as the pass is.
 export const AGENT = {

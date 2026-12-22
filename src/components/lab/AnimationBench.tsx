@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ANIM_LOOPS, artOf, moves, periodOf, SPEED_PERIODS, withArt, type AnimLoop, type KArtFx, type KDesign } from '@/lib/lab/design'
 import { MOTIONS, SPEEDS } from '@/lib/lab/onchain'
+import { ONCHAIN } from '@/lib/lab/chain'
 import { useLab } from '@/lib/lab/store'
 import { canvasToBlob, downloadBlob, exportJson, renderFrame, slug } from '@/lib/lab/export'
 import { KPreview, useReducedMotion } from './KArt'
@@ -58,7 +59,7 @@ export function AnimationBench() {
 
   const toggleLoop = (l: AnimLoop) =>
     set(d => ({ ...d, anim: { ...d.anim, loops: d.anim.loops.includes(l) ? d.anim.loops.filter(x => x !== l) : ANIM_LOOPS.filter(x => x === l || d.anim.loops.includes(x)) } }))
-  const setRecipe = (fn: (a: KArtFx) => void, ls: AnimLoop[]) => set(d => { const x = withArt(d, fn); return { ...x, anim: { ...x.anim, loops: x.look ? [] : ls } } }) // a K1N0 stays mintable: its motion is its look
+  const setRecipe = (fn: (a: KArtFx) => void, ls: AnimLoop[]) => set(d => { const x = withArt(d, fn); return { ...x, anim: { ...x.anim, loops: ONCHAIN.open && x.look ? [] : ls } } }) // a K1N0 stays mintable: its motion is its look
   const setMotion = (m: number) => set(d => withArt(d, a => { a.motion = m }))
   const setSpeed = (i: number) => set((d): KDesign => (d.look ? { ...d, look: { ...d.look, speed: i } } : { ...d, anim: { ...d.anim, period: SPEED_PERIODS[i] } }))
 
@@ -168,7 +169,7 @@ export function AnimationBench() {
       <div className="lab-controls">
         <section className="lab-panel lab-section" aria-label="Motion">
           <h2 className="lab-section__title">Motion</h2>
-          <p className="lab-note">The motion of the NFT, the same as the Look in the K Editor (where each block gets its own effect too).</p>
+          <p className="lab-note">The motion of the whole figure, the same as the Look in the K Editor (where each block gets its own effect too).</p>
           <div className="tv-fx">
             <label className="tv-fx__row">
               <span>Motion</span>
@@ -190,7 +191,7 @@ export function AnimationBench() {
             ))}
             <button type="button" className="lab-btn lab-btn--sm lab-btn--ghost" onClick={() => setRecipe(NONE, [])}>None</button>
           </div>
-          {!design.look && (
+          {!(ONCHAIN.open && design.look) && (
             <>
               <div className="lab-label">Extra loops</div>
               <div className="ab-loops">

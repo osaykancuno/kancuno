@@ -25,6 +25,7 @@ const CARDS = {
   aura: ['T.08', ['Aura'], 'Keep your PFP. K1N0 stands next to it.', 'k1n0.art/aura'],
   canvas: ['T.09', ['K Canvas'], 'Paint right on K1N0, in 3D.', 'k1n0.art/canvas'],
   focus: ['T.10', ['Focus'], 'A quiet, dark room to make things in.', 'k1n0.art/focus'],
+  soon: ['On-chain', ['Coming soon'], 'Every K1N0 sleeps until someone switches on a light.', 'k1n0.art'],
   reveal: ['Two steps', ['K1N0 Pass'], 'Get it, then reveal the K1N0 you design.', 'k1n0.art/reveal'],
   mine: ['Holders', ['My K1N0'], 'Find your pieces and change their look.', 'k1n0.art/mine'],
   token: ['On-chain', ['K1N0'], '#0 to #8,362. No two with the same colours.', 'k1n0.art/token'],
@@ -197,6 +198,12 @@ async function draw(name) {
       const beam = picture(256, (g, n) => { const l = g.createLinearGradient(0, 0, 0, n); l.addColorStop(0, '#fff'); l.addColorStop(1, '#000'); g.fillStyle = l; g.fillRect(0, 0, n, n) })
       const cone = add(new T.CylinderGeometry(0.25, 3.1, 11, 96, 1, true), glow('#fbc500', 0.3), -0.7, 5.5, -0.5); cone.material.map = beam; cone.rotation.z = -0.125; cone.castShadow = cone.receiveShadow = false
       ring(3.1, 0.05, '#fbc500', 0.55)
+      shot([3.2, 5.4, 11.4], [0, 1.25, 0])
+    },
+    soon() {
+      settle('mint'); S.uniforms.uDrain.value = 1; S.uniforms.uDim.value = 0.94; turn(-0.1)
+      S.key.intensity = 0.32; scene.environmentIntensity = 0.13; S.pool.material.opacity = 0.12
+      ;[[mats.centre, 2], [mats.f1, 15], [mats.f2, 15]].forEach(([m, c]) => { m.color.set(K1N0[c]); m.emissive.set(K1N0[c]).multiplyScalar(0.14) })
       shot([3.2, 5.4, 11.4], [0, 1.25, 0])
     },
     mine() {

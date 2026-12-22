@@ -8,6 +8,7 @@ import { useCallback, useEffect, useRef, useState, type PointerEvent as RPointer
 import { LAB_NEXT, LAB_SECTIONS, LAB_TOOLS } from '@/lib/lab/tools'
 import LabMark from './LabMark'
 import LabLogin from './LabLogin'
+import { ONCHAIN } from '@/lib/lab/chain'
 import { Zt } from './Zt'
 
 export { LAB_TOOLS }
@@ -171,14 +172,14 @@ export default function LabHeader() {
                 onPointerEnter={e => place(e.currentTarget)}
                 onFocus={e => place(e.currentTarget)}
               >
-                <Zt>{s.name}</Zt>
+                <Zt>{s.name}</Zt>{s.id === 'mint' && !ONCHAIN.open && <span className="lab-nav__soon">Soon</span>}
               </Link>
             ))}
           </div>
         </nav>
 
         <div className="lab-head__end">
-          <LabLogin />
+          {ONCHAIN.open && <LabLogin />}
           <Link href="/editor" className="lab-head__go">
             <span className="lab-head__gotext">Open the Lab</span>
             <span aria-hidden="true" className="lab-head__arrow">→</span>
@@ -205,11 +206,11 @@ export default function LabHeader() {
             {LAB_SECTIONS.map((s, i) => (
               <li key={s.id} style={{ '--i': i } as React.CSSProperties}>
                 <Link href={s.page ?? `/#${s.id}`} onClick={() => setSheet(false)}>
-                  <span className="lab-label">0{i + 1}</span><Zt>{s.name}</Zt>
+                  <span className="lab-label">0{i + 1}</span><Zt>{s.name}</Zt>{s.id === 'mint' && !ONCHAIN.open && <span className="lab-soon">Coming soon</span>}
                 </Link>
               </li>
             ))}
-            <li style={{ '--i': 4 } as React.CSSProperties}><Link href="/mine" onClick={() => setSheet(false)}><span className="lab-label">05</span><Zt>My K1N0</Zt></Link></li>
+            {ONCHAIN.open && <li style={{ '--i': 4 } as React.CSSProperties}><Link href="/mine" onClick={() => setSheet(false)}><span className="lab-label">05</span><Zt>My K1N0</Zt></Link></li>}
           </ul>
           <span className="lab-label lab-sheet__title">Tools</span>
           {board}

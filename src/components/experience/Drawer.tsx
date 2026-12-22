@@ -6,7 +6,7 @@ import {
   COMMUNITIES, EXPERIMENTS, KLAB, LINKS, MY_NORMIE, ON_THE_WALL, PROFILE, type Community, type Work,
 } from './content'
 import { LAB_NEXT, LAB_TOOLS } from '@/lib/lab/tools'
-import { PASS } from '@/lib/lab/chain'
+import { ONCHAIN, PASS } from '@/lib/lab/chain'
 import type { DrawerKey } from './Chapters'
 import Sentences from './Sentences'
 import MintWindow from './MintWindow'
@@ -62,9 +62,9 @@ function Body({ k, community }: { k: DrawerKey; community: Community }) {
           {LAB_TOOLS.map(t => <li key={t.href}><strong>{t.name}</strong>: {t.desc}</li>)}
         </ul>
         <p className="k-dtext">Coming: {LAB_NEXT.join(', ')}.</p>
-        <h3 className="k-dsection">The collection</h3>
-        <p className="k-dtext"><Sentences text={KLAB.collection.replace('{where}', PASS.where)} /></p>
-        {KLAB.links.map(x => (
+        <h3 className="k-dsection">{ONCHAIN.open ? 'The collection' : 'On-chain'}</h3>
+        <p className="k-dtext"><Sentences text={ONCHAIN.open ? KLAB.collection.replace('{where}', PASS.where) : KLAB.soon} /></p>
+        {KLAB.links.filter(x => ONCHAIN.open || !x.url.includes('etherscan.io')).map(x => (
           <a key={x.url} href={x.url} target="_blank" rel="noopener noreferrer" className="k-dlink">{x.label} <NewTab /></a>
         ))}
       </>

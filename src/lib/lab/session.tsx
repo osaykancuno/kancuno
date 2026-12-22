@@ -4,7 +4,7 @@
 // the next visit asks that wallet, silently, whether it is still connected (eth_accounts: no popup).
 // Logout forgets it here and, where the wallet allows, ends the connection there too.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
-import { connect, discoverWallets, explain, type WalletInfo } from './chain'
+import { connect, discoverWallets, explain, ONCHAIN, type WalletInfo } from './chain'
 
 const KEY = 'klab:wallet:v1'
 interface Saved { id: string; account: string }
@@ -64,7 +64,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
 
   // a remembered login: once the wallets have announced themselves, ask the same one quietly
   useEffect(() => {
-    if (restored.current || !wallets.length) return
+    if (restored.current || !wallets.length || !ONCHAIN.open) return // closed: no login in the bar, so no way out of one either
     const saved = read()
     if (!saved) { restored.current = true; return }
     const w = wallets.find(x => x.id === saved.id)

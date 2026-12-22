@@ -165,6 +165,7 @@ a.lab-label:hover { color: var(--lab-text); }
   transition: color 0.2s;
 }
 .lab-nav__link:hover, .lab-nav__link[data-on='true'], .lab-nav__link[aria-expanded='true'] { color: var(--lab-text); }
+.lab-nav__soon { padding: 2px 5px; border: 1px dashed var(--lab-line-2); border-radius: var(--lab-r); font-size: 12px; line-height: 1; color: var(--lab-dim); }
 .lab-nav__count { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px; border-radius: var(--lab-r); background: var(--k-yellow); color: var(--k-ink); font-size: 12px; font-weight: 700; }
 .lab-nav__caret { width: 9px; height: 6px; fill: none; stroke: currentColor; stroke-width: 1.6; transition: transform 0.3s var(--ease-out); }
 .lab-nav__link[aria-expanded='true'] .lab-nav__caret { transform: rotate(180deg); }

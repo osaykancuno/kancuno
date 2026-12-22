@@ -12,7 +12,7 @@ import {
   coloursFromDesign, cleanName, isDefaultName, dataHex, FIRST_REVEAL, hasArtistName, INK, K1N0, lookFromDesign, MAX_SUPPLY, mintCheck, mintReady, NAMES, PASS_SUPPLY, SLOTS, validColours, withColours, type Colours,
 } from '@/lib/lab/onchain'
 import {
-  coloursTaken, connect, contractUrl, ensureChain, explain, freeNumbers, KLAB, PASS, passesOf, readMintState, sendReveal,
+  coloursTaken, connect, contractUrl, ensureChain, explain, freeNumbers, KLAB, ONCHAIN, PASS, passesOf, readMintState, sendReveal,
   short, tokenMarketUrl, txUrl, waitMinted, type MintState,
 } from '@/lib/lab/chain'
 import { useLab } from '@/lib/lab/store'
@@ -25,6 +25,7 @@ import '@/app/klab/mint.css'
 import { unlockSfx } from '@/lib/sfx'
 import { WalletList } from './LabLogin'
 import { usePassLive } from './MintSoon'
+import { SoonLine } from './ComingSoon'
 
 type Phase = 'check' | 'connecting' | 'signing' | 'pending' | 'done'
 
@@ -58,8 +59,14 @@ export function MintButton({ className = 'lab-btn lab-btn--primary', onClose }: 
 }
 
 /** The mint rules, live, next to every "Reveal this K1N0" button: whether the design can be minted as
- *  it is, what the mint would change, what must change first, and whether its colours are still free. */
-export function MintPanel({ note, onPassPage, onClose }: { note?: string; onPassPage?: boolean; onClose?: () => void }) {
+ *  it is, what the mint would change, what must change first, and whether its colours are still free.
+ *  While the on-chain side is closed (ONCHAIN), one quiet line instead. */
+interface MintPanelProps { note?: string; onPassPage?: boolean; onClose?: () => void }
+export function MintPanel(props: MintPanelProps) {
+  return ONCHAIN.open ? <MintCheck {...props} /> : <SoonLine />
+}
+
+function MintCheck({ note, onPassPage, onClose }: MintPanelProps) {
   const { design, set } = useLab()
   const check = useMemo(() => mintCheck(design), [design])
   const valid = validColours(check.colours) && !check.problems.length

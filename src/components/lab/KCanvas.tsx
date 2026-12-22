@@ -18,7 +18,7 @@ import { fromProjectFile, loadLocal, saveLocal, toProjectFile, type SaveSlot } f
 import { bake, INK, paintB64, PAINT_DENSITY } from '@/lib/lab/paint/onchain'
 import { viewerHtml as viewerHtml3 } from '@/lib/lab/k1n0-viewer3'
 import { dataHex, decodeLook, lookFromDesign } from '@/lib/lab/onchain'
-import { dataOf, KPAINT } from '@/lib/lab/chain'
+import { dataOf, KPAINT, ONCHAIN } from '@/lib/lab/chain'
 import { useSession } from '@/lib/lab/session'
 import { Zt } from './Zt'
 import type { KPaintView } from '@/lib/lab/paint/k3paint'
@@ -33,6 +33,11 @@ import { AnyColour, BlockColours } from './canvas/ColourPanel'
 import { LayersPanel } from './canvas/LayersPanel'
 import { FreeColours, PickK1N0 } from './canvas/K1N0Panel'
 import { OnChainPanel } from './canvas/OnChainPanel'
+
+/** the mode of the last visit; while the on-chain side is closed there is only the free canvas */
+const savedMode = (): Mode => {
+  try { return ONCHAIN.open && localStorage.getItem(MODE_KEY) === 'kpaint' ? 'kpaint' : 'free' } catch { return 'free' } // private mode
+}
 
 export default function KCanvas() {
   const { design: d, set } = useLab()
@@ -96,7 +101,7 @@ export default function KCanvas() {
 
   // ── Mount: the document, the 3D view, the last artwork ─────────────────────
   useEffect(() => {
-    try { if (localStorage.getItem(MODE_KEY) === 'kpaint') setMode('kpaint') } catch { /* private mode */ }
+    setMode(savedMode())
     setDoc(new PaintDoc())
   }, [])
 
@@ -134,8 +139,7 @@ export default function KCanvas() {
         raf = requestAnimationFrame(loop)
       }
       raf = requestAnimationFrame(loop)
-      let m: Mode = 'free'
-      try { if (localStorage.getItem(MODE_KEY) === 'kpaint') m = 'kpaint' } catch { /* private mode */ }
+      const m = savedMode()
       if (m === 'kpaint') doc.setPaper(INK)
       const saved = await loadLocal(m === 'kpaint' ? 'kpaint' : 'current')
       if (saved && alive) {
@@ -302,10 +306,10 @@ export default function KCanvas() {
         <span className="lab-label">T.09</span>
         <h1 className="lab-tool__title">K Canvas</h1>
         <p className="lab-note"><Zt>{about}</Zt></p>
-        <div className="lab-seg kc-mode" role="group" aria-label="Canvas">
+        {ONCHAIN.open && <div className="lab-seg kc-mode" role="group" aria-label="Canvas">
           <button type="button" aria-pressed={mode === 'free'} onClick={() => switchMode('free')} disabled={!ready || busy}>Free canvas</button>
           <button type="button" aria-pressed={mode === 'kpaint'} onClick={() => switchMode('kpaint')} disabled={!ready || busy}><Zt>Paint your K1N0</Zt></button>
-        </div>
+        </div>}
       </header>
 
       <div className="kc-work">
@@ -415,13 +419,13 @@ export default function KCanvas() {
         </div>
       </div>
 
-      <dialog ref={nftRef} className="kc-nft" aria-label="Your K1N0 as its NFT shows it" onClose={() => setNft('')} onCancel={() => setNft('')}>
+      {ONCHAIN.open && <dialog ref={nftRef} className="kc-nft" aria-label="Your K1N0 as its NFT shows it" onClose={() => setNft('')} onCancel={() => setNft('')}>
         <div className="kc-nft__head">
           <span className="lab-label"><Zt>As the NFT shows it · drag to turn it</Zt></span>
           <button type="button" className="lab-btn lab-btn--sm" onClick={() => nftRef.current?.close()}>Close</button>
         </div>
         {nft && <iframe className="kc-nft__piece" title="Your K1N0 as its NFT shows it" srcDoc={nft} sandbox="allow-scripts" />}
-      </dialog>
+      </dialog>}
 
       <input ref={projRef} type="file" accept=".k1n0art,application/json" hidden onChange={e => { openProject(e.target.files?.[0]); e.target.value = '' }} />
     </div>

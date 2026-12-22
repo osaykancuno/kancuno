@@ -6,7 +6,7 @@ import LabHeader from '@/components/lab/LabHeader'
 import FocusPill from '@/components/lab/FocusPill'
 import { Zt } from '@/components/lab/Zt'
 import { shareImage } from '@/lib/lab/meta'
-import { COLLECTION_URL } from '@/lib/lab/chain'
+import { COLLECTION_URL, ONCHAIN } from '@/lib/lab/chain'
 import './lab.css'
 
 const SHARE = shareImage('lab')
@@ -38,10 +38,10 @@ export default function LabLayout({ children }: { children: React.ReactNode }) {
         <main id="lab-main" className="lab-main">{children}</main>
         <footer className="lab-foot">
           <span className="lab-label"><Zt>THE K.LAB · started by K4NCUN0 · K1N0 is CC0</Zt></span>
-          <span className="lab-label">Create off-chain. Reveal on-chain only if you want.</span>
+          <span className="lab-label">{ONCHAIN.open ? 'Create off-chain. Reveal on-chain only if you want.' : 'Create in your browser, no wallet needed.'}</span>
           <span className="lab-foot__links">
             <Link className="lab-label" href="/manifesto">Manifesto</Link>
-            <a className="lab-label" href={COLLECTION_URL} target="_blank" rel="noopener noreferrer">OpenSea ↗<span className="lab-sr"> (the K1N0 collection, opens in a new tab)</span></a>
+            {ONCHAIN.open && <a className="lab-label" href={COLLECTION_URL} target="_blank" rel="noopener noreferrer">OpenSea ↗<span className="lab-sr"> (the K1N0 collection, opens in a new tab)</span></a>}
             <Link className="lab-label" href="https://www.kancuno.com">kancuno.com</Link>
           </span>
         </footer>

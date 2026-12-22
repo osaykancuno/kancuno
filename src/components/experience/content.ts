@@ -39,6 +39,8 @@ export const KLAB = {
   character: 'Seven head blocks over an X. K1N0 and its base files are public domain under CC0 1.0: anyone may use, remix and sell them, with no permission or credit needed.',
   // {where} is filled from PASS.where, so the copy follows the pass by itself
   collection: '8,361 K1N0 fully on-chain on Ethereum, to reveal in the Lab from a K1N0 Pass {where}. #0 and #1 are the genesis, already minted. Each has four colours of its own that never change, and a look its holder keeps changing for the gas only, kept on-chain with its story.',
+  // until the on-chain side opens (ONCHAIN in lib/lab/chain/config.ts)
+  soon: 'K1N0 on-chain is coming soon. The date will be announced on X.',
   // Rows on the card, each a door into the Lab
   rows: [
     // No collection row until the K1N0 Pass is live (user, 2026-12-21)

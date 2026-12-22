@@ -48,7 +48,7 @@ export function FreeColours({ freeBg, pickBg, colours, setBlock }: {
         ))}
       </div>
       {freeBg && <div className="lab-row"><button type="button" className="lab-btn lab-btn--sm" onClick={() => pickBg('')}>Default background</button></div>}
-      <p className="lab-note">The background shows here while you paint (PNG pictures stay transparent), never on-chain. The blocks can be set in the <Link href="/editor">K Editor</Link> too.</p>
+      <p className="lab-note">The background shows here while you paint (PNG pictures stay transparent). The blocks can be set in the <Link href="/editor">K Editor</Link> too.</p>
     </Section>
   )
 }

@@ -15,6 +15,7 @@ const SHARE = {
   aura: 'Aura: K1N0 in a ring, on the corner of a profile picture',
   canvas: 'K Canvas: a white K1N0 covered in brush strokes',
   focus: 'Focus: K1N0 in a dark room, only its coloured blocks lit',
+  soon: 'K1N0 on-chain, coming soon: K1N0 asleep in the dark',
   reveal: 'K1N0 Pass: a beam of light falls on K1N0 in the dark',
   mine: 'My K1N0: four K1N0, each with its own colours',
   token: 'K1N0: one of thousands, no two alike, seen from above in the crowd',
@@ -26,6 +27,9 @@ export const shareImage = (page: SharePage): ShareImage => ({ url: `/klab/og/${p
 
 /** The share card of a K1N0 (1200×630 PNG): its image, number, title and colours (src/app/klab/card) */
 export const cardPath = (id: number) => `/klab/card/${id}`
+
+/** Metadata of the on-chain pages while they are closed (ONCHAIN): all the same room, so one address for search */
+export const soonMeta = () => labMeta('K1N0 on-chain · Coming soon', 'Every K1N0 sleeps until someone switches on a light. The on-chain side of THE K.LAB is coming soon; until then create, remix and export in the browser, no wallet needed.', '/reveal', 'soon')
 
 /** Metadata of a K.LAB page: its own title, description, address and picture in the link preview too. */
 export function labMeta(title: string, description: string, path: string, image: ShareImage | SharePage): Metadata {

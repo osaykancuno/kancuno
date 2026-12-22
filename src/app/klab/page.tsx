@@ -6,7 +6,7 @@ import { KThumb } from '@/components/lab/KArt'
 import { defaultDesign } from '@/lib/lab/design'
 import { FIRST_REVEAL, K1N0, MAX_SUPPLY, MINT_PRICE_ETH, NAMES, PASS_SUPPLY } from '@/lib/lab/onchain'
 import { MintSoon } from '@/components/lab/MintSoon'
-import { COLLECTION_URL, PASS } from '@/lib/lab/chain'
+import { COLLECTION_URL, ONCHAIN, PASS } from '@/lib/lab/chain'
 import { SHORT } from '@/lib/lab/manifesto'
 import { LAB_NEXT, LAB_TOOLS } from '@/lib/lab/tools'
 import LandingFx from '@/components/lab/LandingFx'
@@ -21,8 +21,9 @@ const TOOLS = LAB_TOOLS
 const NEXT = LAB_NEXT
 
 // phase = where K1N0 stands on its way from sketch to chain while the row is hovered (stage.ts)
-const MODEL = [
-  { layer: 'Off-chain', phase: '0.15', role: 'The Lab', text: 'Create and experiment. Open to everyone, no wallet, no gas. Every tool and every export.' },
+const LAB_ROW = { layer: 'Off-chain', phase: '0.15', role: 'The Lab', text: 'Create and experiment. Open to everyone, no wallet, no gas. Every tool and every export.' }
+const MODEL = !ONCHAIN.open ? [LAB_ROW, { layer: 'On-chain', phase: '0.9', role: 'Coming soon', text: 'Still in the dark, on purpose.' }] : [
+  LAB_ROW,
   { layer: 'Bridge', phase: '0.5', role: 'Reveal this K1N0', text: 'An optional button on every creation: a K1N0 Pass turns the design into a K1N0. Nothing changes if you never press it.' },
   { layer: 'On-chain', phase: '0.9', role: 'K1N0', text: `Your K1N0 in 3D on Ethereum, four colours that are yours alone, and a look you keep changing. ${PASS_SUPPLY.toLocaleString('en')} to reveal.` },
 ]
@@ -55,7 +56,7 @@ export default function LabHome() {
           <p className="kl-lead">
             <Zt>K1N0 is an open character: seven blocks, one X, no owner.</Zt>
             <br />Take it, remix it, animate it and make it yours, with tools that run in the browser.
-            <br />CC0, no wallet needed. Make yours on-chain with a K1N0 Pass, only if you want.
+            <br />CC0, no wallet needed.{ONCHAIN.open && ' Make yours on-chain with a K1N0 Pass, only if you want.'}
           </p>
           <div className="kl-cta">
             <Link href="/editor" className="lab-btn lab-btn--primary">Enter the Lab <span aria-hidden="true">→</span></Link>
@@ -63,7 +64,7 @@ export default function LabHome() {
           </div>
           <p className="kl-prompt lab-label" aria-hidden="true">&gt; Culture belongs to the people who create it_</p>
         </div>
-        <p className="kl-hint"><Zt>{`Around it, ${MAX_SUPPLY.toLocaleString('en')} K1N0, each with colours of its own. Move your pointer over the field.`}</Zt></p>
+        <p className="kl-hint"><Zt>{`Around it, ${ONCHAIN.open ? `${MAX_SUPPLY.toLocaleString('en')} K1N0, each with colours of its own` : 'a crowd of K1N0'}. Move your pointer over the field.`}</Zt></p>
         <a href="#manifesto" className="kl-down lab-label">Scroll into the Lab <span aria-hidden="true">↓</span></a>
       </section>
 
@@ -103,7 +104,7 @@ export default function LabHome() {
             <div className="kl-text">
               <p><Zt>K1N0 is a simple, strong figure: seven blocks for a head, an X for a body. Nobody owns it: it is </Zt><a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener noreferrer">CC0<span className="lab-sr"> (opens in a new tab)</span></a>, anyone can use, remix and sell it.</p>
               <p>Keep it recognisable, then make it yours, in 3D or as a flat vector.</p>
-              <p>Every tool runs in your browser, nothing is uploaded. Creation needs no wallet; a K1N0 Pass is an option, never a requirement.</p>
+              <p>Every tool runs in your browser, nothing is uploaded. Creation needs no wallet{ONCHAIN.open && '; a K1N0 Pass is an option, never a requirement'}.</p>
             </div>
             <dl className="kl-model" aria-label="How the Lab works, off-chain and on-chain">
               {MODEL.map(m => (
@@ -201,7 +202,7 @@ export default function LabHome() {
           <header className="kl-sec__head">
             <span className="lab-label">04 · Gallery Wall <span className="lab-soon">Opening soon</span></span>
             <h2 id="kl-gal" className="kl-h2">Made in the Lab.</h2>
-            <p className="kl-sub">A public wall for every <Zt>K1N0</Zt> made by the community is coming. The revealed ones will carry an On-chain badge.<br />Until then, start from one of these: pick one to open it in the editor.</p>
+            <p className="kl-sub">A public wall for every <Zt>K1N0</Zt> made by the community is coming.{ONCHAIN.open && ' The revealed ones will carry an On-chain badge.'}<br />Until then, start from one of these: pick one to open it in the editor.</p>
           </header>
           <SampleWall />
         </div>
@@ -209,6 +210,19 @@ export default function LabHome() {
 
       {/* ── Mint flow ── */}
       <section className="kl-st kl-st--l" data-stage="mint" id="mint" aria-labelledby="kl-mint">
+        {!ONCHAIN.open ? (
+        <div className="kl-panel" data-n="05">
+          <header className="kl-sec__head">
+            <span className="lab-label">05 · On-chain <span className="lab-soon">Coming soon</span></span>
+            <h2 id="kl-mint" className="kl-h2">Something is waking.</h2>
+            <p className="kl-sub"><Zt>Every K1N0 sleeps until someone switches on a light. This part of the Lab is still in the dark, on purpose.</Zt></p>
+          </header>
+          <div className="kl-cta">
+            <Link href="/reveal" className="lab-btn lab-btn--primary">Look into the dark <span aria-hidden="true">→</span></Link>
+            <a href="https://x.com/OsayKancuno" className="lab-btn" target="_blank" rel="noopener noreferrer">Follow on X <span aria-hidden="true">↗</span><span className="lab-sr"> (opens in a new tab)</span></a>
+          </div>
+        </div>
+        ) : (
         <div className="kl-panel" data-n="05">
           <header className="kl-sec__head">
             <span className="lab-label">05 · K1N0 Pass <MintSoon /></span>
@@ -229,6 +243,7 @@ export default function LabHome() {
             <Link href="/mine" className="lab-btn"><span><Zt>Already hold a K1N0? Change its look</Zt></span> <span aria-hidden="true">→</span></Link>
           </div>
         </div>
+        )}
       </section>
 
       {/* ── How it works ── */}

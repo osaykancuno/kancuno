@@ -8,7 +8,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { ORIGINAL_LOOK } from '@/lib/lab/design'
 import { coloursFrom, coloursFromDesign, dataHex, designFromColours, encodeLook, K1N0, NAMES, SLOTS, type Colours } from '@/lib/lab/onchain'
-import { dataOf, explain, KLAB, ownedBy, short } from '@/lib/lab/chain'
+import { dataOf, explain, KLAB, ONCHAIN, ownedBy, short } from '@/lib/lab/chain'
 import { useSession } from '@/lib/lab/session'
 import { addressIn, canReadWallets, ECHO_MAX, echoLook, echoParts, readCollection, sortSources, walletCollections, type EchoSource, type WalletCursor } from '@/lib/lab/echo'
 import { useLab } from '@/lib/lab/store'
@@ -72,7 +72,7 @@ export default function EchoView() {
     setError('')
     setFilter('')
     setBusy('Reading the wallet… a wallet with many collections can take half a minute.')
-    if (KLAB.live) ownedBy(who).then(ids => { if (!ctl.signal.aborted) setMine([...ids].sort((a, b) => a - b)) }, () => undefined)
+    if (KLAB.live && ONCHAIN.open) ownedBy(who).then(ids => { if (!ctl.signal.aborted) setMine([...ids].sort((a, b) => a - b)) }, () => undefined)
     walletCollections(who, null, ctl.signal).then(r => {
       if (ctl.signal.aborted) return
       setList(sortSources(r.list))
@@ -311,7 +311,7 @@ export default function EchoView() {
               <button type="button" className="lab-btn lab-btn--primary" onClick={useInEditor} disabled={!look}>Use it in the K Editor</button>
               <p className="lab-note">
                 The echo becomes the look of your <Zt>K1N0</Zt> in the Lab, its colours kept.
-                {KLAB.live && <> Hold a <Zt>K1N0</Zt>? Read your wallet above to save the echo on it.</>}
+                {KLAB.live && ONCHAIN.open && <> Hold a <Zt>K1N0</Zt>? Read your wallet above to save the echo on it.</>}
               </p>
             </>
           )}
