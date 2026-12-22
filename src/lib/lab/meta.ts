@@ -1,13 +1,35 @@
 import type { Metadata } from 'next'
 
-/** The share preview image of THE K.LAB (1200×630), served from public/klab. */
-export const LAB_OG_IMAGE = { url: '/klab/og-lab.png', width: 1200, height: 630, alt: 'THE K.LAB: one symbol, infinite variations' }
+// The picture each page shows when its link is shared (1200×630, public/klab/og, made by scripts/og-cards.cjs),
+// and what it shows, for who cannot see it.
+const SHARE = {
+  lab: 'THE K.LAB: one symbol, infinite variations. K1N0 on a lit floor, in a crowd of thousands',
+  manifesto: 'The K1N0 manifesto: K1N0 alone under a warm light, the crowd in the dark',
+  editor: 'K Editor: K1N0 with cyan, magenta and yellow blocks, next to its 16 colours',
+  pixel: 'Pixel Forge: K1N0 built from small square pixels, the last ones still landing',
+  animate: 'Animation Bench: the blocks of K1N0 caught in mid-air',
+  svg: 'SVG Suite: K1N0 as yellow outlines on a blueprint grid',
+  touch: 'Touch Field: the blocks of K1N0 make way around a pointer',
+  wrap: 'Image Wrap: K1N0 dressed in a picture of a sunset',
+  echo: 'Echo: three blocks of K1N0 lit, each sending out rings of its colour',
+  aura: 'Aura: K1N0 in a ring, on the corner of a profile picture',
+  canvas: 'K Canvas: a white K1N0 covered in brush strokes',
+  focus: 'Focus: K1N0 in a dark room, only its coloured blocks lit',
+  reveal: 'K1N0 Pass: a beam of light falls on K1N0 in the dark',
+  mine: 'My K1N0: four K1N0, each with its own colours',
+  token: 'K1N0: one of 8,362, seen from above in the crowd',
+  artist: 'Skins for K1N0: K1N0 painted in stripes of its own colours',
+} as const
+export type SharePage = keyof typeof SHARE
+interface ShareImage { url: string; width: number; height: number; alt: string }
+export const shareImage = (page: SharePage): ShareImage => ({ url: `/klab/og/${page}.jpg`, width: 1200, height: 630, alt: SHARE[page] })
 
 /** The share card of a K1N0 (1200×630 PNG): its image, number, title and colours (src/app/klab/card) */
 export const cardPath = (id: number) => `/klab/card/${id}`
 
-/** Metadata of a K.LAB page: its own title, description and address in the link preview too. */
-export function labMeta(title: string, description: string, path: string, image = LAB_OG_IMAGE): Metadata {
+/** Metadata of a K.LAB page: its own title, description, address and picture in the link preview too. */
+export function labMeta(title: string, description: string, path: string, image: ShareImage | SharePage): Metadata {
+  if (typeof image === 'string') image = shareImage(image)
   const full = `${title} · THE K.LAB`
   return {
     title,

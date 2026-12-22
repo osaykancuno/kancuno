@@ -3,14 +3,17 @@ import Link from 'next/link'
 import { Zt } from '@/components/lab/Zt'
 import ManifestoFx from '@/components/lab/ManifestoFx'
 import { MANIFESTO, MANIFESTO_DESCRIPTION, MANIFESTO_END } from '@/lib/lab/manifesto'
+import { shareImage } from '@/lib/lab/meta'
 import './manifesto.css'
+
+const SHARE = shareImage('manifesto')
 
 export const metadata: Metadata = {
   title: 'The K1N0 manifesto',
   description: MANIFESTO_DESCRIPTION,
   alternates: { canonical: '/manifesto' },
-  openGraph: { type: 'article', url: '/manifesto', title: 'The K1N0 manifesto · THE K.LAB', description: MANIFESTO_DESCRIPTION, images: [{ url: '/klab/og-lab.png', width: 1200, height: 630, alt: 'THE K.LAB' }] },
-  twitter: { card: 'summary_large_image', site: '@OsayKancuno', title: 'The K1N0 manifesto · THE K.LAB', description: MANIFESTO_DESCRIPTION, images: [{ url: '/klab/og-lab.png', alt: 'THE K.LAB' }] },
+  openGraph: { type: 'article', url: '/manifesto', title: 'The K1N0 manifesto · THE K.LAB', description: MANIFESTO_DESCRIPTION, images: [SHARE] },
+  twitter: { card: 'summary_large_image', site: '@OsayKancuno', title: 'The K1N0 manifesto · THE K.LAB', description: MANIFESTO_DESCRIPTION, images: [{ url: SHARE.url, alt: SHARE.alt }] },
 }
 
 export default function ManifestoPage() {

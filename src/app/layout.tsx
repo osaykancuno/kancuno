@@ -144,7 +144,7 @@ const JSON_LD = {
       applicationCategory: 'DesignApplication',
       operatingSystem: 'Web browser',
       isAccessibleForFree: true,
-      image: `${LAB}/klab/og-lab.png`,
+      image: `${LAB}/klab/og/lab.jpg`,
       author: { '@id': PERSON_ID },
     },
     {

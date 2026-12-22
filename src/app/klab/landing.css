@@ -84,7 +84,7 @@ html[data-kl-nogl] .kl-hero { background: url(/klab/k1n0-mark.png) no-repeat rig
 .kl-panel .kl-tool__name { font-size: 18px; }
 .kl-next { margin-top: 14px; }
 .kl-panel .kl-wall { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.kl-panel .kl-steps--four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.kl-panel .kl-steps--two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .kl-panel .kl-steps--five { grid-template-columns: 1fr; }
 .kl-panel .kl-steps--five li { display: grid; grid-template-columns: 34px 120px 1fr; align-items: baseline; gap: 12px; padding: 14px 16px; }
 .kl-panel .kl-process__sheets { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -111,7 +111,7 @@ html[data-kl-nogl] .kl-hero { background: url(/klab/k1n0-mark.png) no-repeat rig
   .kl-panel .kl-steps--five li > span:last-child { grid-column: 2; }
 }
 @media (max-width: 560px) {
-  .kl-panel .kl-tools, .kl-panel .kl-steps--four { grid-template-columns: 1fr; }
+  .kl-panel .kl-tools, .kl-panel .kl-steps--two { grid-template-columns: 1fr; }
   .kl-panel .kl-wall { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .kl-panel .kl-process__sheets { grid-template-columns: 1fr; }
 }
@@ -239,14 +239,14 @@ a.kl-tool:hover { border-color: var(--k-yellow); background: var(--lab-panel-2);
 /* ── Steps ── */
 .kl-steps { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 24px; }
 .kl-steps--five { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-.kl-steps--four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.kl-steps--two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .kl-steps li { display: flex; flex-direction: column; gap: 8px; padding: 18px; background: var(--lab-panel); border: 1px solid var(--lab-line); border-radius: var(--lab-r); }
 .kl-steps__n { font-family: var(--font-mono); font-size: 12px; color: var(--k-yellow); }
 .kl-steps strong { font-size: 18px; font-weight: 800; }
 .kl-steps li > span:last-child { font-size: 14px; line-height: 1.5; color: var(--lab-dim); }
 
-@media (max-width: 1000px) { .kl-steps--five, .kl-steps--four { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 700px) { .kl-steps, .kl-steps--five, .kl-steps--four { grid-template-columns: 1fr; } }
+@media (max-width: 1000px) { .kl-steps--five, .kl-steps--two { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 700px) { .kl-steps, .kl-steps--five, .kl-steps--two { grid-template-columns: 1fr; } }
 
 /* The K1N0 palette */
 .kl-palette { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 6px; }
@@ -412,7 +412,7 @@ html:not([data-fx]) .kl-band__track { animation: kl-run 40s linear infinite; }
   .kl-panel .kl-tool { padding: 12px; }
   .kl-panel .kl-tool__name { font-size: 15px; }
   .kl-panel .kl-tool__desc { font-size: 12px; line-height: 1.4; }
-  .kl-panel .kl-steps--four { grid-template-columns: 1fr; }
+  .kl-panel .kl-steps--two { grid-template-columns: 1fr; }
 }
 /* phones never tilt cards (touch) and keep the band calm */
 @media (hover: none) { .kl-tool, a.kl-tool:hover { transform: none; } }

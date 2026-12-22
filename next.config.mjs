@@ -48,6 +48,8 @@ const nextConfig = {
       // any other host (previews, localhost): the first move, /lab → /klab
       { source: '/lab', destination: '/klab', permanent: true },
       { source: '/lab/:path*', destination: '/klab/:path*', permanent: true },
+      // links shared before 2026-12-22 show this picture
+      { source: '/klab/og-lab.png', destination: '/klab/og/lab.jpg', permanent: true },
     ]
   },
   async rewrites() {

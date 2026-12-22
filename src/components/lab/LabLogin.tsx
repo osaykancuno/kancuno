@@ -69,7 +69,7 @@ export default function LabLogin() {
               <span className="lab-login__addr">{short(account)}</span>
               <nav className="lab-login__links" aria-label="Your account">
                 <Link href="/mine" onClick={() => setOpen(false)}><Zt>My K1N0</Zt></Link>
-                <Link href="/reveal" onClick={() => setOpen(false)}><Zt>My passes · Reveal</Zt></Link>
+                <Link href="/reveal" onClick={() => setOpen(false)}><Zt>K1N0 Pass</Zt></Link>
               </nav>
               <button type="button" className="lab-btn lab-btn--sm lab-login__out" onClick={() => { void logout(); setOpen(false); btn.current?.focus() }}>Logout</button>
             </>

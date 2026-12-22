@@ -9,10 +9,11 @@ Outputs: src/app/icon.svg        flat vector mark (browser tab icon; replaces ic
          src/app/favicon.ico     16/32/48 px, drawn from the same flat mark
          src/app/apple-icon.png  180 px, the 3D logo (home-screen icon)
          public/og.png           1200x630 share image (X, Telegram, WhatsApp...)
-         public/klab/og-lab.png   1200x630 share image of THE K.LAB (/klab), from public/klab/k1n0-mark.png
          src/app/klab/icon.png, apple-icon.png   the icons of /klab (THE K.LAB's own mark)
 
-    python scripts/brand-assets.py lab   # only THE K.LAB share image
+    python scripts/brand-assets.py lab   # only the icons of THE K.LAB
+
+The share images of THE K.LAB, one a page, are made by scripts/og-cards.cjs.
 """
 
 import glob
@@ -198,7 +199,7 @@ def draw_lab_k(size):
 
 
 def figure_mask(fig):
-    """Alpha mask of the figure in a crop of the logo artwork (see write_og_lab)."""
+    """Alpha mask of the figure in a crop of the logo artwork."""
     w, h = fig.size
     px = fig.load()
     a = [[0.0] * w for _ in range(h)]
@@ -245,34 +246,11 @@ def write_lab_icons():
     lab_mark(180, crop=True).save(os.path.join(ROOT, 'src/app/klab/apple-icon.png'), optimize=True)
 
 
-def write_og_lab():
-    W, H = 1200, 630
-    img = Image.new('RGB', (W, H), LAB_BG)
-    art = 450
-    ax, ay = W - 72 - art, (H - art) // 2
-    d = ImageDraw.Draw(img)
-    d.rectangle((ax - 10, ay - 10, ax + art + 9, ay + art + 9), fill=(23, 20, 15))
-    img.paste(lab_mark(art), (ax, ay))
-
-    x0 = 72
-    d.text((x0, 92), 'THE K.LAB  ·  K1N0  ·  CC0', font=font('mono', 22, 700), fill=YELLOW)
-    big = font('display', 68, 900, 116)
-    d.text((x0, 160), 'One symbol.', font=big, fill=CREAM)
-    d.text((x0, 240), 'Infinite', font=big, fill=YELLOW)
-    d.text((x0, 320), 'variations.', font=big, fill=YELLOW)
-    d.text((x0, 460), 'AN OPEN CHARACTER · NO OWNER · NO WALLET', font=font('mono', 18, 600), fill=(190, 184, 166))
-    d.text((x0, 520), 'k1n0.art', font=font('display', 30, 800, 112), fill=CREAM)
-    os.makedirs(os.path.join(ROOT, 'public/klab'), exist_ok=True)
-    img.save(os.path.join(ROOT, 'public/klab/og-lab.png'), optimize=True)
-
-
 if __name__ == '__main__':
     if sys.argv[1:] == ['lab']:
-        write_og_lab()
         write_lab_icons()
-        print('public/klab/og-lab.png, src/app/klab/icon.png, apple-icon.png written')
+        print('src/app/klab/icon.png, apple-icon.png written')
         sys.exit(0)
-    write_og_lab()
     write_lab_icons()
     write_svg()
     write_favicon()

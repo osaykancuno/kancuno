@@ -45,21 +45,21 @@ async function findFreeColours(c: Colours): Promise<Colours | null> {
   return null
 }
 
-export function MintButton({ className = 'lab-btn lab-btn--primary' }: { className?: string }) {
+export function MintButton({ className = 'lab-btn lab-btn--primary', onClose }: { className?: string; onClose?: () => void }) {
   const [open, setOpen] = useState(false)
   // no pass yet: the button says so and opens nothing
   if (!usePassLive()) return <button type="button" className={`${className} lab-btn--soon`} disabled><span>Reveal · Coming soon</span></button>
   return (
     <>
       <button type="button" className={className} onClick={() => setOpen(true)}><span><Zt>Reveal this K1N0</Zt></span></button>
-      {open && <MintDialog onClose={() => setOpen(false)} />}
+      {open && <MintDialog onClose={() => { setOpen(false); onClose?.() }} />}
     </>
   )
 }
 
 /** The mint rules, live, next to every "Reveal this K1N0" button: whether the design can be minted as
  *  it is, what the mint would change, what must change first, and whether its colours are still free. */
-export function MintPanel({ note }: { note?: string }) {
+export function MintPanel({ note, onPassPage, onClose }: { note?: string; onPassPage?: boolean; onClose?: () => void }) {
   const { design, set } = useLab()
   const check = useMemo(() => mintCheck(design), [design])
   const valid = validColours(check.colours) && !check.problems.length
@@ -127,10 +127,10 @@ export function MintPanel({ note }: { note?: string }) {
         <p className="lab-note"><Zt>{`${check.notMinted.join(', ')}: not part of the reveal. After the reveal, give your K1N0 a look on its page: an effect for each colour (glow, pulse, float, neon, metal…), a motion and a finish for the whole K1N0 (neon, toon, pixel, pop art, sketch, riso, stained glass…), the speed and the view.`}</Zt></p>
       )}
       <div className="lab-row">
-        <MintButton />
+        <MintButton onClose={onClose} />
         {passLive
           ? <span className="lab-note">{note ?? `With a K1N0 Pass · gas only · ${design.look ? 'its look comes with it' : 'the 3D view comes with it'}`}<br />Next: choose your number (1–{MAX_SUPPLY.toLocaleString('en')}) and a title.</span>
-          : <span className="lab-note">The K1N0 Pass is coming soon: a pass becomes the K1N0 you design here.<br />Until then, create, remix and export: no wallet needed.</span>}
+          : !onPassPage && <span className="lab-note">The <Link href="/reveal"><Zt>K1N0 Pass</Zt></Link> is coming soon: a pass becomes the <Zt>K1N0</Zt> you design here.<br />Until then, create, remix and export: no wallet needed.</span>}
       </div>
     </div>
   )

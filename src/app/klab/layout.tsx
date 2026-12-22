@@ -5,9 +5,11 @@ import { SessionProvider } from '@/lib/lab/session'
 import LabHeader from '@/components/lab/LabHeader'
 import FocusPill from '@/components/lab/FocusPill'
 import { Zt } from '@/components/lab/Zt'
+import { shareImage } from '@/lib/lab/meta'
 import { COLLECTION_URL } from '@/lib/lab/chain'
 import './lab.css'
 
+const SHARE = shareImage('lab')
 const TITLE = 'THE K.LAB · KANCUNO'
 const DESCRIPTION =
   'K1N0 is an open character with no owner, public domain under CC0. One symbol, infinite variations: create, remix and animate your own K1N0 in the browser, no wallet needed.'
@@ -17,8 +19,8 @@ export const metadata: Metadata = {
   title: { default: TITLE, template: '%s · THE K.LAB' },
   description: DESCRIPTION,
   alternates: { canonical: '/' },
-  openGraph: { type: 'website', siteName: 'THE K.LAB', url: '/', title: TITLE, description: DESCRIPTION, images: [{ url: '/klab/og-lab.png', width: 1200, height: 630, alt: 'THE K.LAB: one symbol, infinite variations' }] },
-  twitter: { card: 'summary_large_image', site: '@OsayKancuno', creator: '@OsayKancuno', title: TITLE, description: DESCRIPTION, images: [{ url: '/klab/og-lab.png', alt: 'THE K.LAB: one symbol, infinite variations' }] },
+  openGraph: { type: 'website', siteName: 'THE K.LAB', url: '/', title: TITLE, description: DESCRIPTION, images: [SHARE] },
+  twitter: { card: 'summary_large_image', site: '@OsayKancuno', creator: '@OsayKancuno', title: TITLE, description: DESCRIPTION, images: [{ url: SHARE.url, alt: SHARE.alt }] },
 }
 
 export default function LabLayout({ children }: { children: React.ReactNode }) {

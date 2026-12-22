@@ -15,10 +15,11 @@ export const LAB_TOOLS = [
 
 export const LAB_NEXT = ['Prompt Lab', 'Gallery Wall', 'K Arcade']
 
-// The stations of the landing a visitor can jump to from the header
+// The stations of the landing a visitor can jump to from the header. page = its own page, where the link
+// goes from everywhere but the landing; the pass always goes to its page, from the landing too.
 export const LAB_SECTIONS = [
-  { id: 'manifesto', name: 'Manifesto' },
-  { id: 'framework', name: 'Base form' },
-  { id: 'gallery', name: 'Gallery' },
-  { id: 'mint', name: 'K1N0 Pass' },
+  { id: 'manifesto', name: 'Manifesto', page: '/manifesto' },
+  { id: 'framework', name: 'Base form', page: null },
+  { id: 'gallery', name: 'Gallery', page: null },
+  { id: 'mint', name: 'K1N0 Pass', page: '/reveal' },
 ] as const

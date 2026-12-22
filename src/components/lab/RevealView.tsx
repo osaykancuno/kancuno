@@ -1,21 +1,23 @@
 'use client'
-// Reveal: where a K1N0 Pass becomes a K1N0. The pass is minted on OpenSea; here the holder logs in,
-// sees their passes and goes to the Lab to design the K1N0 each one becomes. The reveal itself is the
-// "Reveal this K1N0" button next to every design (MintDialog): one transaction, gas only.
+// K1N0 Pass (/reveal): the one page of the pass, in two steps. The pass is minted on OpenSea (step 1);
+// here it becomes the K1N0 the holder designed in the Lab (step 2), with the same check and button that
+// stand next to every design (MintDialog): one transaction, gas only.
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { Zt } from './Zt'
 import { WalletList } from './LabLogin'
 import K1N0Asleep from './K1N0Asleep'
+import { MintPanel } from './MintDialog'
 import { PASS, passesOf, short } from '@/lib/lab/chain'
 import { useSession } from '@/lib/lab/session'
-import { MAX_SUPPLY } from '@/lib/lab/onchain'
+import { MAX_SUPPLY, MINT_PRICE_ETH } from '@/lib/lab/onchain'
 
-const STEPS = [
-  { n: '01', name: 'Get a K1N0 Pass', text: `The pass comes from OpenSea${PASS.live ? '' : ' (coming soon)'}. Every pass is the same: it holds a K1N0 that does not exist yet.` },
-  { n: '02', name: 'Log in here', text: 'With the wallet that holds the pass. The Lab only reads your address.' },
-  { n: '03', name: 'Design it', text: 'Four colours from sixteen, a look, a number from 1 to 8,362 and a title, in any tool of the Lab. Each combination of colours exists once.' },
-  { n: '04', name: 'Reveal', text: 'One transaction, gas only: the pass goes to THE K.LAB, the light goes on and your K1N0 wakes, yours and drawn fully on-chain. If anything is wrong, nothing happens and the pass stays yours.' },
+const TOTAL = MAX_SUPPLY.toLocaleString('en')
+const KNOW = [
+  ['Yours alone', 'Each combination of four colours exists once. You choose the number, from 1 to ' + TOTAL + ', and a title.'],
+  ['Gas only', `The pass costs ${MINT_PRICE_ETH} ETH on OpenSea. The reveal is one transaction, with nothing more to pay than gas.`],
+  ['Safe', 'If anything is wrong, nothing happens and the pass stays yours.'],
+  ['Alive', 'The four colours are fixed forever. Its look can change whenever you like, for the gas only.'],
 ]
 
 export default function RevealView() {
@@ -24,8 +26,8 @@ export default function RevealView() {
   const [error, setError] = useState(false)
   const [run, setRun] = useState(0)
 
+  useEffect(() => setPasses(null), [account]) // another wallet: its own list; a new read keeps the old list until it is in
   useEffect(() => {
-    setPasses(null)
     setError(false)
     if (!account || !PASS.live) return
     let alive = true
@@ -33,69 +35,75 @@ export default function RevealView() {
     return () => { alive = false }
   }, [account, run])
 
+  const getPass = (
+    <div className="lab-row">
+      {PASS.dropUrl && <a className="lab-btn lab-btn--primary" href={PASS.dropUrl} target="_blank" rel="noopener noreferrer">Get a pass on OpenSea ↗<span className="lab-sr"> (opens in a new tab)</span></a>}
+      {account && <Link className="lab-btn" href="/mine"><Zt>My K1N0</Zt></Link>}
+    </div>
+  )
+
   return (
     <div className="lab-tool rv">
       <header className="lab-tool__head">
-        <span className="lab-label">K1N0 Pass</span>
-        <h1 className="lab-tool__title"><Zt>Reveal your K1N0</Zt></h1>
-        <p className="lab-note"><Zt>A K1N0 Pass becomes the K1N0 you design: its four colours, its look, its number. Fixed forever once revealed.</Zt></p>
+        <span className="lab-label">Two steps</span>
+        <h1 className="lab-tool__title"><Zt>K1N0 Pass</Zt></h1>
+        <p className="lab-note"><Zt>Get a pass, then reveal it: it becomes the K1N0 you design.</Zt></p>
         <p className="rv-wake"><Zt>Every K1N0 sleeps until someone switches on a light. The light was never in the form: it is in you. Reveal it, and something wakes.</Zt></p>
       </header>
 
       <div className="rv-grid">
         <K1N0Asleep />
-        <div className="rv-passcol">
-          <section className="lab-panel lab-section" aria-labelledby="rv-yours">
-            <h2 id="rv-yours" className="lab-section__title">Your passes</h2>
-            {!PASS.live ? (
-              <>
-                <p><Zt>The K1N0 Pass is coming soon. The date will be announced on X.</Zt></p>
-                <p className="lab-note">Until then, design your K1N0 in the Lab: no wallet needed. Your design waits for you in this browser.</p>
-                <div className="lab-row">
-                  <Link className="lab-btn lab-btn--primary" href="/editor">Open the K Editor</Link>
-                  <a className="lab-btn" href="https://x.com/OsayKancuno" target="_blank" rel="noopener noreferrer">Follow on X ↗<span className="lab-sr"> (opens in a new tab)</span></a>
-                </div>
-              </>
-            ) : !account ? (
-              <>
-                <p className="lab-note">Log in with the wallet that holds your pass.</p>
-                <WalletList />
-              </>
-            ) : error ? (
-              <p className="lab-error" role="alert">Your passes could not be read right now. <button type="button" className="tv-linkbtn" onClick={() => setRun(r => r + 1)}>Try again</button></p>
-            ) : passes === null ? (
-              <p className="lab-note" role="status">Looking for K1N0 Passes in {short(account)}…</p>
-            ) : passes.length === 0 ? (
-              <>
-                <p><Zt>{`No K1N0 Pass in ${short(account)}.`}</Zt></p>
-                <div className="lab-row">
-                  {PASS.dropUrl && <a className="lab-btn lab-btn--primary" href={PASS.dropUrl} target="_blank" rel="noopener noreferrer">Get a pass on OpenSea ↗<span className="lab-sr"> (opens in a new tab)</span></a>}
-                  <Link className="lab-btn" href="/mine"><Zt>My K1N0</Zt></Link>
-                </div>
-              </>
-            ) : (
-              <>
-                <p><Zt>{`${passes.length} K1N0 ${passes.length === 1 ? 'Pass' : 'Passes'} ready to reveal in ${short(account)}.`}</Zt></p>
-                <ul className="rv-passes">
-                  {passes.slice(0, 24).map((p, i) => <li key={`${p}-${i}`}><span className="lab-label">Pass</span>#{p}</li>)}
-                </ul>
-                <p className="lab-note">Design your K1N0 in any tool, then press <strong>Reveal this K1N0</strong> next to it. One pass is used for each reveal.</p>
-                <div className="lab-row">
-                  <Link className="lab-btn lab-btn--primary" href="/editor">Design and reveal <span aria-hidden="true">→</span></Link>
-                  <Link className="lab-btn" href="/mine"><Zt>My K1N0</Zt></Link>
-                </div>
-              </>
-            )}
-          </section>
-        </div>
+        <section className="rv-get lab-panel lab-section" aria-labelledby="rv-get">
+          <h2 id="rv-get" className="rv-step"><span>1</span>Get a pass</h2>
+          {!PASS.live ? (
+            <>
+              <p><Zt>{`Coming soon on OpenSea, for ${MINT_PRICE_ETH} ETH. The date will be announced on X.`}</Zt></p>
+              <div className="lab-row">
+                <a className="lab-btn" href="https://x.com/OsayKancuno" target="_blank" rel="noopener noreferrer">Follow on X ↗<span className="lab-sr"> (opens in a new tab)</span></a>
+              </div>
+            </>
+          ) : !account ? (
+            <>
+              <p>{`On OpenSea, for ${MINT_PRICE_ETH} ETH. Already hold one? Log in with its wallet.`}</p>
+              {getPass}
+              <WalletList />
+            </>
+          ) : error ? (
+            <p className="lab-error" role="alert">Your passes could not be read right now. <button type="button" className="tv-linkbtn" onClick={() => setRun(r => r + 1)}>Try again</button></p>
+          ) : passes === null ? (
+            <p className="lab-note" role="status">Looking for K1N0 Passes in {short(account)}…</p>
+          ) : passes.length === 0 ? (
+            <>
+              <p><Zt>{`No K1N0 Pass in ${short(account)}.`}</Zt></p>
+              {getPass}
+            </>
+          ) : (
+            <>
+              <p><Zt>{`${passes.length} K1N0 ${passes.length === 1 ? 'Pass' : 'Passes'} ready to reveal in ${short(account)}. One is used for each reveal.`}</Zt></p>
+              <ul className="rv-passes">
+                {passes.slice(0, 24).map((p, i) => <li key={`${p}-${i}`}><span className="lab-label">Pass</span>#{p}</li>)}
+              </ul>
+              <button type="button" className="tv-linkbtn" onClick={() => setRun(r => r + 1)}>Refresh the list</button>
+            </>
+          )}
+        </section>
+
+        <section className="rv-reveal lab-panel lab-section" aria-labelledby="rv-reveal">
+          <h2 id="rv-reveal" className="rv-step"><span>2</span><span><Zt>Reveal your K1N0</Zt></span></h2>
+          <p><Zt>The pass becomes the K1N0 you see here, your design from the Lab. Make it in any tool, no wallet needed.</Zt></p>
+          <div className="lab-row">
+            <Link className={PASS.live ? 'lab-btn' : 'lab-btn lab-btn--primary'} href="/editor">Design it in the K Editor <span aria-hidden="true">→</span></Link>
+          </div>
+          <MintPanel onPassPage onClose={() => setRun(r => r + 1)} />
+        </section>
 
         <aside className="rv-how">
           <section className="lab-panel lab-section" aria-labelledby="rv-how">
-            <h2 id="rv-how" className="lab-section__title">How it works</h2>
-            <ol className="rv-steps">
-              {STEPS.map(s => <li key={s.n}><span className="lab-label">{s.n}</span><strong>{s.name}</strong><span><Zt>{s.text}</Zt></span></li>)}
-            </ol>
-            <p className="lab-note"><Zt>{`${MAX_SUPPLY.toLocaleString('en')} K1N0 in all, plus #0. The pass is the only way to mint one.`}</Zt></p>
+            <h2 id="rv-how" className="lab-section__title">Good to know</h2>
+            <dl className="rv-know">
+              {KNOW.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
+            </dl>
+            <p className="lab-note"><Zt>{`${TOTAL} K1N0 in all, plus #0. The pass is the only way to get a new one.`}</Zt></p>
           </section>
         </aside>
       </div>

@@ -135,7 +135,7 @@ export default function HoldersView() {
                     <p><Zt>No K1N0 in this wallet yet.</Zt></p>
                     <p className="lab-note">Design one in the Lab, no wallet needed. A K1N0 Pass turns your design into a K1N0.</p>
                     <div className="lab-row">
-                      <Link className="lab-btn lab-btn--primary" href="/reveal">Reveal a pass</Link>
+                      <Link className="lab-btn lab-btn--primary" href="/reveal"><Zt>K1N0 Pass</Zt></Link>
                       <Link className="lab-btn" href="/editor">Open the K Editor</Link>
                       <a className="lab-btn" href={collectionUrl()} target="_blank" rel="noopener noreferrer">Browse the collection ↗<span className="lab-sr"> (OpenSea, opens in a new tab)</span></a>
                     </div>

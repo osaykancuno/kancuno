@@ -211,23 +211,21 @@ export default function LabHome() {
       <section className="kl-st kl-st--l" data-stage="mint" id="mint" aria-labelledby="kl-mint">
         <div className="kl-panel" data-n="05">
           <header className="kl-sec__head">
-            <span className="lab-label">05 · K1N0 Pass · Reveal <MintSoon /></span>
+            <span className="lab-label">05 · K1N0 Pass <MintSoon /></span>
             <h2 id="kl-mint" className="kl-h2">Your colours. A look that lives.</h2>
             <p className="kl-sub">{MAX_SUPPLY.toLocaleString('en')} <Zt>K1N0</Zt> in all, fully on-chain on Ethereum. A K1N0 Pass, {PASS.where} for {MINT_PRICE_ETH} ETH, becomes the one you design here. Yours to design, yours to keep changing.</p>
           </header>
-          <ol className="kl-steps kl-steps--four">
-            <li><span className="kl-steps__n">01</span><strong>Create</strong><span><Zt>Make your K1N0 in any tool of the Lab. No wallet needed.</Zt></span></li>
-            <li><span className="kl-steps__n">02</span><strong>Four colours</strong><span>The background, the centre block and the two front blocks, from the 16 below. Each combination exists only once.</span></li>
-            <li><span className="kl-steps__n">03</span><strong><Zt>Reveal this K1N0</Zt></strong><span>Log in with the wallet that holds your pass and pick your number. The Lab checks your colours before you sign. One transaction, gas only: the light goes on, and it wakes.</span></li>
-            <li><span className="kl-steps__n">04</span><strong>Give it a look</strong><span>Effects, a motion, a finish, speed and view, for the gas only, as often as you like. Its colours stay.</span></li>
+          <ol className="kl-steps kl-steps--two">
+            <li><span className="kl-steps__n">01</span><strong>Get a pass</strong><span>On OpenSea. Every pass is the same.</span></li>
+            <li><span className="kl-steps__n">02</span><strong><Zt>Reveal your K1N0</Zt></strong><span>Four colours from the 16 below, each combination only once. One transaction, gas only: the light goes on, and it wakes.</span></li>
           </ol>
           <div className="kl-palette" role="img" aria-label={`The K1N0 palette, 16 colours: ${NAMES.join(', ')}`}>
             {K1N0.map(c => <i key={c} style={{ background: c }} title={c} />)}
           </div>
           <p className="kl-sub">The pass is optional. The Lab works fully without it. Nobody votes on your <Zt>K1N0</Zt>.</p>
           <div className="kl-cta">
-            <a href={COLLECTION_URL} className="lab-btn lab-btn--primary" target="_blank" rel="noopener noreferrer"><span><Zt>See every K1N0 on OpenSea</Zt></span> <span aria-hidden="true">↗</span><span className="lab-sr"> (opens in a new tab)</span></a>
-            <Link href="/reveal" className="lab-btn"><span><Zt>Hold a pass? Reveal it</Zt></span> <span aria-hidden="true">→</span></Link>
+            <Link href="/reveal" className="lab-btn lab-btn--primary"><span><Zt>K1N0 Pass</Zt></span> <span aria-hidden="true">→</span></Link>
+            <a href={COLLECTION_URL} className="lab-btn" target="_blank" rel="noopener noreferrer"><span><Zt>See every K1N0 on OpenSea</Zt></span> <span aria-hidden="true">↗</span><span className="lab-sr"> (opens in a new tab)</span></a>
             <Link href="/mine" className="lab-btn"><span><Zt>Already hold a K1N0? Change its look</Zt></span> <span aria-hidden="true">→</span></Link>
           </div>
         </div>

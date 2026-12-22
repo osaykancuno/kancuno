@@ -11,7 +11,7 @@ const ABOUT = 'A K1N0 from THE K.LAB with its own colour combination, fully on-c
 // it, and the card of a number not minted yet is THE K.LAB's.
 export async function generateMetadata({ searchParams }: { searchParams: Promise<{ id?: string | string[] }> }): Promise<Metadata> {
   const { id } = await searchParams
-  if (typeof id !== 'string' || !/^\d{1,4}$/.test(id) || Number(id) > MAX_SUPPLY) return labMeta('K1N0', ABOUT, '/token')
+  if (typeof id !== 'string' || !/^\d{1,4}$/.test(id) || Number(id) > MAX_SUPPLY) return labMeta('K1N0', ABOUT, '/token', 'token')
   const n = Number(id)
   return labMeta(`K1N0 #${n}`, ABOUT, `/token?id=${n}`, { url: cardPath(n), width: 1200, height: 630, alt: `K1N0 #${n}, drawn by its contract` })
 }

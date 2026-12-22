@@ -165,9 +165,9 @@ export default function LabHeader() {
             {LAB_SECTIONS.map(s => (
               <Link
                 key={s.id}
-                href={s.id === 'manifesto' && !home ? '/manifesto' : `/#${s.id}`}
+                href={s.page && (!home || s.id === 'mint') ? s.page : `/#${s.id}`}
                 className="lab-nav__link"
-                data-on={home ? section === s.id : s.id === 'manifesto' && path === '/manifesto'}
+                data-on={home ? section === s.id : path === s.page}
                 onPointerEnter={e => place(e.currentTarget)}
                 onFocus={e => place(e.currentTarget)}
               >
@@ -204,13 +204,12 @@ export default function LabHeader() {
           <ul className="lab-sheet__sections">
             {LAB_SECTIONS.map((s, i) => (
               <li key={s.id} style={{ '--i': i } as React.CSSProperties}>
-                <Link href={s.id === 'manifesto' ? '/manifesto' : `/#${s.id}`} onClick={() => setSheet(false)}>
+                <Link href={s.page ?? `/#${s.id}`} onClick={() => setSheet(false)}>
                   <span className="lab-label">0{i + 1}</span><Zt>{s.name}</Zt>
                 </Link>
               </li>
             ))}
             <li style={{ '--i': 4 } as React.CSSProperties}><Link href="/mine" onClick={() => setSheet(false)}><span className="lab-label">05</span><Zt>My K1N0</Zt></Link></li>
-            <li style={{ '--i': 5 } as React.CSSProperties}><Link href="/reveal" onClick={() => setSheet(false)}><span className="lab-label">06</span><Zt>Reveal a pass</Zt></Link></li>
           </ul>
           <span className="lab-label lab-sheet__title">Tools</span>
           {board}

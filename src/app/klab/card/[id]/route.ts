@@ -1,7 +1,7 @@
 // k1n0.art/klab/card/N: the link preview of K1N0 #N on X and elsewhere, a 1200×630 PNG with the image the
-// contract draws. A number not minted yet shows THE K.LAB's own preview.
+// contract draws. A number not minted yet shows the picture of all K1N0.
 import { dataOf, isMinted, KLAB, tokenMeta } from '@/lib/lab/chain'
-import { LAB_OG_IMAGE } from '@/lib/lab/meta'
+import { shareImage } from '@/lib/lab/meta'
 import { decodeData, MAX_SUPPLY } from '@/lib/lab/onchain'
 import { cardPng } from '@/lib/lab/card'
 
@@ -9,7 +9,7 @@ export const maxDuration = 30
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms))
 // a number not minted (yet): cached briefly at the edge, so looping over ids cannot burn function time and RPC
 // quota, while a K1N0 revealed a moment ago still gets its own card within half a minute
-const lab = () => new Response(null, { status: 307, headers: { location: LAB_OG_IMAGE.url, 'cache-control': 'public, max-age=0, s-maxage=30' } })
+const lab = () => new Response(null, { status: 307, headers: { location: shareImage('token').url, 'cache-control': 'public, max-age=0, s-maxage=30' } })
 
 export async function GET(_: Request, { params }: { params: Promise<{ id: string }> }) {
   const raw = (await params).id

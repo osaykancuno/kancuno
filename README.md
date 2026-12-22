@@ -28,6 +28,7 @@ npm install
 npm run dev                  # http://localhost:3000, THE K.LAB at /klab
 npm run build
 node scripts/tx-check.cjs    # the Lab's transactions against the live contract, read only: nothing is sent
+node scripts/og-cards.cjs     # makes the picture each page of the Lab shows when its link is shared (needs Chrome)
 node scripts/engine-check.cjs # the contract's 3D piece and the tools' 3D show the same colours (needs Chrome)
 ```
 
