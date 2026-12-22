@@ -5,6 +5,7 @@ import { MOTIONS, SPEEDS } from '@/lib/lab/onchain'
 import { ONCHAIN } from '@/lib/lab/chain'
 import { useLab } from '@/lib/lab/store'
 import { canvasToBlob, downloadBlob, exportJson, renderFrame, slug } from '@/lib/lab/export'
+import { exportVideo, videoSupport } from '@/lib/lab/video'
 import { KPreview, useReducedMotion } from './KArt'
 import { CAM_DEFAULT, isDefaultCam } from '@/lib/lab/orbit'
 import { MintPanel } from './MintDialog'
@@ -51,7 +52,7 @@ export function AnimationBench() {
   useEffect(() => { if (reduced) setPlaying(false) }, [reduced])
 
   useEffect(() => {
-    setCanVideo(typeof MediaRecorder !== 'undefined' && typeof HTMLCanvasElement.prototype.captureStream === 'function' && ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4'].some(m => MediaRecorder.isTypeSupported(m)))
+    setCanVideo(!!videoSupport())
   }, [])
 
   const t = pos * period
@@ -111,7 +112,6 @@ export function AnimationBench() {
   })
 
   const exportVid = () => guard('video', 'Preparing video', async ac => {
-    const { exportVideo } = await import('@/lib/lab/video')
     const { blob, ext } = await exportVideo(design, {
       signal: ac.signal,
       onProgress: p => announce(p, pct => `${p < 0.5 ? 'Preparing' : 'Recording'} video… ${pct}%`),

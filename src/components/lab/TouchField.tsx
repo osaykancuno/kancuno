@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useLab } from '@/lib/lab/store'
 import { moves } from '@/lib/lab/design'
 import { downloadBlob, slug } from '@/lib/lab/export'
+import { videoSupport } from '@/lib/lab/video'
 import type { KRenderer, TouchMode, TouchOptions } from '@/lib/lab/k3d'
 import { attachOrbit, CAM_DEFAULT, isDefaultCam, keyCam, type Cam, type Orbit } from '@/lib/lab/orbit'
 import { Range, Section, Seg } from './controls'
@@ -173,10 +174,10 @@ export default function TouchField() {
   const record = async () => {
     const el = canvas.current
     if (!el || recording) return
-    const mime = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4'].find(m => typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(m))
-    if (!mime || typeof el.captureStream !== 'function') { setStatus('This browser cannot record video.'); return }
+    const video = videoSupport()
+    if (!video) { setStatus('This browser cannot record video.'); return }
     const stream = el.captureStream(30)
-    const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 8_000_000 })
+    const rec = new MediaRecorder(stream, { mimeType: video.mime, videoBitsPerSecond: 8_000_000 })
     const parts: Blob[] = []
     rec.ondataavailable = e => { if (e.data.size) parts.push(e.data) }
     const done = new Promise<void>(res => { rec.onstop = () => res(); rec.onerror = () => res() })
@@ -190,7 +191,7 @@ export default function TouchField() {
     await done
     setRecording(0)
     if (!parts.length) { setStatus('Nothing was recorded.'); return }
-    downloadBlob(new Blob(parts, { type: mime.split(';')[0] }), `${slug(design.name)}-touch.${mime.includes('mp4') ? 'mp4' : 'webm'}`)
+    downloadBlob(new Blob(parts, { type: video.mime.split(';')[0] }), `${slug(design.name)}-touch.${video.ext}`)
     setStatus('Clip saved.')
   }
 

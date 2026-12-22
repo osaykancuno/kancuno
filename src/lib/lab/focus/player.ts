@@ -44,11 +44,43 @@ let timer = 0
 let spectrum = new Uint8Array(0)
 const loud = (v: number) => v * v // a slider that feels even
 
+// iPhone and iPad: a page's sound counts as "ambient" unless it says otherwise, and the silent switch mutes
+// it. Focus is a music player, so while it plays it asks for "playback", as a song or a video does (Safari
+// 16.4 on, nobody else has this). Given back at rest: the small interface sounds stay polite.
+function speak(on: boolean) {
+  const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession
+  if (session) try { session.type = on ? 'playback' : 'auto' } catch { /* the phone keeps its own rule */ }
+}
+
+// A call, another app or a locked screen can take the sound away while a frequency is on. It comes back by
+// itself when the page is seen again; where the phone wants a tap for that, the next one anywhere does it.
+let cut = false, asked = false, back = -1e9 // taken away; a tap on the control already asked for it; when it came back
+const settled = () => { cut = asked = false; back = -1e9 }
+function wake() {
+  const c = ctx
+  if (!c || !state.playing) return
+  if (c.state !== 'running') { void c.resume().catch(() => undefined); return }
+  // Safari can also say "running" with its clock stopped: off and on again
+  const was = c.currentTime
+  setTimeout(() => {
+    if (state.playing && c.state === 'running' && c.currentTime === was) void c.suspend().then(() => c.resume()).catch(() => undefined)
+  }, 500)
+}
+function watch(c: AudioContext) {
+  c.addEventListener('statechange', () => {
+    if (c.state !== 'running') { if (state.playing && c.currentTime > 0) cut = true } else if (cut) { settled(); back = performance.now() }
+  })
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) wake() })
+  addEventListener('pageshow', wake)
+  for (const e of ['pointerup', 'keydown']) addEventListener(e, () => { if (cut) wake() })
+}
+
 function open(): AudioContext | null {
   if (ctx) return ctx
   const AC = window.AudioContext ?? (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
   if (!AC) return null
   ctx = new AC({ latencyHint: 'playback' })
+  watch(ctx)
   master = ctx.createGain()
   master.gain.value = loud(state.volume)
   const guard = ctx.createDynamicsCompressor()
@@ -88,14 +120,15 @@ function leave() {
   voice.stop(t + FADE)
   setTimeout(() => gain.disconnect(), FADE * 1000 + 300)
 }
-const finish = () => { leave(); set({ playing: false, endsAt: 0, finished: true }); rest() }
+const finish = () => { settled(); leave(); set({ playing: false, endsAt: 0, finished: true }); rest() }
 // with nothing playing the sound card is let go, after the last tail has faded
 let resting = 0
-const rest = () => { clearTimeout(resting); resting = window.setTimeout(() => { if (!state.playing) ctx?.suspend().catch(() => undefined) }, 7000) }
+const rest = () => { clearTimeout(resting); resting = window.setTimeout(() => { if (!state.playing) void ctx?.suspend().then(() => { if (!state.playing) speak(false) }).catch(() => undefined) }, 7000) }
 
 export const focus = {
   /** false when this browser has no Web Audio */
   play(): boolean {
+    speak(true) // before the sound card opens
     const c = open()
     if (!c) return false
     clearTimeout(resting)
@@ -104,8 +137,12 @@ export const focus = {
     set({ playing: true, finished: false, endsAt: state.session ? Date.now() + state.session * 60_000 : 0 })
     return true
   },
-  pause() { leave(); set({ playing: false, endsAt: 0 }); rest() },
-  toggle() { return state.playing ? (focus.pause(), true) : focus.play() },
+  pause() { settled(); leave(); set({ playing: false, endsAt: 0 }); rest() },
+  toggle() {
+    // on, but the phone took the sound away: this tap brings it back instead of pausing (a second one pauses)
+    if (state.playing && ((cut && !asked) || performance.now() - back < 500)) { wake(); asked = true; back = -1e9; return true }
+    return state.playing ? (focus.pause(), true) : focus.play()
+  },
   tune(index: number) {
     const n = FREQUENCIES.length, i = ((index % n) + n) % n
     if (i === state.index) return

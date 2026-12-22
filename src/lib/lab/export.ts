@@ -13,7 +13,7 @@ export function downloadBlob(blob: Blob, filename: string) {
   document.body.appendChild(a)
   a.click()
   a.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 2000)
+  setTimeout(() => URL.revokeObjectURL(url), 60_000) // an iPhone asks first: the file must still be there when the answer comes
 }
 
 export const downloadText = (text: string, filename: string, type: string) =>

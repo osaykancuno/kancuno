@@ -1,4 +1,4 @@
-// Video export (WebM, or MP4 where that is all the browser offers). Browser only: call from event handlers.
+// Video export (WebM; MP4 on iPhone, iPad and Safari, or where that is all the browser offers). Browser only: call from event handlers.
 import { periodOf, type KDesign } from './design'
 import { renderFrame } from './export'
 
@@ -13,7 +13,9 @@ export function videoSupport(): { mime: string; ext: string } | null {
   if (typeof window === 'undefined' || typeof MediaRecorder === 'undefined') return null
   if (typeof HTMLCanvasElement === 'undefined' || typeof HTMLCanvasElement.prototype.captureStream !== 'function') return null
   if (typeof createImageBitmap !== 'function') return null
-  return CANDIDATES.find(c => MediaRecorder.isTypeSupported(c.mime)) ?? null
+  // Safari can write WebM too since 18.4, but an iPhone cannot keep one in Photos: MP4 first there
+  const list = /^Apple/.test(navigator.vendor) ? [...CANDIDATES].reverse() : CANDIDATES
+  return list.find(c => MediaRecorder.isTypeSupported(c.mime)) ?? null
 }
 
 export interface VideoOptions {
