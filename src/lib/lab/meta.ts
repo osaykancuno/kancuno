@@ -17,7 +17,7 @@ const SHARE = {
   focus: 'Focus: K1N0 in a dark room, only its coloured blocks lit',
   reveal: 'K1N0 Pass: a beam of light falls on K1N0 in the dark',
   mine: 'My K1N0: four K1N0, each with its own colours',
-  token: 'K1N0: one of 8,362, seen from above in the crowd',
+  token: 'K1N0: one of thousands, no two alike, seen from above in the crowd',
   artist: 'Skins for K1N0: K1N0 painted in stripes of its own colours',
 } as const
 export type SharePage = keyof typeof SHARE

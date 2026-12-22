@@ -10,11 +10,11 @@ import K1N0Asleep from './K1N0Asleep'
 import { MintPanel } from './MintDialog'
 import { PASS, passesOf, short } from '@/lib/lab/chain'
 import { useSession } from '@/lib/lab/session'
-import { MAX_SUPPLY, MINT_PRICE_ETH } from '@/lib/lab/onchain'
+import { FIRST_REVEAL, MAX_SUPPLY, MINT_PRICE_ETH, PASS_SUPPLY } from '@/lib/lab/onchain'
 
-const TOTAL = MAX_SUPPLY.toLocaleString('en')
+const LAST = MAX_SUPPLY.toLocaleString('en')
 const KNOW = [
-  ['Yours alone', 'Each combination of four colours exists once. You choose the number, from 1 to ' + TOTAL + ', and a title.'],
+  ['Yours alone', `Each combination of four colours exists once. You choose the number, from ${FIRST_REVEAL} to ${LAST}, and a title.`],
   ['Gas only', `The pass costs ${MINT_PRICE_ETH} ETH on OpenSea. The reveal is one transaction, with nothing more to pay than gas.`],
   ['Safe', 'If anything is wrong, nothing happens and the pass stays yours.'],
   ['Alive', 'The four colours are fixed forever. Its look can change whenever you like, for the gas only.'],
@@ -103,7 +103,7 @@ export default function RevealView() {
             <dl className="rv-know">
               {KNOW.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
             </dl>
-            <p className="lab-note"><Zt>{`${TOTAL} K1N0 in all, plus #0. The pass is the only way to get a new one.`}</Zt></p>
+            <p className="lab-note"><Zt>{`${PASS_SUPPLY.toLocaleString('en')} K1N0 to reveal, #${FIRST_REVEAL} to #${LAST}, only from a pass. #0 and #1 are the genesis of K1N0, minted by the artist.`}</Zt></p>
           </section>
         </aside>
       </div>

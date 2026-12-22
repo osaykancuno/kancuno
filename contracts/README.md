@@ -1,6 +1,6 @@
 # THE K.LAB · K1N0 contracts
 
-The K1N0 collection on Ethereum: 8,362 K1N0 (plus #0), each with a combination of four colours that exists only once.
+The K1N0 collection on Ethereum: 8,363 K1N0, #0 to #8362 (#0 and #1 are the genesis, minted by the artist; the other 8,361 are revealed from passes), each with a combination of four colours that exists only once.
 
 ## What is in use
 

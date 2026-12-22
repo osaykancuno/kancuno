@@ -1,0 +1,28 @@
+{
+  "name": "THE K.LAB",
+  "short_name": "THE K.LAB",
+  "description": "One symbol, infinite variations: create, remix and animate your own K1N0 in the browser.",
+  "id": "/",
+  "start_url": "/",
+  "display": "browser",
+  "background_color": "#0f0d0a",
+  "theme_color": "#0f0d0a",
+  "icons": [
+    {
+      "src": "/klab/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/klab/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/klab/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

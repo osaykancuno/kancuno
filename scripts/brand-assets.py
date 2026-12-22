@@ -9,7 +9,9 @@ Outputs: src/app/icon.svg        flat vector mark (browser tab icon; replaces ic
          src/app/favicon.ico     16/32/48 px, drawn from the same flat mark
          src/app/apple-icon.png  180 px, the 3D logo (home-screen icon)
          public/og.png           1200x630 share image (X, Telegram, WhatsApp...)
-         src/app/klab/icon.png, apple-icon.png   the icons of /klab (THE K.LAB's own mark)
+         public/icons/           192/512 px, home-screen icons on Android (kancuno.webmanifest)
+         src/app/klab/icon.png, apple-icon.png, public/klab/favicon.ico, icon-*.png, maskable-512.png
+                                 the icons of k1n0.art (THE K.LAB's own mark; klab/klab.webmanifest)
 
     python scripts/brand-assets.py lab   # only the icons of THE K.LAB
 
@@ -88,19 +90,53 @@ def write_favicon():
     base.save(os.path.join(ROOT, 'src/app/favicon.ico'), sizes=[(s, s) for s in sizes])
 
 
-def logo_figure():
-    """The 3D logo cropped to the figure, on its own yellow (no corner bars)."""
+def logo_cut(scale):
+    """The 3D logo at `scale`, with the mask that lifts the figure and its whole shadow off the render's
+    yellow (no crop edge); the frame's corner bars fade out."""
     logo = Image.open(os.path.join(ROOT, 'public/kancuno-logo.png')).convert('RGB')
-    return logo.crop((88, 18, 312, 362))  # x 224 wide, y 344 tall: the figure only
+    logo = logo.resize((round(logo.width * scale), round(logo.height * scale)), Image.LANCZOS)
+    mask = Image.new('L', logo.size)
+    px, mp, c = logo.load(), mask.load(), 200 * scale
+    for y in range(logo.height):
+        for x in range(logo.width):
+            r, g, b = px[x, y]
+            key = (((r - 251) ** 2 + (g - 197) ** 2 + b ** 2) ** 0.5 - 22) * 4
+            frame = (272 - (abs(x - c) + abs(y - c)) / scale) / 32  # the bars start 280 px from the centre
+            mp[x, y] = round(max(0, min(255, key)) * max(0, min(1, frame)))
+    return logo, mask
+
+
+def logo_square(side, height):
+    """The 3D logo on its yellow, the figure `height` (0-1) of the side."""
+    s = side * height / 344  # the figure is 344 px tall in the render, its middle at (200, 190)
+    fig, mask = logo_cut(s)
+    canvas = Image.new('RGB', (side, side), YELLOW)
+    canvas.paste(fig, (round(side / 2 - 200 * s), round(side / 2 - 190 * s)), mask)
+    return canvas
 
 
 def write_apple_icon():
-    fig = logo_figure()
-    side = 420
-    canvas = Image.new('RGB', (side, side), YELLOW)
-    fig_s = fig.resize((round(fig.width * 1.05), round(fig.height * 1.05)), Image.LANCZOS)
-    canvas.paste(fig_s, ((side - fig_s.width) // 2, (side - fig_s.height) // 2))
-    canvas.resize((180, 180), Image.LANCZOS).save(os.path.join(ROOT, 'src/app/apple-icon.png'))
+    logo_square(360, 0.86).resize((180, 180), Image.LANCZOS).save(os.path.join(ROOT, 'src/app/apple-icon.png'), optimize=True)
+
+
+def write_app_icons():
+    """The home-screen icons of kancuno.com on Android (public/kancuno.webmanifest)."""
+    out = os.path.join(ROOT, 'public/icons')
+    os.makedirs(out, exist_ok=True)
+    big = logo_square(512, 0.86)
+    rounded(big).save(os.path.join(out, 'icon-512.png'), optimize=True)
+    rounded(big.resize((192, 192), Image.LANCZOS)).save(os.path.join(out, 'icon-192.png'), optimize=True)
+    logo_square(512, 0.66).save(os.path.join(out, 'maskable-512.png'), optimize=True)  # Android cuts it to a circle
+
+
+def rounded(img, r=0.22):
+    """The same picture with round corners, as the mark in the sites' own headers."""
+    w = img.width
+    m = Image.new('L', (w * 4, w * 4), 0)
+    ImageDraw.Draw(m).rounded_rectangle((0, 0, w * 4 - 1, w * 4 - 1), radius=r * w * 4, fill=255)
+    out = img.convert('RGBA')
+    out.putalpha(m.resize((w, w), Image.LANCZOS))
+    return out
 
 
 def font(kind, size, weight=900, width=125):
@@ -124,24 +160,12 @@ def font(kind, size, weight=900, width=125):
 def write_og():
     W, H = 1200, 630
     img = Image.new('RGB', (W, H), YELLOW)
-    fig = logo_figure()
 
-    # The 3D figure on the right, cut out from the render with feathered edges
-    fh = 520
-    fw = round(fig.width * fh / fig.height)
-    fig = fig.resize((fw, fh), Image.LANCZOS).filter(ImageFilter.UnsharpMask(radius=1.2, percent=50))
-    # Key out the render's yellow: pure background becomes transparent, the soft
-    # shadow stays as a partial overlay, the figure stays opaque
-    keyed = Image.new('L', (fw, fh))
-    keyed.putdata([
-        max(0, min(255, round((((r - 251) ** 2 + (g - 197) ** 2 + b ** 2) ** 0.5 - 22) * 4)))
-        for r, g, b in (fig.get_flattened_data() if hasattr(fig, 'get_flattened_data') else fig.getdata())
-    ])
-    edge = Image.new('L', (fw, fh), 0)
-    ImageDraw.Draw(edge).rectangle((6, 6, fw - 6, fh - 6), fill=255)
-    edge = edge.filter(ImageFilter.GaussianBlur(4))
-    mask = Image.composite(keyed, Image.new('L', (fw, fh), 0), edge)
-    img.paste(fig, (W - 96 - fw, (H - fh) // 2), mask)
+    # The 3D figure on the right, 520 px tall, with its whole shadow
+    s = 520 / 344
+    fig, mask = logo_cut(s)
+    fig = fig.filter(ImageFilter.UnsharpMask(radius=1.2, percent=50))
+    img.paste(fig, (round(W - 96 - 312 * s), round(55 - 18 * s)), mask)
 
     d = ImageDraw.Draw(img)
     x0 = 72
@@ -241,19 +265,25 @@ def lab_mark(size, crop=False):
 
 
 def write_lab_icons():
-    """src/app/klab/icon.png and apple-icon.png: the tab and home-screen icons of /klab."""
-    lab_mark(256, crop=True).save(os.path.join(ROOT, 'src/app/klab/icon.png'), optimize=True)
+    """The icons of THE K.LAB: the browser tab, iPhone's and Android's home screens."""
+    pub = os.path.join(ROOT, 'public/klab')
+    rounded(lab_mark(256, crop=True)).save(os.path.join(ROOT, 'src/app/klab/icon.png'), optimize=True)
     lab_mark(180, crop=True).save(os.path.join(ROOT, 'src/app/klab/apple-icon.png'), optimize=True)
+    rounded(lab_mark(256, crop=True)).save(os.path.join(pub, 'favicon.ico'), sizes=[(s, s) for s in (16, 32, 48)])
+    for s in (192, 512):
+        rounded(lab_mark(s, crop=True)).save(os.path.join(pub, f'icon-{s}.png'), optimize=True)
+    lab_mark(512).save(os.path.join(pub, 'maskable-512.png'), optimize=True)  # Android cuts it to a circle
 
 
 if __name__ == '__main__':
     if sys.argv[1:] == ['lab']:
         write_lab_icons()
-        print('src/app/klab/icon.png, apple-icon.png written')
+        print('the icons of THE K.LAB written')
         sys.exit(0)
     write_lab_icons()
     write_svg()
     write_favicon()
     write_apple_icon()
+    write_app_icons()
     write_og()
     print('icons and og.png written')

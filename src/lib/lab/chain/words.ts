@@ -3,7 +3,7 @@
 const ERRORS: Record<string, string> = {
   '0x589ed34b': 'The mint is not open yet.',
   '0xf7760f25': 'The price changed. Try again.',
-  '0x1f5439a9': 'K1N0 numbers go from 1 to 8,362.',
+  '0x1f5439a9': 'Choose a number from 2 to 8,362.',
   '0x9ada7a4c': 'That number was just taken. Pick another one, or press Random.',
   '0xe26a2851': 'These colours were just minted by someone else. Change one colour to make your own.',
   '0xf9103a88': 'These colours do not make a K1N0: the background cannot be black, and the head needs colours apart from it.',

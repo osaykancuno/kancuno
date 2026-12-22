@@ -58,7 +58,11 @@ const nextConfig = {
         { source: '/', has: onLab, destination: '/klab' },
         { source: '/sitemap.xml', has: onLab, destination: '/klab/sitemap.xml' },
         { source: '/robots.txt', has: onLab, destination: '/klab/robots.txt' },
-        { source: '/favicon.ico', has: onLab, destination: '/klab/icon.png' },
+        // the icons asked for by their usual address: each site answers with its own mark
+        { source: '/favicon.ico', has: onLab, destination: '/klab/favicon.ico' },
+        { source: '/icon.svg', has: onLab, destination: '/klab/logo.svg' },
+        { source: '/:icon(apple-icon|apple-touch-icon|apple-touch-icon-precomposed).png', has: onLab, destination: '/klab/apple-icon.png' },
+        { source: '/:icon(apple-touch-icon|apple-touch-icon-precomposed).png', destination: '/apple-icon.png' },
       ],
       afterFiles: [
         { source: `/:slug(${SLUGS})`, destination: '/klab/:slug' },

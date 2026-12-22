@@ -26,7 +26,7 @@ const CARDS = {
   focus: ['T.10', ['Focus'], 'A quiet, dark room to make things in.', 'k1n0.art/focus'],
   reveal: ['Two steps', ['K1N0 Pass'], 'Get it, then reveal the K1N0 you design.', 'k1n0.art/reveal'],
   mine: ['Holders', ['My K1N0'], 'Find your pieces and change their look.', 'k1n0.art/mine'],
-  token: ['On-chain', ['K1N0'], '8,362 in all. No two with the same colours.', 'k1n0.art/token'],
+  token: ['On-chain', ['K1N0'], '#0 to #8,362. No two with the same colours.', 'k1n0.art/token'],
   artist: ['Artists', ['Skins for K1N0'], 'Painted by hand, worn in its own colours.', 'k1n0.art/artist'],
 }
 

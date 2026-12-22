@@ -38,7 +38,7 @@ describe('KLabRenderer4 · permanent rarity', function () {
     r4 = await R4.deploy(await art2.getAddress(), await viewer3.getAddress(), await klab.getAddress(), await kpaint.getAddress(), launch, false)
     r4look = await R4.deploy(await art2.getAddress(), await viewer3.getAddress(), await klab.getAddress(), await kpaint.getAddress(), launch, true)
     // the reveals, at different times after the launch
-    await travelTo(launch + 3600); await mintAt(100, C(4, 2, 2, 2))           // Genesis · Monochrome · Launch day
+    await travelTo(launch + 3600); await mintAt(100, C(4, 2, 2, 2))           // First light · Monochrome · Launch day
     await travelTo(launch + 3 * DAY); await mintAt(111, C(4, 3, 15, 15))     // Repdigit · Twin fronts · Launch week
     await travelTo(launch + 20 * DAY); await mintAt(1000, C(4, 15, 15, 2))   // Round · Echo centre · Launch month
     await travelTo(launch + 100 * DAY); await mintAt(4334, C(4, 2, 15, 6))   // Palindrome · Tri-colour · Year one
@@ -56,13 +56,13 @@ describe('KLabRenderer4 · permanent rarity', function () {
   })
 
   it('names the special numbers, and only them', async () => {
-    const cases = { 0: 'Origin', 1: 'Genesis', 11: 'Genesis', 100: 'Genesis', 101: 'Palindrome', 111: 'Repdigit', 121: 'Palindrome',
+    const cases = { 0: 'Origin', 1: 'First light', 11: 'First light', 100: 'First light', 101: 'Palindrome', 111: 'Repdigit', 121: 'Palindrome',
       1000: 'Round', 7777: 'Repdigit', 8000: 'Round', 8338: 'Palindrome', 8362: 'Signature', 4334: 'Palindrome', 2345: '', 102: '', 8361: '' }
     for (const [n, k] of Object.entries(cases)) expect(await r4.numberKind(n), `#${n}`).to.equal(k)
     // how many of each exist among #1-#8362
     const count = {}
     for (let n = 1; n <= 8362; n++) { const k = await r4.numberKind(n); if (k) count[k] = (count[k] || 0) + 1 }
-    expect(count).to.deep.equal({ Genesis: 100, Repdigit: 16, Round: 8, Palindrome: 148, Signature: 1 })
+    expect(count).to.deep.equal({ 'First light': 100, Repdigit: 16, Round: 8, Palindrome: 148, Signature: 1 })
   })
 
   it('gives every K1N0 its era, from its first look', async () => {
@@ -76,11 +76,12 @@ describe('KLabRenderer4 · permanent rarity', function () {
 
   it('lists the permanent traits and keeps the living look out of the attributes', async () => {
     const m = json(await klab.tokenURI(100))
-    expect([trait(m, 'Head'), trait(m, 'Number'), trait(m, 'Revealed')]).to.deep.equal(['Monochrome', 'Genesis', 'Launch day'])
+    expect([trait(m, 'Head'), trait(m, 'Number'), trait(m, 'Revealed')]).to.deep.equal(['Monochrome', 'First light', 'Launch day'])
     expect(trait(m, 'Finish')).to.equal(undefined)
     expect(trait(m, 'Centre effect')).to.equal(undefined)
     expect([trait(m, 'Background'), trait(m, 'Centre')]).to.deep.equal(['Cream', 'Pink'])
     expect(m.description).to.include('Monochrome head: one of at most 225')
+    expect(m.description).to.include('K1N0 #100 from THE K.LAB.')
     expect(m.description).to.include('Its look now: Plain background, None centre')
     const plain = json(await klab.tokenURI(2345))
     expect(trait(plain, 'Number')).to.equal(undefined)
@@ -244,6 +245,10 @@ describe('KLabRenderer4 · permanent rarity', function () {
     const c = json(await klab.contractURI())
     expect(c.description).to.include('a K1N0 Pass turns your design into a K1N0')
     expect(c.description).to.include('at most 225 Monochrome')
+    expect(c.description).to.include('8,363 K1N0: #0 and #1 are the genesis, minted by the artist, and 8,361 are revealed from passes')
+    expect(c.description).to.include('the Number (First light, Repdigit')
+    const genesis = json(await klab.tokenURI(0)).description
+    expect(genesis).to.include('K1N0 #0, the first K1N0, minted with the collection: with #1, the genesis of K1N0.')
     expect(c.description).to.not.include('mint it only if you want')
   })
 })

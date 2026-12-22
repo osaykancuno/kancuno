@@ -30,7 +30,7 @@ interface IKLabPaint {
 /// - Head: what its three coloured blocks are. Monochrome (all three one colour: at most 225 can ever
 ///   exist), Twin fronts (the two front blocks alike: at most 3,150), Echo centre (the centre repeats a
 ///   front block: at most 6,300) or Tri-colour (all three different).
-/// - Number: Origin (#0), Signature (#8362), Genesis (#1-#100), Repdigit (#111, #2222...), Round
+/// - Number: Origin (#0), Signature (#8362), First light (#1-#100), Repdigit (#111, #2222...), Round
 ///   (#1000 ... #8000), Palindrome (#121, #4334...); other numbers have no Number trait.
 /// - Revealed: when the K1N0 was born (its first look on-chain), against the launch time: Origin
 ///   (born before the launch: #0 and #1), Launch day, Launch week, Launch month, Year one, Later.
@@ -134,7 +134,7 @@ contract KLabRenderer4 {
     function numberKind(uint256 id) public pure returns (string memory) {
         if (id == 0) return "Origin";
         if (id == 8362) return "Signature";
-        if (id <= 100) return "Genesis";
+        if (id <= 100) return "First light";
         if (_repdigit(id)) return "Repdigit";
         if (id % 1000 == 0) return "Round";
         if (_palindrome(id)) return "Palindrome";
@@ -171,7 +171,8 @@ contract KLabRenderer4 {
         string memory h = head(bytes4(d[0:4]));
         return abi.encodePacked(
             title.length == 0 ? bytes("") : abi.encodePacked(unicode"“", title, unicode"” · "),
-            id == 0 ? bytes("K1N0 #0, the first K1N0, minted with the collection. ") : abi.encodePacked("K1N0 #", _u(id), " of 8,362 from THE K.LAB. "),
+            id == 0 ? bytes("K1N0 #0, the first K1N0, minted with the collection: with #1, the genesis of K1N0. ")
+                : id == 1 ? bytes("K1N0 #1, minted by the artist: with #0, the genesis of K1N0. ") : abi.encodePacked("K1N0 #", _u(id), " from THE K.LAB. "),
             _headLine(h),
             "K1N0 is an open character with no owner, public domain under CC0: anyone can use it, remix it and make it their own.\\n\\n",
             "Its four colours are its own and never change: no other K1N0 can have them.\\n\\nThe look is alive. Whoever holds it can give each colour an effect, the whole K1N0 a motion and a finish made of its own colours, and turn the 3D view, for the gas only; the image and the 3D piece show the latest look, and every look stays on-chain with who set it",
@@ -200,7 +201,7 @@ contract KLabRenderer4 {
         // the collection image: K1N0 #0's colours in the front view, with no title
         bytes memory logo = abi.encodePacked(hex"00030202" hex"0000000001004a64" hex"0001" hex"00");
         bytes memory json = abi.encodePacked(
-            '{"name":"THE K.LAB","description":"One symbol, infinite variations.\\n\\nK1N0 is an open character with no owner, public domain under CC0: seven blocks for a head over an X, in clay-like 3D. Anyone can use it, remix it and make it their own. Design yours in THE K.LAB, no wallet needed; a K1N0 Pass turns your design into a K1N0, revealed in the Lab.\\n\\nAs a K1N0 the X and four blocks of the head start black, and four colours are its own: the background, the centre and the two front blocks. Its holder may paint the black base with the three block colours (K PAINT), from shadow to light; the background stays as revealed. 16 colours in the palette; every combination exists only once, and whoever reveals it also picks its number. 8,362 K1N0. Rarity is built on what never changes: the Head (at most 225 Monochrome), the Number (Genesis, Repdigit, Round, Palindrome, Signature) and when it was Revealed.\\n\\nThe colours never change; the look is alive: holders give each colour an effect and set the 3D view, for the gas only. The image and the 3D piece always show the latest look, and every look is kept on-chain with who set it. When a K1N0 changes hands, its story goes on.\\n\\nFully on-chain on Ethereum: image, interactive 3D piece and metadata, no IPFS, no server.","image":"data:image/svg+xml;base64,',
+            '{"name":"THE K.LAB","description":"One symbol, infinite variations.\\n\\nK1N0 is an open character with no owner, public domain under CC0: seven blocks for a head over an X, in clay-like 3D. Anyone can use it, remix it and make it their own. Design yours in THE K.LAB, no wallet needed; a K1N0 Pass turns your design into a K1N0, revealed in the Lab.\\n\\nAs a K1N0 the X and four blocks of the head start black, and four colours are its own: the background, the centre and the two front blocks. Its holder may paint the black base with the three block colours (K PAINT), from shadow to light; the background stays as revealed. 16 colours in the palette; every combination exists only once, and whoever reveals it also picks its number. 8,363 K1N0: #0 and #1 are the genesis, minted by the artist, and 8,361 are revealed from passes. Rarity is built on what never changes: the Head (at most 225 Monochrome), the Number (First light, Repdigit, Round, Palindrome, Signature) and when it was Revealed.\\n\\nThe colours never change; the look is alive: holders give each colour an effect and set the 3D view, for the gas only. The image and the 3D piece always show the latest look, and every look is kept on-chain with who set it. When a K1N0 changes hands, its story goes on.\\n\\nFully on-chain on Ethereum: image, interactive 3D piece and metadata, no IPFS, no server.","image":"data:image/svg+xml;base64,',
             _b64(art.render(logo)),
             '","external_link":"', site, '"}'
         );

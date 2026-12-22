@@ -1,4 +1,4 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import Link from 'next/link'
 import { LabProvider } from '@/lib/lab/store'
 import { SessionProvider } from '@/lib/lab/session'
@@ -18,10 +18,15 @@ export const metadata: Metadata = {
   metadataBase: new URL('https://k1n0.art'),
   title: { default: TITLE, template: '%s · THE K.LAB' },
   description: DESCRIPTION,
+  applicationName: 'THE K.LAB',
+  manifest: '/klab/klab.webmanifest',
   alternates: { canonical: '/' },
   openGraph: { type: 'website', siteName: 'THE K.LAB', url: '/', title: TITLE, description: DESCRIPTION, images: [SHARE] },
   twitter: { card: 'summary_large_image', site: '@OsayKancuno', creator: '@OsayKancuno', title: TITLE, description: DESCRIPTION, images: [{ url: SHARE.url, alt: SHARE.alt }] },
 }
+
+// the browser's own bar takes the Lab's black (kancuno.com's is yellow)
+export const viewport: Viewport = { themeColor: '#0f0d0a' }
 
 export default function LabLayout({ children }: { children: React.ReactNode }) {
   return (

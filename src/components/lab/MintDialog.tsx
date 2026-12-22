@@ -9,7 +9,7 @@ import { Zt } from './Zt'
 import Link from 'next/link'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
-  coloursFromDesign, cleanName, isDefaultName, dataHex, hasArtistName, INK, K1N0, lookFromDesign, MAX_SUPPLY, mintCheck, mintReady, NAMES, SLOTS, validColours, withColours, type Colours,
+  coloursFromDesign, cleanName, isDefaultName, dataHex, FIRST_REVEAL, hasArtistName, INK, K1N0, lookFromDesign, MAX_SUPPLY, mintCheck, mintReady, NAMES, PASS_SUPPLY, SLOTS, validColours, withColours, type Colours,
 } from '@/lib/lab/onchain'
 import {
   coloursTaken, connect, contractUrl, ensureChain, explain, freeNumbers, KLAB, PASS, passesOf, readMintState, sendReveal,
@@ -129,7 +129,7 @@ export function MintPanel({ note, onPassPage, onClose }: { note?: string; onPass
       <div className="lab-row">
         <MintButton onClose={onClose} />
         {passLive
-          ? <span className="lab-note">{note ?? `With a K1N0 Pass · gas only · ${design.look ? 'its look comes with it' : 'the 3D view comes with it'}`}<br />Next: choose your number (1–{MAX_SUPPLY.toLocaleString('en')}) and a title.</span>
+          ? <span className="lab-note">{note ?? `With a K1N0 Pass · gas only · ${design.look ? 'its look comes with it' : 'the 3D view comes with it'}`}<br />Next: choose your number ({FIRST_REVEAL}–{MAX_SUPPLY.toLocaleString('en')}) and a title.</span>
           : !onPassPage && <span className="lab-note">The <Link href="/reveal"><Zt>K1N0 Pass</Zt></Link> is coming soon: a pass becomes the <Zt>K1N0</Zt> you design here.<br />Until then, create, remix and export: no wallet needed.</span>}
       </div>
     </div>
@@ -175,11 +175,11 @@ export default function MintDialog({ onClose }: { onClose: () => void }) {
   const [free, setFree] = useState<number[] | null>(null)
   const [numText, setNumText] = useState('')
   const num = Number(numText)
-  const numValid = Number.isInteger(num) && num >= 1 && num <= MAX_SUPPLY
+  const numValid = Number.isInteger(num) && num >= FIRST_REVEAL && num <= MAX_SUPPLY
   const freeSet = useMemo(() => (free ? new Set(free) : null), [free])
   const numFree = numValid && (!freeSet || freeSet.has(num))
   const random = () => {
-    const p = free ?? Array.from({ length: MAX_SUPPLY }, (_, i) => i + 1)
+    const p = free ?? Array.from({ length: PASS_SUPPLY }, (_, i) => i + FIRST_REVEAL)
     if (p.length) setNumText(String(p[Math.floor(Math.random() * p.length)]))
   }
   const refreshFree = (pickNew: boolean) => freeNumbers().then(f => {
@@ -332,7 +332,7 @@ export default function MintDialog({ onClose }: { onClose: () => void }) {
                     <button type="button" className="lab-btn lab-btn--sm" onClick={() => { typed.current = true; random() }} disabled={busy}>Random</button>
                   </span>
                   <span id="mint-num-note">
-                    {!numValid ? `Type any number from 1 to ${MAX_SUPPLY.toLocaleString('en')}.`
+                    {!numValid ? `Type any number from ${FIRST_REVEAL} to ${MAX_SUPPLY.toLocaleString('en')}.`
                       : !free ? (KLAB.live ? 'Checking which numbers are available…' : 'Type the number you like, or let Random choose.')
                         : numFree ? `#${num} is available. Type another number if you prefer.` : `#${num} is taken. Try another, or press Random.`}
                   </span>
@@ -405,7 +405,7 @@ export default function MintDialog({ onClose }: { onClose: () => void }) {
                   ) : pass === null ? (
                     <span>No K1N0 Pass in {short(account)}. {PASS.dropUrl ? <a href={PASS.dropUrl} target="_blank" rel="noopener noreferrer">Get one on OpenSea ↗</a> : 'The pass is minted on OpenSea.'}</span>
                   ) : (
-                    <span>Pass #{pass} becomes this K1N0{passes.length > 1 ? ` (you hold ${passes.length} passes)` : ''}. Gas only: the pass was the price.{state ? ` ${state.supply.toLocaleString('en')} of ${MAX_SUPPLY.toLocaleString('en')} K1N0 so far.` : ''}</span>
+                    <span>Pass #{pass} becomes this K1N0{passes.length > 1 ? ` (you hold ${passes.length} passes)` : ''}. Gas only: the pass was the price.{state ? ` ${Math.max(0, state.supply - FIRST_REVEAL).toLocaleString('en')} of ${PASS_SUPPLY.toLocaleString('en')} revealed so far.` : ''}</span>
                   )}
                 </li>
               </ol>

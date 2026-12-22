@@ -19,7 +19,7 @@ const SHARE_DESCRIPTION =
   'THE K.LAB: one symbol, infinite variations, with K1N0 on Ethereum.'
 const DESCRIPTION =
   'Osay Kancuno (K4NCUN0, @OsayKancuno) is an artist and builder on-chain. ' +
-  'He made THE K.LAB, an open lab around K1N0, an open CC0 character anyone can remix, with 8,362 K1N0 fully on-chain on Ethereum, revealed from an optional K1N0 Pass. ' +
+  'He made THE K.LAB, an open lab around K1N0, an open CC0 character anyone can remix, with 8,361 K1N0 to reveal fully on-chain on Ethereum from an optional K1N0 Pass. ' +
   'Also side quests like JAMVERSE, a live music universe in 3D, and Not Fungible Avatars, a pixel-art party game with an on-chain collection, plus games, tools and video for the communities he belongs to.'
 const IMAGE_ALT = 'Osay Kancuno (K4NCUN0), artist and builder on-chain, with the K4NCUN0 logo'
 
@@ -28,6 +28,7 @@ export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
   applicationName: 'Osay Kancuno',
+  manifest: '/kancuno.webmanifest',
   authors: [{ name: 'Osay Kancuno', url: SITE }],
   creator: 'Osay Kancuno',
   keywords: [
@@ -140,7 +141,7 @@ const JSON_LD = {
         'K1N0 is an open character with no owner, public domain under CC0. One symbol, infinite variations: browser tools to create, remix and animate your own K1N0, ' +
         'in 3D: K Editor, Pixel Forge, Animation Bench (GIF and video), SVG Suite, Touch Field, Image Wrap, Echo (K1N0 echoes up to three collections you carry), Aura (K1N0 as a badge next to your PFP), K Canvas (paint right on K1N0 in 3D: a white canvas, or your K1N0, which starts black, with the three colours of its blocks) and Focus (a quiet room with seven frequencies made live in the browser). Creation is off-chain, no wallet needed. ' +
         `Optional K1N0 Pass (${PASS.where}), revealed in the Lab: ` +
-        '8,362 K1N0 fully on-chain on Ethereum, four colours of your own that never change and a look you keep changing, kept on-chain with its story.',
+        '8,361 K1N0 (#2 to #8,362) fully on-chain on Ethereum, four colours of your own that never change and a look you keep changing, kept on-chain with its story. #0 and #1 are the genesis, minted by the artist.',
       applicationCategory: 'DesignApplication',
       operatingSystem: 'Web browser',
       isAccessibleForFree: true,

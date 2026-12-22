@@ -142,9 +142,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms))
   const bad = [
     ['taken colours (#0)', () => [oc.LOGO_COLOURS, '', oc.LOOK_DEFAULT, id, state.price], /K1N0 #0|already|not open/],
     ['wrong price', () => [colours, '', oc.LOOK_DEFAULT, id, state.price - 1n], /price|not open/i],
-    ['number 0', () => [colours, '', oc.LOOK_DEFAULT, 0, state.price], /1 to 8,362|not open/],
-    ['number 8363', () => [colours, '', oc.LOOK_DEFAULT, 8363, state.price], /1 to 8,362|not open/],
-    ['taken number', () => [colours, '', oc.LOOK_DEFAULT, owned.find(n => n > 0) ?? 0, state.price], /taken|1 to 8,362|not open/],
+    ['number 0', () => [colours, '', oc.LOOK_DEFAULT, 0, state.price], /2 to 8,362|not open/],
+    ['number 8363', () => [colours, '', oc.LOOK_DEFAULT, 8363, state.price], /2 to 8,362|not open/],
+    ['taken number', () => [colours, '', oc.LOOK_DEFAULT, owned.find(n => n > 0) ?? 0, state.price], /taken|2 to 8,362|not open/],
     ['reserved title', () => [colours, 'K4NCUN0', oc.LOOK_DEFAULT, id, state.price], /title|reserved|not open/i],
     ['black background', () => [[1, 2, 3, 4], '', oc.LOOK_DEFAULT, id, state.price], /black|not open/],
   ]

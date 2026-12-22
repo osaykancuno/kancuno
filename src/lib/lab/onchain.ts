@@ -5,7 +5,11 @@
 // Pure and dependency-free (type imports only), shared by the site and the contract tests.
 import { SPEED_PERIODS, type KDesign } from './design'
 
-export const MAX_SUPPLY = 8362
+// The supply: K1N0 #0 to #8362, 8,363 in all. #0 and #1 are the genesis, minted by the artist; every
+// other one, #2 to #8362 (8,361), is revealed from a K1N0 Pass.
+export const MAX_SUPPLY = 8362 // the contract's MAX_SUPPLY: the last number
+export const FIRST_REVEAL = 2 // the first number a pass can become
+export const PASS_SUPPLY = MAX_SUPPLY - FIRST_REVEAL + 1
 export const MINT_PRICE_ETH = '0.0024' // the contract's starting price (the mint dialog reads the live one)
 
 // The K1N0 palette, same order as KLab.PALETTE and base.ts K1N0_PALETTE

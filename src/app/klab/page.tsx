@@ -4,7 +4,7 @@ import { BaseDownloads, SampleWall } from '@/components/lab/LabLanding'
 import LabStage from '@/components/lab/LabStage'
 import { KThumb } from '@/components/lab/KArt'
 import { defaultDesign } from '@/lib/lab/design'
-import { K1N0, MAX_SUPPLY, MINT_PRICE_ETH, NAMES } from '@/lib/lab/onchain'
+import { FIRST_REVEAL, K1N0, MAX_SUPPLY, MINT_PRICE_ETH, NAMES, PASS_SUPPLY } from '@/lib/lab/onchain'
 import { MintSoon } from '@/components/lab/MintSoon'
 import { COLLECTION_URL, PASS } from '@/lib/lab/chain'
 import { SHORT } from '@/lib/lab/manifesto'
@@ -24,7 +24,7 @@ const NEXT = LAB_NEXT
 const MODEL = [
   { layer: 'Off-chain', phase: '0.15', role: 'The Lab', text: 'Create and experiment. Open to everyone, no wallet, no gas. Every tool and every export.' },
   { layer: 'Bridge', phase: '0.5', role: 'Reveal this K1N0', text: 'An optional button on every creation: a K1N0 Pass turns the design into a K1N0. Nothing changes if you never press it.' },
-  { layer: 'On-chain', phase: '0.9', role: 'K1N0', text: `Your K1N0 in 3D on Ethereum, four colours that are yours alone, and a look you keep changing. ${MAX_SUPPLY.toLocaleString('en')} in all.` },
+  { layer: 'On-chain', phase: '0.9', role: 'K1N0', text: `Your K1N0 in 3D on Ethereum, four colours that are yours alone, and a look you keep changing. ${PASS_SUPPLY.toLocaleString('en')} to reveal.` },
 ]
 
 const PROCESS = [
@@ -213,7 +213,7 @@ export default function LabHome() {
           <header className="kl-sec__head">
             <span className="lab-label">05 · K1N0 Pass <MintSoon /></span>
             <h2 id="kl-mint" className="kl-h2">Your colours. A look that lives.</h2>
-            <p className="kl-sub">{MAX_SUPPLY.toLocaleString('en')} <Zt>K1N0</Zt> in all, fully on-chain on Ethereum. A K1N0 Pass, {PASS.where} for {MINT_PRICE_ETH} ETH, becomes the one you design here. Yours to design, yours to keep changing.</p>
+            <p className="kl-sub">{PASS_SUPPLY.toLocaleString('en')} <Zt>K1N0</Zt> to reveal, #{FIRST_REVEAL} to #{MAX_SUPPLY.toLocaleString('en')}, fully on-chain on Ethereum. #0 and #1 are the genesis, minted by the artist. A K1N0 Pass, {PASS.where} for {MINT_PRICE_ETH} ETH, becomes the one you design here. Yours to design, yours to keep changing.</p>
           </header>
           <ol className="kl-steps kl-steps--two">
             <li><span className="kl-steps__n">01</span><strong>Get a pass</strong><span>On OpenSea. Every pass is the same.</span></li>

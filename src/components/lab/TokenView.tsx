@@ -243,7 +243,7 @@ export default function TokenView() {
       <header className="lab-tool__head tv-head">
         <span className="lab-label">K1N0</span>
         <h1 className="lab-tool__title"><Zt>{has ? `K1N0 #${id}` : 'K1N0'}</Zt></h1>
-        <p className="lab-note">{data ? <Zt>{id === 0 ? 'The first K1N0' : data.title || 'Untitled'}</Zt> : `One of ${MAX_SUPPLY.toLocaleString('en')}, each with four colours of its own, fully on-chain.`}</p>
+        <p className="lab-note">{data ? <Zt>{id === 0 ? 'Genesis · The first K1N0' : id === 1 ? `Genesis · ${data.title}` : data.title || 'Untitled'}</Zt> : `From #0 to #${MAX_SUPPLY.toLocaleString('en')}, each with four colours of its own, fully on-chain.`}</p>
         <div className="tv-head__go">
           <form className="lab-row" onSubmit={e => { e.preventDefault(); const n = Math.floor(Number(goto)); if (goto !== '' && n >= 0 && n <= MAX_SUPPLY) router.push(`/token?id=${n}`) }}>
             <label className="lab-label" htmlFor="tv-id">Go to #</label>
