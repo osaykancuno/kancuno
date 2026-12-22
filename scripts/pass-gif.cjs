@@ -3,7 +3,8 @@
 //   node scripts/pass-gif.cjs . <framesDir> 900 12 1.25      (needs Chrome or Edge; ~10 min)
 // then join the frames into opensea-kit/pass.gif (900x900, 83 ms a frame, loops) with Pillow:
 //   frames → .quantize(255, MEDIANCUT, no dither) → save(save_all, duration=83, loop=0, optimize, disposal=1)
-const fs = require('fs'), path = require('path'), os = require('os'), { spawn } = require('child_process')
+const fs = require('fs'), path = require('path'), { spawn } = require('child_process')
+const { tempProfile, closeWith } = require('./temp-profile.cjs')
 const [, , repo, outDir, SIZE, FPS, SEC] = process.argv
 const ts = fs.readFileSync(path.join(repo, 'src/lib/lab/k1n0-viewer.ts'), 'utf8')
 const lit = name => JSON.parse(ts.match(new RegExp(`export const ${name} = ("(?:[^"\\\\]|\\\\.)*")`))[1])
@@ -30,9 +31,9 @@ window.requestAnimationFrame = cb => __raf(() => cb(window.__t)); performance.no
 const CHROME = ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find(fs.existsSync)
 ;(async () => {
   fs.mkdirSync(outDir, { recursive: true })
-  const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'k1n0-pass-'))
+  const prof = tempProfile('k1n0-pass-')
   const PORT = 9341
-  const chrome = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${PORT}`, `--user-data-dir=${prof}`, `--window-size=${SIZE},${SIZE}`, '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--hide-scrollbars', '--no-first-run', 'about:blank'], { stdio: 'ignore' })
+  const chrome = closeWith(prof, spawn(CHROME, ['--headless=new', `--remote-debugging-port=${PORT}`, `--user-data-dir=${prof}`, `--window-size=${SIZE},${SIZE}`, '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--hide-scrollbars', '--no-first-run', 'about:blank'], { stdio: 'ignore' }))
   let list
   for (let i = 0; i < 60 && !list; i++) { try { list = await (await fetch(`http://127.0.0.1:${PORT}/json/list`)).json() } catch { await sleep(250) } }
   const ws = new WebSocket(list.find(t => t.type === 'page').webSocketDebuggerUrl)

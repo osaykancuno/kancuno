@@ -4,8 +4,9 @@
 // Run: node scripts/og-cards.cjs [page ...]   (all of them without a name)
 //      node scripts/og-cards.cjs --post <folder> [page ...]   the same pictures at twice the size, as PNG, for posts
 // Needs Chrome, Chromium or Edge (CHROME_PATH to name one) and the network, for the site's two Google fonts.
-const fs = require('fs'), path = require('path'), os = require('os'), http = require('http')
+const fs = require('fs'), path = require('path'), http = require('http')
 const { spawn } = require('child_process')
+const { tempProfile, closeWith } = require('./temp-profile.cjs')
 const ts = require('typescript')
 const ROOT = path.join(__dirname, '..'), SRC = path.join(ROOT, 'src'), args = process.argv.slice(2)
 const POST = args[0] === '--post' ? args.splice(0, 2)[1] : null, OUT = POST ? path.resolve(POST) : path.join(ROOT, 'public/klab/og')
@@ -263,8 +264,8 @@ const server = http.createServer((req, res) => {
 })
 
 server.listen(0, '127.0.0.1', async () => {
-  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'og-cards-'))
-  const browser = spawn(chrome, ['--headless=new', '--no-first-run', '--disable-extensions', '--enable-unsafe-swiftshader', '--hide-scrollbars', '--window-size=1200,630', '--remote-debugging-port=0', '--user-data-dir=' + profile, 'about:blank'], { stdio: 'ignore' })
+  const profile = tempProfile('og-cards-')
+  const browser = closeWith(profile, spawn(chrome, ['--headless=new', '--no-first-run', '--disable-extensions', '--enable-unsafe-swiftshader', '--hide-scrollbars', '--window-size=1200,630', '--remote-debugging-port=0', '--user-data-dir=' + profile, 'about:blank'], { stdio: 'ignore' }))
   let code = 0
   try {
     const wait = ms => new Promise(r => setTimeout(r, ms)), portFile = path.join(profile, 'DevToolsActivePort')
@@ -289,6 +290,5 @@ server.listen(0, '127.0.0.1', async () => {
       console.log(n.padEnd(10), Math.round(fs.statSync(file).size / 1024) + ' KB')
     }
   } catch (e) { console.error(e); code = 1 }
-  browser.kill(); server.close(); server.closeAllConnections()
-  setTimeout(() => { try { fs.rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 }) } catch {} process.exit(code) }, 1500)
+  process.exit(code) // Chrome and its profile go with it
 })

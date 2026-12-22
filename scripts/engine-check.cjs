@@ -4,8 +4,9 @@
 // each block effect, each finish, and the light effects on all 16 colours.
 // Run: node scripts/engine-check.cjs [--all: every row, not only the failures]
 // Needs Chrome, Chromium or Edge (CHROME_PATH to name one). No other dependency, no network.
-const fs = require('fs'), path = require('path'), os = require('os'), http = require('http')
+const fs = require('fs'), path = require('path'), http = require('http')
 const { spawn } = require('child_process')
+const { tempProfile, closeWith } = require('./temp-profile.cjs')
 const ts = require('typescript')
 const ROOT = path.join(__dirname, '..'), SRC = path.join(ROOT, 'src')
 
@@ -95,15 +96,14 @@ const server = http.createServer((req, res) => {
     res.setHeader('content-type', 'text/javascript'); res.end(fs.readFileSync(file))
   } else { res.statusCode = 404; res.end() }
 })
-const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'engine-check-'))
+const profile = tempProfile('engine-check-')
 let browser, over = false, last = 'the page never started'
 const timer = setTimeout(() => done({ error: `no answer from the page in 4 minutes (last: ${last})` }), 240000)
 function done(out) {
   if (over) return
   over = true
-  clearTimeout(timer); browser?.kill(); server.close(); server.closeAllConnections()
-  // Chrome's children let go of the profile a moment after it closes
-  setTimeout(() => { try { fs.rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 }) } catch {} report(out) }, 1500)
+  clearTimeout(timer)
+  report(out) // it ends the script: Chrome and its profile go with it
 }
 // How far apart the two may be. They light the clay differently (one flat light in the contract's few
 // kilobytes, a studio in the tools), so lightness has room; the hue is the promise: Pink stays pink.
@@ -116,6 +116,6 @@ function report({ rows, error }) {
   process.exit(bad.length ? 1 : 0)
 }
 server.listen(0, '127.0.0.1', () => {
-  browser = spawn(chrome, ['--headless=new', '--no-sandbox', '--no-first-run', '--disable-extensions', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--user-data-dir=' + profile, `http://127.0.0.1:${server.address().port}/`], { stdio: process.env.VERBOSE ? 'inherit' : 'ignore' })
+  browser = closeWith(profile, spawn(chrome, ['--headless=new', '--no-sandbox', '--no-first-run', '--disable-extensions', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--user-data-dir=' + profile, `http://127.0.0.1:${server.address().port}/`], { stdio: process.env.VERBOSE ? 'inherit' : 'ignore' }))
   browser.on('error', e => done({ error: String(e) }))
 })
