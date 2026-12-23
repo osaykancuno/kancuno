@@ -2,6 +2,7 @@
 import { coloursHex, encodeLook, toHex, type Colours, type Look } from '../onchain'
 import { decBytes, decString, decUint, encMint, encUint, left, SEL, TRANSFER, word } from './codec'
 import { KLAB } from './config'
+import { readMany } from './many'
 import { call } from './rpc'
 import { send, waitTx, type Eip1193 } from './tx'
 
@@ -56,18 +57,23 @@ export async function mintedNumbers(): Promise<number[]> {
 }
 
 /** The K1N0 held by `who`: balanceOf says how many, then ownerOf over the minted numbers,
- *  a few at a time, stopping as soon as all of them are found. */
+ *  hundreds in one call, stopping as soon as all of them are found. */
 export async function ownedBy(who: string, onFound?: (ids: number[]) => void): Promise<number[]> {
   const me = who.toLowerCase()
   const total = Number(decUint(await call('0x' + SEL.balanceOf + word(BigInt(me)))))
   if (!total) return []
   const ids = await mintedNumbers()
   const found: number[] = []
-  for (let i = 0; i < ids.length && found.length < total; i += 8) {
-    const batch = ids.slice(i, i + 8)
+  let step = 300
+  for (let i = 0; i < ids.length && found.length < total; i += step) {
+    let batch = ids.slice(i, i + step)
     // every number in the map is minted, so ownerOf never reverts here: any error is the network,
     // and it must surface rather than silently drop a piece
-    const owners = await Promise.all(batch.map(id => call(encUint(SEL.ownerOf, id))))
+    let owners = step > 8 ? await readMany(KLAB.address, batch.map(id => encUint(SEL.ownerOf, id))).catch(() => null) : null
+    if (!owners) { // a node that takes no large reads: a few at a time
+      step = 8; batch = batch.slice(0, step)
+      owners = await Promise.all(batch.map(id => call(encUint(SEL.ownerOf, id))))
+    }
     owners.forEach((o, j) => { if (o.length >= 66 && '0x' + o.slice(-40).toLowerCase() === me) found.push(batch[j]) })
     onFound?.([...found])
   }

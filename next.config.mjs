@@ -32,7 +32,11 @@ const nextConfig = {
       // K MASK, and only K MASK, may ask for the camera
       source,
       headers: [{ key: 'Permissions-Policy', value: 'camera=(self), microphone=(), geolocation=(), payment=(), usb=()' }],
-    })), ...['/klab/mask/v/:file*', '/klab/mask/face_landmarker.task', '/klab/process/:file*', '/experiments/:file*', '/icons/:file*', '/klab/:file(icon-192|icon-512|maskable-512|k1n0-mark).png'].map(source => ({
+    })), ...['/klab/mask/v/:file*', '/klab/mask/face_landmarker.task'].map(source => ({
+      // what finds the face, 7 MB: the library's folder is named after its version, and a new model gets a new name
+      source,
+      headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
+    })), ...['/klab/process/:file*', '/experiments/:file*', '/icons/:file*', '/klab/:file(icon-192|icon-512|maskable-512|k1n0-mark).png'].map(source => ({
       // pictures that hardly ever change: a day in the visitor's browser (their names carry no version, so not longer)
       source,
       headers: [{ key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' }],

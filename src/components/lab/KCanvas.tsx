@@ -244,10 +244,13 @@ export default function KCanvas() {
     const s = saver.current
     await s.running // a save under way belongs to the artwork being left
     s.hold = true
+    const since = s.since
     s.since = 0
     let lost = false
     try {
-      await saveLocal({ ...(await doc.serialize()), extra: { colour, second, recent } }, mode === 'kpaint' ? 'kpaint' : 'current').catch(() => undefined)
+      const kept = await saveLocal({ ...(await doc.serialize()), extra: { colour, second, recent } }, mode === 'kpaint' ? 'kpaint' : 'current').then(() => true, () => false)
+      // nothing painted is thrown away without asking
+      if (!kept && since && !window.confirm('This browser could not save your drawing. Switch all the same, and lose it?')) { s.since = since; return }
       doc.reset()
       doc.setPaper(next === 'kpaint' ? INK : '#ffffff')
       const saved = await loadLocal(next === 'kpaint' ? 'kpaint' : 'current')

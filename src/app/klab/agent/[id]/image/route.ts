@@ -6,10 +6,11 @@ import { MAX_SUPPLY } from '@/lib/lab/onchain'
 
 const none = (status: number) => new Response(null, { status, headers: { 'cache-control': 'no-store' } })
 
-export async function GET(_: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const raw = (await params).id
   const id = /^\d{1,4}$/.test(raw) ? Number(raw) : -1
   if (!AGENT.live || id < 0 || id > MAX_SUPPLY) return none(404)
+  if (new URL(req.url).search) return new Response(null, { status: 308, headers: { location: `/agent/${id}/image`, 'cache-control': 'public, max-age=86400' } })
   try {
     if (!(await isMinted(id)) || (await agentOf(id)) === null) return none(404)
     const m = /^data:(image\/(?:svg\+xml|png));base64,([A-Za-z0-9+/=]+)$/.exec((await tokenMeta(id)).image)

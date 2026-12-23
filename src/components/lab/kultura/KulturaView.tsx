@@ -72,7 +72,7 @@ export default function KulturaView() {
   const at = works.findIndex(w => w.id === open), work = works[at]
   const step = (by: 1 | -1) => show(works[(at + by + works.length) % works.length].id)
   const pause = () => setMotion(m => { try { localStorage.setItem(MOTION_KEY, m ? 'off' : 'on') } catch { /* private mode */ } return !m })
-  const judged = useCallback((all: DeskWork[]) => setOff(new Set(all.filter(w => w.off).map(w => w.id))), [])
+  const judged = useCallback((all: DeskWork[]) => setOff(o => { const n = new Set(o); for (const w of all) if (w.off) n.add(w.id); else n.delete(w.id); return n }), [])
   const last = useRef<Shelf | null>(null)
   const shelved = useCallback((s: Shelf) => {
     const was = last.current, down = was?.account === s.account ? was.works.filter(w => !s.works.some(x => x.id === w.id)).map(w => w.id) : []

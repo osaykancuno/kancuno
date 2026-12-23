@@ -34,7 +34,9 @@ export async function handle(req: Request, rules: Rules, run: (a: Ask) => Promis
       if (!/^application\/json\b/.test(req.headers.get('content-type') ?? '')) return fail('Not readable.', 415)
     }
     const [name, times, seconds] = rules.limit
-    if (!(await under(`${name}:${visitor(req)}`, times, seconds))) return fail('Too many tries. Wait a few minutes.', 429)
+    // a whole mobile network can share one address: where a wallet signs in it has its own limit (below), and the
+    // address one that only a machine reaches
+    if (!(await under(`${name}:${visitor(req)}`, rules.who ? times * 20 : times, seconds))) return fail('Too many tries. Wait a few minutes.', 429)
     let body: Body = {}
     if (rules.body) {
       if (Number(req.headers.get('content-length') ?? 0) > 8192) return fail('Too long.', 413)

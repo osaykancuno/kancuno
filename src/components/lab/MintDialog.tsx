@@ -218,11 +218,13 @@ export default function MintDialog({ onClose }: { onClose: () => void }) {
   }, [colours, valid])
 
   // the passes of the logged-in wallet (again after each reveal)
+  const asking = useRef<string | null>(null) // an answer for the account of a moment ago is dropped
   const readPasses = (who: string | null) => {
+    asking.current = who
     setPasses(null)
     setPassError(false)
     if (!who || !PASS.live) return
-    passesOf(who).then(p => { if (alive.current) setPasses(p) }, () => { if (alive.current) setPassError(true) })
+    passesOf(who).then(p => { if (alive.current && asking.current === who) setPasses(p) }, () => { if (alive.current && asking.current === who) setPassError(true) })
   }
   useEffect(() => readPasses(account), [account]) // eslint-disable-line react-hooks/exhaustive-deps
   const pass = passes?.[0] ?? null
@@ -300,7 +302,7 @@ export default function MintDialog({ onClose }: { onClose: () => void }) {
 
   return (
     // Closing is always possible: a transaction already sent goes on in the wallet
-    <dialog ref={ref} className="mint" aria-labelledby="mint-title" onCancel={onClose}>
+    <dialog ref={ref} className="mint" aria-labelledby="mint-title" onCancel={e => { if (e.target === e.currentTarget) onClose() /* not when the stage inside it closes */ }}>
       {stage && <RevealStage colours={colours} look={look} id={minted || num} title={title} hash={hash} confirmed={phase === 'done'} onClose={() => setStage(false)} />}
       <div className="mint__head">
         <h2 id="mint-title" className="mint__title"><Zt>{phase === 'done' ? `K1N0 #${minted} is yours` : 'Reveal this K1N0'}</Zt></h2>

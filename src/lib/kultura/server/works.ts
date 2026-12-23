@@ -5,6 +5,8 @@
 //   kult:nft:<hash>    the NFT behind a work: it hangs once  kult:barred       NFTs that cannot come back
 //   kult:gone          wallets without a K1N0, since when   kult:off:<id>:s|l the picture of a work taken down
 //   kult:hid:<id>      its wallet has no K1N0 now: no picture
+//   kult:v             goes up at every change               kult:all          every shelf, as it was at one kult:v
+//   kult:lock:<wallet> one change at a time for each wallet
 import { randomBytes } from 'node:crypto'
 import { KLAB, KPAINT } from '@/lib/lab/chain'
 import { MAX_WORKS, REASONS, type ArtistCard, type DeskWork, type MyWork, type Reason, type WallWork } from '../types'
@@ -26,7 +28,18 @@ const isBarred = async (nft: string, wallet: string) => (await dbAll<number>(bar
 type Kept = MyWork & { slot: string; nft: string }
 const isId = (id: unknown): id is string => typeof id === 'string' && /^[0-9a-f]{32}$/.test(id)
 /** The wall changed: the next visitor gets it drawn again */
-const refresh = () => db('DEL', 'kult:wall')
+const CHANGED: [string, string][] = [['INCR', 'kult:v'], ['DEL', 'kult:wall']]
+const refresh = () => dbTogether(CHANGED)
+/** One change at a time for each wallet: taking down and hanging at the same instant could leave a work that no
+ *  one can hang again. A second request waits a little, then is told to try again */
+async function alone<T>(wallet: string, run: () => Promise<T>): Promise<T> {
+  const k = 'kult:lock:' + wallet, mine = randomBytes(8).toString('hex')
+  for (let i = 0; await db('SET', k, mine, 'NX', 'EX', 60) !== 'OK'; i++) {
+    if (i >= 6) throw new Refused('Your last change is still being saved. Try again in a moment.')
+    await new Promise(r => setTimeout(r, 400))
+  }
+  try { return await run() } finally { await db<string | null>('GET', k).then(v => (v === mine ? db('DEL', k) : 0)).catch(() => undefined) }
+}
 
 async function shelf(wallet: string): Promise<{ card: Card | null; works: Kept[] }> {
   const h = pairs(await db<string[]>('HGETALL', 'kult:w:' + wallet))
@@ -47,17 +60,29 @@ async function erase(wallet: string) {
   const { works } = await shelf(wallet)
   await dbTogether([
     ['DEL', 'kult:w:' + wallet, ...works.flatMap(x => [`kult:i:${x.id}:s`, `kult:i:${x.id}:l`, `kult:off:${x.id}:s`, `kult:off:${x.id}:l`, 'kult:id:' + x.id, 'kult:rep:' + x.id, 'kult:hid:' + x.id, ...(x.off ? [] : [nftKey(x.nft)])])],
-    ['SREM', 'kult:wallets', wallet], ['HDEL', 'kult:gone', wallet],
+    ['SREM', 'kult:wallets', wallet], ['HDEL', 'kult:gone', wallet], ...CHANGED,
   ])
 }
 
-/** The wall as everyone sees it: only works of wallets that hold a K1N0 now */
-export async function wall(): Promise<WallWork[]> {
-  const ready = await db<string | null>('GET', 'kult:wall')
-  if (ready) return JSON.parse(ready) as WallWork[]
+/** Every wallet with its shelf. Read one by one only after a change; else one copy of all of them, so that drawing
+ *  the wall again costs the same with ten artists and with a thousand */
+type Row = [wallet: string, shelf: string[]]
+async function everyShelf(v: string, all: string | null): Promise<Row[]> {
+  if (all) { const kept = JSON.parse(all) as { v: string; rows: Row[] }; if (kept.v === v) return kept.rows }
   const wallets = await db<string[]>('SMEMBERS', 'kult:wallets')
   if (!wallets.length) return []
-  const shelves = await dbAll<string[]>(wallets.map(a => ['HGETALL', 'kult:w:' + a]))
+  const shelves = await dbAll<string[]>(wallets.map(a => ['HGETALL', 'kult:w:' + a])), rows = wallets.map((a, i): Row => [a, shelves[i]])
+  // v was read before the shelves: a change meanwhile makes this copy old by itself
+  const copy = JSON.stringify({ v, rows })
+  if (copy.length < 900_000) await db('SET', 'kult:all', copy, 'EX', 3600)
+  return rows
+}
+/** The wall as everyone sees it: only works of wallets that hold a K1N0 now */
+export async function wall(): Promise<WallWork[]> {
+  const [ready, v, all] = await db<(string | null)[]>('MGET', 'kult:wall', 'kult:v', 'kult:all')
+  if (ready) return JSON.parse(ready) as WallWork[]
+  const rows = await everyShelf(v ?? '0', all), wallets = rows.map(r => r[0]), shelves = rows.map(r => r[1])
+  if (!wallets.length) return []
   let holders: Set<string>
   try {
     holders = await holdersAmong(wallets)
@@ -80,7 +105,7 @@ async function sweep(wallets: string[], holders: Set<string>) {
     // its pictures go and come back with it
     if (holders.has(a)) { if (gone[a]) { const { works } = await shelf(a); await dbTogether([['HDEL', 'kult:gone', a], ...works.map((x): [string, string] => ['DEL', 'kult:hid:' + x.id])]) } }
     else if (!gone[a]) { const { works } = await shelf(a); await dbTogether([['HSETNX', 'kult:gone', a, now], ...works.map((x): [string, string, number] => ['SET', 'kult:hid:' + x.id, 1])]) }
-    else if (now - Number(gone[a]) > GONE_AFTER) await erase(a)
+    else if (now - Number(gone[a]) > GONE_AFTER) await alone(a, () => erase(a)).catch(e => { if (!(e instanceof Refused)) throw e }) // busy: the next time
   }
 }
 
@@ -102,15 +127,15 @@ export async function prepare(wallet: string, link: ParsedLink) {
 }
 
 const cardOf = (old: Card | null, name: string, x: string): Card => ({ key: old?.key ?? randomBytes(6).toString('hex'), name, x })
-export async function setCard(wallet: string, name: string, x: string) {
+export const setCard = (wallet: string, name: string, x: string) => alone(wallet, async () => {
   const { card, works } = await shelf(wallet)
   if (!works.length) return
   await db('HSET', 'kult:w:' + wallet, 'p', JSON.stringify(cardOf(card, name, x)))
   await refresh()
-}
+})
 
 /** Hangs the work prepared before, in the first free place */
-export async function hang(wallet: string, id: string, name: string, x: string): Promise<void> {
+export const hang = (wallet: string, id: string, name: string, x: string): Promise<void> => alone(wallet, async () => {
   const raw = await db<string | null>('GETDEL', 'kult:draft:' + wallet)
   const draft = raw ? JSON.parse(raw) as Omit<Kept, 'at' | 'slot'> : null
   if (!draft || draft.id !== id) throw new Refused('This preview has expired. Read the link again.')
@@ -122,24 +147,24 @@ export async function hang(wallet: string, id: string, name: string, x: string):
   await dbTogether([['PERSIST', `kult:i:${id}:s`], ['PERSIST', `kult:i:${id}:l`], ['SET', 'kult:id:' + id, wallet], ['SADD', 'kult:wallets', wallet]])
   for (const slot of SLOTS) {
     if (Number(await db('HSETNX', 'kult:w:' + wallet, slot, JSON.stringify({ ...draft, at: Date.now() }))) !== 1) continue
-    await dbTogether([['PERSIST', link], ['HSET', 'kult:w:' + wallet, 'p', JSON.stringify(cardOf(card, name, x))], ['DEL', 'kult:wall']])
+    await dbTogether([['PERSIST', link], ['HSET', 'kult:w:' + wallet, 'p', JSON.stringify(cardOf(card, name, x))], ...CHANGED])
     return
   }
   await db('DEL', link, `kult:i:${id}:s`, `kult:i:${id}:l`, 'kult:id:' + id)
   throw new Refused(`Your ${MAX_WORKS} places are taken. Take one down to hang another.`)
-}
+})
 
-export async function takeDown(wallet: string, id: string) {
+export const takeDown = (wallet: string, id: string) => alone(wallet, async () => {
   const { works } = await shelf(wallet), w = works.find(x => x.id === id)
   if (!w) throw new Refused('This work is not here any more.')
   if (works.length === 1) await erase(wallet)
   else await dbTogether([['HDEL', 'kult:w:' + wallet, w.slot], ['DEL', `kult:i:${id}:s`, `kult:i:${id}:l`, `kult:off:${id}:s`, `kult:off:${id}:l`, 'kult:id:' + id, 'kult:rep:' + id, 'kult:hid:' + id, ...(w.off ? [] : [nftKey(w.nft)])]])
   await refresh()
-}
+})
 
 export async function imageOf(id: string, size: string): Promise<Buffer | null> {
   if (!isId(id) || (size !== 's' && size !== 'l')) return null
-  const [b, hid] = await dbAll<string | null>([['GET', `kult:i:${id}:${size}`], ['GET', 'kult:hid:' + id]])
+  const [b, hid] = await db<(string | null)[]>('MGET', `kult:i:${id}:${size}`, 'kult:hid:' + id)
   return b && !hid ? Buffer.from(b, 'base64') : null
 }
 
@@ -168,8 +193,12 @@ export async function desk(): Promise<DeskWork[]> {
  *  (no one can), or puts it back; 'clear' forgets its reports */
 export async function judge(id: unknown, act: 'stolen' | 'unsafe' | 'on' | 'clear') {
   const wallet = isId(id) ? await db<string | null>('GET', 'kult:id:' + id) : null
-  const w = wallet ? (await shelf(wallet)).works.find(x => x.id === id) : null
-  if (!wallet || !w) throw new Refused('This work is not here any more.')
+  if (!wallet) throw new Refused('This work is not here any more.')
+  await alone(wallet, () => judgeOne(wallet, id as string, act))
+}
+async function judgeOne(wallet: string, id: string, act: 'stolen' | 'unsafe' | 'on' | 'clear') {
+  const w = (await shelf(wallet)).works.find(x => x.id === id)
+  if (!w) throw new Refused('This work is not here any more.')
   if (act === 'clear') { await db('DEL', 'kult:rep:' + w.id); return }
   if ((act === 'on') === !w.off) return
   const [everyone, one] = bars(w.nft, wallet), [from, to] = act === 'on' ? ['off', 'i'] : ['i', 'off']
@@ -179,7 +208,7 @@ export async function judge(id: unknown, act: 'stolen' | 'unsafe' | 'on' | 'clea
   await dbTogether([
     ['HSET', 'kult:w:' + wallet, w.slot, JSON.stringify({ ...w, slot: undefined, off: act === 'on' ? undefined : 1 })],
     ...(act === 'on' ? [['SREM', 'kult:barred', everyone, one], ['PERSIST', nftKey(w.nft)]] : [['SADD', 'kult:barred', act === 'unsafe' ? everyone : one], ['DEL', nftKey(w.nft)]]) as [string, ...string[]][],
-    ['DEL', 'kult:wall'],
+    ...CHANGED,
   ])
 }
 export const cleanName = (t: unknown, max: number) => plain(t, max)

@@ -33,6 +33,7 @@ export const pairs = (flat: string[] | null): Record<string, string> => {
 /** True while `key` was used at most `max` times in the last `seconds` */
 export async function under(key: string, max: number, seconds: number): Promise<boolean> {
   const k = 'kult:n:' + key
-  const [, n] = await dbAll<number>([['SET', k, 0, 'EX', seconds, 'NX'], ['INCR', k]])
+  // the count first, then its end: a count can never be left without one
+  const [n] = await dbAll<number>([['INCR', k], ['EXPIRE', k, seconds, 'NX']])
   return Number(n) <= max
 }

@@ -22,6 +22,8 @@ const flat = m => [...(m ?? new Map())].flat()
 const drop = k => { const had = alive(k) !== undefined; data.delete(k); ends.delete(k); return +had }
 const CMD = {
   GET: k => alive(k) ?? null,
+  MGET: (...ks) => ks.map(k => alive(k) ?? null),
+  EXPIRE: (k, s) => (alive(k) === undefined || ends.has(k) ? 0 : (ends.set(k, Date.now() + s * 1000), 1)), // as with NX
   GETDEL: k => { const v = alive(k) ?? null; drop(k); return v },
   SET: (k, v, ...o) => {
     if (o.includes('NX') && alive(k) !== undefined) return null

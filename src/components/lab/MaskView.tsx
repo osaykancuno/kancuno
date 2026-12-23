@@ -68,6 +68,7 @@ export default function MaskView() {
       const s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: back ? 'environment' : 'user', width: { ideal: 1280 }, height: { ideal: 960 }, frameRate: { ideal: 30 } } })
       const el = video.current
       if (gone.current || mine !== asked.current || !el) { s.getTracks().forEach(t => t.stop()); return }
+      if (document.hidden) { s.getTracks().forEach(t => t.stop()); asleep.current = { back }; return } // the visitor left meanwhile: on again when they come back
       stream.current = s
       el.srcObject = s
       await el.play()
@@ -142,7 +143,6 @@ export default function MaskView() {
       }
       raf = requestAnimationFrame(frame)
       setReady(true)
-      void getFinder() // it comes in while the visitor reads: when the camera opens it is here
       // on at once: the browser asks, the visitor says yes and sees themselves. Not asked again to who said no
       const open = () => { if (alive && !document.hidden && live.current.mode === 'idle') void start() }
       const known = navigator.permissions?.query({ name: 'camera' as PermissionName })

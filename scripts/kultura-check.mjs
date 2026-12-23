@@ -121,12 +121,20 @@ async function api(site) {
   await ask('POST', '/desk', { id: rid, act: 'unsafe' }, k.cookie); ok((await hang(o.cookie, 1)).s === 409, 'not suitable: for no one'); await ask('POST', '/desk', { id: rid, act: 'on' }, k.cookie); await ask('DELETE', '/work', { id: rid }, t.cookie)
   const race = await Promise.all([hang(m.cookie, 6), hang(m.cookie, 7), hang(o.cookie, 8)]); ok((await ask('GET', '/session', undefined, m.cookie)).j.me.works.length === 3, 'two at once', race.map(x => x.s).join())
 
+  { // taking down the only work and hanging another at the same instant: nothing may stay locked
+    const one = await hang(t.cookie, 11), d = await ask('POST', '/preview', { url: link(12) }, t.cookie)
+    const [x, y] = await Promise.all([ask('DELETE', '/work', { id: one.j.works[0].id }, t.cookie), ask('POST', '/work', { id: d.j.work.id, name: NAME, x: '', mine: true }, t.cookie)])
+    const now = (await ask('GET', '/session', undefined, t.cookie)).j.me.works; ok(x.s === 200 && y.s === 200 && now.length === 1, 'down and up at once', [x.s, y.s, now.length].join())
+    await ask('DELETE', '/work', { id: now[0]?.id }, t.cookie); const again = await hang(t.cookie, 12); ok(again.s === 200, 'and it can hang again', JSON.stringify(again.j)); await ask('DELETE', '/work', { id: again.j.works?.[0].id }, t.cookie)
+    ok(!(await chain('/keys', 1)).some(k => k.startsWith('kult:lock:')), 'no lock left')
+  }
   await chain('/hold', { [me.a]: 0 }); w = await wall(); ok((await img(three[2].j.works[1].id)).startsWith('404'), 'sold: its pictures too'); ok(mine(w).length === 2, 'sold: off the wall at once', mine(w).length); ok((await hang(m.cookie, 9)).s === 403, 'sold: nothing more to add')
   await chain('/hold', { [me.a]: 1 }); ok(mine(await wall()).length === 5, 'and back with a K1N0'); ok((await img(three[2].j.works[1].id)).startsWith('200'), 'pictures too'); await chain('/hold', { [me.a]: 0 }); await wall(); await chain('/age', 25 * 3600_000); await wall()
   const left = three[2].j.works.map(x => x.id), keys = await chain('/keys', 1); ok(!keys.some(x => x.includes(me.a) || left.some(i => x.includes(i))), 'a day later nothing is left', keys.filter(x => x.includes(me.a)).join())
   for (const x of (await ask('GET', '/session', undefined, o.cookie)).j.me.works) await ask('DELETE', '/work', { id: x.id }, o.cookie) // tidy for the next run
   ok((await ask('DELETE', '/session', undefined, o.cookie)).s === 200 && (await ask('GET', '/session', undefined, o.cookie)).j.me === null, 'leaving')
-  let last = 0; for (let i = 0; i < 24; i++) last = (await ask('POST', '/session', { address: me.a })).s; ok(last === 429, 'too many tries', last)
+  let last = 0; for (let i = 0; i < 24; i++) last = (await ask('POST', '/session', { address: me.a })).s; ok(last === 200, 'many people behind one address come in', last)
+  await Promise.all(Array.from({ length: 300 }, () => ask('POST', '/session', { address: me.a }))); last = (await ask('POST', '/session', { address: me.a })).s; ok(last === 429, 'but not a machine', last)
   await chain('/down', true); ok([503].includes((await ask('GET', '/session')).s), 'store down'); await chain('/down', false); await chain('/forget', 1)
 }
 const at = process.argv.indexOf('--api')

@@ -4,6 +4,7 @@
 // Google's library sends statistics about its use to Google and asks sites to get their visitors' consent for
 // it. K MASK promises that nothing leaves the phone, so the copy served here has that part taken out. If a new
 // version of the package writes it differently this script stops the build, and someone has to look.
+// The files it writes are kept a year by browsers: a change to them needs a new folder name, not only new content.
 import { createHash } from 'node:crypto'
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'

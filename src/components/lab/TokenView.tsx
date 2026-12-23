@@ -377,7 +377,7 @@ export default function TokenView() {
                       <>
                         <div className="lab-row">
                           {wallets.length > 1 && !addr && (
-                            <select className="tv-wallet" aria-label="Wallet to save with" value={walletId || wallets[0].id} onChange={e => setWalletId(e.target.value)} disabled={!!saving}>
+                            <select className="tv-wallet" aria-label="Wallet to save with" value={wallet()?.id} onChange={e => setWalletId(e.target.value)} disabled={!!saving}>
                               {wallets.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}
                             </select>
                           )}

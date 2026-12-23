@@ -1,6 +1,6 @@
 // k1n0.art/agent/N: the public file of K1N0 #N as an agent (ERC-8004 registration file), the address its
 // agent points to on-chain. Built from the contracts at each reading: a new look shows here by itself.
-import { agentFileUrl, agentOf, AGENT, dataOf, isArtist, isMinted, KLAB, KPAINT, ownerOf, paintOf, skinsBy, walletOf, wornSkin } from '@/lib/lab/chain'
+import { agentFileUrl, agentOf, AGENT, dataOf, isArtist, isMinted, KLAB, KPAINT, ownerOf, listSkins, paintOf, type SkinInfo, walletOf, wornSkin } from '@/lib/lab/chain'
 import { decodeData, K1N0, MAX_SUPPLY, NAMES, SLOTS } from '@/lib/lab/onchain'
 import { personaOf } from '@/lib/lab/persona'
 
@@ -8,6 +8,12 @@ const json = (body: unknown, status: number, cache: string) => new Response(JSON
   status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': cache, 'access-control-allow-origin': '*' },
 })
 
+// the list of every skin, read once every few minutes: it is the same for all the agents
+let skins: { at: number; list: Promise<SkinInfo[]> } | null = null
+const everySkin = () => {
+  if (!skins || Date.now() - skins.at > 300_000) { const mine = (skins = { at: Date.now(), list: listSkins() }); mine.list.catch(() => { if (skins === mine) skins = null }) }
+  return skins.list
+}
 const artistPage = (a: string) => `https://k1n0.art/artist?a=${a}`
 /** Its K PAINT and, when its holder is one of THE K.LAB's artists, their skins. Extras: if they cannot be
  *  read, the file goes out without them. */
@@ -15,7 +21,7 @@ async function artOf(id: number) {
   if (!KPAINT.live) return { words: '' }
   const [paint, artist] = await Promise.all([
     paintOf(id).catch(() => null),
-    ownerOf(id).then(async o => ((await isArtist(o)) ? { address: o, page: artistPage(o), skins: (await skinsBy(o)).map(s => s.name) } : undefined)).catch(() => undefined),
+    ownerOf(id).then(async o => ((await isArtist(o)) ? { address: o, page: artistPage(o), skins: (await everySkin()).filter(s => s.finished && s.artist.toLowerCase() === o.toLowerCase()).map(s => s.name) } : undefined)).catch(() => undefined),
   ])
   if (!paint) return { words: '', artist }
   const skin = paint.skin ? await wornSkin(id, paint.skin).catch(() => null) : null
@@ -27,10 +33,12 @@ async function artOf(id: number) {
   }
 }
 
-export async function GET(_: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const raw = (await params).id
   const id = /^\d{1,4}$/.test(raw) ? Number(raw) : -1
   if (!AGENT.live || id < 0 || id > MAX_SUPPLY) return json({ error: 'No such agent.' }, 404, 'no-store')
+  // one address for one agent (the one written on-chain): a query string would go round the edge's copy
+  if (new URL(req.url).search) return new Response(null, { status: 308, headers: { location: `/agent/${id}`, 'cache-control': 'public, max-age=86400' } })
   try {
     if (!(await isMinted(id))) return json({ error: `K1N0 #${id} does not exist yet.` }, 404, 'no-store')
     const [hex, agentId, wallet, art] = await Promise.all([dataOf(id), agentOf(id), walletOf(id), artOf(id)])
