@@ -12,7 +12,7 @@ const trait = (m, n) => m.attributes.find(a => a.trait_type === n)?.value
 const DAY = 86400
 
 describe('KLabRenderer4 · permanent rarity', function () {
-  this.timeout(1200000) // the gas cap test bisects tokenURI's gas four times: slow (5-11 min)
+  this.timeout(600000) // the gas cap test draws the heaviest paints there can be
   let klab, r3, r4, r4look, launch, owner, kpaint, art2, viewer3, pa
 
   const mintAt = async (id, colours, look = LOOK0) => (await klab.mint(colours, '', look, id, { value: PRICE })).wait()
@@ -204,12 +204,12 @@ describe('KLabRenderer4 · permanent rarity', function () {
     const to = await klab.getAddress(), data = klab.interface.encodeFunctionData('tokenURI', [2345])
     const ok = async g => { try { await ethers.provider.call({ to, data, gasLimit: g }); return true } catch { return false } }
     const tu = async label => {
-      let lo = 1_000_000, hi = 16_777_216 // the least gas tokenURI runs with (estimates are not reliable this high)
-      expect(await ok(hi), label + ' over the cap').to.equal(true)
-      while (hi - lo > 50_000) { const g = Math.floor((lo + hi) / 2); if (await ok(g)) hi = g; else lo = g }
+      // it must run with 14.95M: tried with that much and no more (estimates are not reliable this high, and looking
+      // for the exact least takes forty of these calls: memory for them is what stopped the CI)
+      const room = await ok(14_950_000), { gasUsed } = await (await holder.sendTransaction({ to, data, gasLimit: 16_777_216 })).wait()
       const m = json(await klab.tokenURI(2345))
-      console.log('      ' + label, (hi / 1e6).toFixed(2) + 'M gas,', Math.round(m.image.length / 1024), 'KB image,', Math.round(m.animation_url.length / 1024), 'KB 3D piece')
-      expect(hi <= 15_000_000, `${label} ${hi}`).to.equal(true)
+      console.log('      ' + label, (Number(gasUsed) / 1e6).toFixed(2) + 'M gas,', Math.round(m.image.length / 1024), 'KB image,', Math.round(m.animation_url.length / 1024), 'KB 3D piece')
+      expect(room, `${label} ${gasUsed}`).to.equal(true)
     }
     // the metadata reads the paint and its image as they are kept: what it costs depends on their sizes only
     const img = chunkOfSize

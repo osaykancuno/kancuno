@@ -1,5 +1,19 @@
 require('@nomicfoundation/hardhat-ethers')
 require('@nomicfoundation/hardhat-chai-matchers')
+const { extendProvider } = require('hardhat/config')
+const { ProviderWrapper } = require('hardhat/plugins')
+
+// The simulated network keeps every step of a call until Node cleans up, and Node does not see how much that is:
+// drawing K1N0s again and again reached 16 GB, all a CI machine has. After each heavy call: clean up.
+require('v8').setFlagsFromString('--expose-gc')
+const clean = require('vm').runInNewContext('gc')
+class Tidy extends ProviderWrapper {
+  async request(args) {
+    const t = performance.now()
+    try { return await this._wrappedProvider.request(args) } finally { if (performance.now() - t > 60) setImmediate(clean) }
+  }
+}
+extendProvider((provider, _config, network) => (network === 'hardhat' ? new Tidy(provider) : provider))
 
 /** THE K.LAB contracts. `npm test` runs the suite on Hardhat's in-process network. */
 module.exports = {

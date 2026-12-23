@@ -152,7 +152,8 @@ describe('THE K.LAB · K1N0', function () {
     for (let fx = 0; fx <= 8; fx++) {
       await (await klab.connect(carol).setLook(4671, look(fx, fx, (fx + 3) % 9, (fx + 6) % 9, fx % 4, fx * 5 - 20, 30 + fx * 6, 70 + fx * 12))).wait()
       const uri = await klab.tokenURI(4671)
-      const gas = await ethers.provider.estimateGas({ to: await klab.getAddress(), data: klab.interface.encodeFunctionData('tokenURI', [4671]) })
+      // sent as a transaction it runs once and says its gas; estimateGas runs it dozens of times and keeps every step: 16 GB
+      const { gasUsed: gas } = await (await carol.sendTransaction({ to: await klab.getAddress(), data: klab.interface.encodeFunctionData('tokenURI', [4671]), gasLimit: 16_000_000 })).wait()
       if (gas > worst) worst = gas
       const m = json(uri)
       const svg = media(m.image)
