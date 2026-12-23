@@ -37,7 +37,7 @@ export default function LabStage() {
     import('@/lib/lab/stage').then(({ createStage, STATIONS }) => {
       if (!alive) return
       const mobile = window.matchMedia('(max-width: 900px), (pointer: coarse)').matches
-      stage = createStage(canvas, { mobile, reduced: mq.matches })
+      stage = createStage(canvas, { mobile, reduced: mq.matches && saved !== 'on' })
       if (!stage) { setGl(false); document.documentElement.dataset.klNogl = ''; return }
       stageRef.current = stage
       stage.setMotion(startMotion)
@@ -144,10 +144,15 @@ export default function LabStage() {
     }
   }, [])
 
-  useEffect(() => { stageRef.current?.setMotion(motion) }, [motion])
+  useEffect(() => {
+    stageRef.current?.setMotion(motion)
+    document.documentElement.toggleAttribute('data-kl-paused', !motion) // the yellow band stops too (LandingFx)
+    return () => document.documentElement.removeAttribute('data-kl-paused')
+  }, [motion])
   // only the visitor's own choice is remembered
   const toggle = () => setMotion(m => {
     try { localStorage.setItem(MOTION_KEY, m ? 'off' : 'on') } catch { /* private mode */ }
+    if (!m) stageRef.current?.setReduced(false) // asked for here: it wins over the system's setting
     return !m
   })
 

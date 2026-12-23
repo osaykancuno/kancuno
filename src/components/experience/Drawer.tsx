@@ -6,7 +6,7 @@ import {
   COMMUNITIES, EXPERIMENTS, KLAB, LINKS, MY_NORMIE, ON_THE_WALL, PROFILE, type Community, type Work,
 } from './content'
 import { LAB_NEXT, LAB_TOOLS } from '@/lib/lab/tools'
-import { ONCHAIN, PASS } from '@/lib/lab/chain'
+import { ONCHAIN, PASS } from '@/lib/lab/chain/config'
 import type { DrawerKey } from './Chapters'
 import Sentences from './Sentences'
 import MintWindow from './MintWindow'

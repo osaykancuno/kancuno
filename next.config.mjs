@@ -28,7 +28,11 @@ const nextConfig = {
         { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
         { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=(), usb=()' },
       ],
-    }, ...['/agent/:id/image', '/klab/agent/:id/image'].map(source => ({
+    }, ...['/klab/process/:file*', '/experiments/:file*', '/icons/:file*', '/klab/:file(icon-192|icon-512|maskable-512|k1n0-mark).png'].map(source => ({
+      // pictures that hardly ever change: a day in the visitor's browser (their names carry no version, so not longer)
+      source,
+      headers: [{ key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' }],
+    })), ...['/agent/:id/image', '/klab/agent/:id/image'].map(source => ({
       // an SVG opened on its own is a page: it may draw, never run or load anything
       source,
       headers: [{ key: 'Content-Security-Policy', value: "default-src 'none'; style-src 'unsafe-inline'; img-src data:; frame-ancestors 'none'; sandbox" }],

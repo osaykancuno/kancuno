@@ -39,6 +39,16 @@ const savedMode = (): Mode => {
   try { return ONCHAIN.open && localStorage.getItem(MODE_KEY) === 'kpaint' ? 'kpaint' : 'free' } catch { return 'free' } // private mode
 }
 
+// asks the browser, once and silently, not to clear the artwork when it needs room (Firefox would open a question: not there)
+let asked = false
+const keepStorage = () => {
+  if (asked || /Firefox/.test(navigator.userAgent)) return
+  asked = true
+  navigator.storage?.persist?.().catch(() => undefined)
+}
+
+const NOT_OPENED = 'Your last artwork could not be opened. It is still saved: reload the page to try again. Painting here replaces it.'
+
 export default function KCanvas() {
   const { design: d, set } = useLab()
   const boxRef = useRef<HTMLDivElement>(null)
@@ -66,6 +76,14 @@ export default function KCanvas() {
   const [status, setStatus] = useState('')
   const [error, setError] = useState('')
   const [confirmNew, setConfirmNew] = useState(false)
+  const [confirmOpen, setConfirmOpen] = useState(false)
+  const [saveError, setSaveError] = useState('')
+  const [device, setDevice] = useState({ touch: false, safari: false })
+  useEffect(() => setDevice({ touch: navigator.maxTouchPoints > 0, safari: /^Apple/.test(navigator.vendor) }), [])
+  const restored = useRef(false) // the artwork of the last visit is on the clay
+  // when the oldest change not saved yet was made (0: all saved), and what the last look at the drawing saw.
+  // hold: another artwork is being opened, or the last one could not be: nothing may be written over it
+  const saver = useRef({ since: 0, seen: '', drawn: '', hold: false, running: null as Promise<void> | null })
   const [full, setFull] = useState(false)
   const [penOnly, setPenOnly] = useState(false)
   const [symmetry, setSymmetry] = useState(false)
@@ -149,10 +167,18 @@ export default function KCanvas() {
           if (x?.colour && HEX.test(x.colour)) setColour(x.colour)
           if (x?.second && HEX.test(x.second)) setSecond(x.second)
           if (Array.isArray(x?.recent)) setRecent(x.recent.filter(c => typeof c === 'string' && HEX.test(c)).slice(0, 12))
+          restored.current = true
           setStatus('Your last artwork is back. It is kept in this browser only.')
-        } catch { /* an older or damaged save: start fresh */ }
+        } catch (err) { // out of memory, an older or a damaged save: it stays saved until something new is painted
+          console.error('K Canvas: the last artwork could not be opened', err)
+          saver.current.hold = true
+          if (alive) setSaveError(NOT_OPENED)
+        }
       }
       if (alive) setReady(true)
+    }).catch(err => {
+      console.error('K Canvas: could not start', err)
+      if (alive) setGlError('K Canvas could not load. Check the connection and reload the page.')
     })
     return () => {
       alive = false
@@ -215,12 +241,17 @@ export default function KCanvas() {
   const switchMode = async (next: Mode) => {
     if (!doc || next === mode || busy) return
     setBusy(true)
+    const s = saver.current
+    await s.running // a save under way belongs to the artwork being left
+    s.hold = true
+    s.since = 0
+    let lost = false
     try {
       await saveLocal({ ...(await doc.serialize()), extra: { colour, second, recent } }, mode === 'kpaint' ? 'kpaint' : 'current').catch(() => undefined)
       doc.reset()
       doc.setPaper(next === 'kpaint' ? INK : '#ffffff')
       const saved = await loadLocal(next === 'kpaint' ? 'kpaint' : 'current')
-      if (saved) await doc.load(saved).catch(() => undefined)
+      if (saved) await doc.load(saved).catch(() => { lost = true; setSaveError(NOT_OPENED) })
       try { localStorage.setItem(MODE_KEY, next) } catch { /* private mode */ }
       setMode(next)
       setStats(null)
@@ -228,23 +259,58 @@ export default function KCanvas() {
       if (view3.current) view3.current.lastEnd = null // a straight line never starts in the other artwork
       setPatternSize(n => Math.min(n, next === 'kpaint' ? 12 : 24))
       setStatus(next === 'kpaint' ? 'Paint your K1N0: it starts black, and takes the three colours of its blocks. Its background and its blocks never change.' : 'Free canvas: any colour on a white base.')
-    } finally { setBusy(false) }
+    } finally { s.hold = lost; s.seen = ''; setBusy(false) }
   }
   useEffect(() => { if (view3.current) view3.current.symmetry = symmetry }, [symmetry, ready])
   useEffect(() => { if (view3.current) view3.current.faceLock = faceLock }, [faceLock, ready])
 
   // ── Autosave, quietly, after each change ──────────────────────────────────
   const rev = doc ? doc.layers.map(l => `${l.id}:${l.rev}:${l.visible}:${l.opacity}:${l.blend}:${l.alphaLock}:${l.name}`).join('|') + doc.active : ''
+  // A pause of 1.5 s saves; painting without a pause saves every 15 s all the same; leaving saves at once.
+  const extra = useRef({ colour, second, recent })
+  extra.current = { colour, second, recent }
+  const saveArt = useCallback(async () => {
+    const s = saver.current
+    if (s.running) await s.running // then what was painted meanwhile
+    if (!doc || !s.since || s.hold || s.running) return
+    const since = s.since
+    const slot: SaveSlot = modeRef.current === 'kpaint' ? 'kpaint' : 'current'
+    s.since = 0
+    s.running = (async () => {
+      try {
+        await saveLocal({ ...(await doc.serialize()), extra: extra.current }, slot)
+        setSaveError('')
+        keepStorage()
+      } catch { // private mode or full storage
+        s.since ||= since
+        setSaveError('This browser could not save your artwork (its storage is full or closed). Use Save project to keep it.')
+      }
+    })()
+    await s.running
+    s.running = null
+  }, [doc])
   useEffect(() => {
     if (!ready || !doc) return
+    const s = saver.current
+    const now = [rev, colour, second, recent.join()].join('#')
+    if (!s.seen) { s.seen = now; s.drawn = rev; return } // what was just opened is already saved
+    // the last artwork could not be opened: only painting replaces it, not a colour or a panel
+    if (s.hold) { if (busy || rev === s.drawn) return; s.hold = false }
+    if (s.seen !== now) { s.seen = now; s.since ||= performance.now() }
+    if (!s.since) return
     let t = 0
-    const save = async () => {
-      if (doc.stroking) { t = window.setTimeout(save, 700); return } // never in the middle of a stroke
-      try { await saveLocal({ ...(await doc.serialize()), extra: { colour, second, recent } }, (modeRef.current === 'kpaint' ? 'kpaint' : 'current') as SaveSlot) } catch { /* private mode or full storage */ }
+    const save = () => {
+      if (doc.stroking || s.running) { t = window.setTimeout(save, 700); return } // never in the middle of a stroke
+      void saveArt()
     }
-    t = window.setTimeout(save, 1500)
+    t = window.setTimeout(save, Math.max(0, Math.min(1500, 15_000 - (performance.now() - s.since))))
     return () => clearTimeout(t)
-  }, [rev, ready, doc, colour, second, recent])
+  }, [rev, ready, doc, colour, second, recent, saveArt, busy])
+  useEffect(() => {
+    const hide = () => { if (document.visibilityState === 'hidden') void saveArt() }
+    document.addEventListener('visibilitychange', hide)
+    return () => { document.removeEventListener('visibilitychange', hide); void saveArt() }
+  }, [saveArt])
 
   usePaintInput({ doc, ready, viewRef, ringRef, view3, colours, live, modeRef, sideView, remember, setTool, setColour, setSecond, setSymmetry, setFaceLock, setTweaks })
 
@@ -254,9 +320,19 @@ export default function KCanvas() {
     document.addEventListener('fullscreenchange', on)
     return () => document.removeEventListener('fullscreenchange', on)
   }, [])
+  // where the browser's own full screen is missing (iPhone) or in the way (iPad) the studio covers the page: Escape leaves it too
+  useEffect(() => {
+    if (!full) return
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.fullscreenElement) setFull(false) }
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  }, [full])
   const toggleFull = async () => {
+    // iPad: Safari leaves its own full screen when a finger or the Pencil sweeps down, which is how one paints
+    const ipad = /^Apple/.test(navigator.vendor) && navigator.maxTouchPoints > 1
     try {
       if (document.fullscreenElement) await document.exitFullscreen()
+      else if (ipad) setFull(f => !f)
       else if (rootRef.current?.requestFullscreen) await rootRef.current.requestFullscreen()
       else setFull(f => !f)
     } catch { setFull(f => !f) }
@@ -345,7 +421,7 @@ export default function KCanvas() {
             <button type="button" className="lab-btn lab-btn--sm lab-btn--ghost" onClick={() => v3()?.view('top')} title="Straight from the top (1)">Top</button>
             <button type="button" className="lab-btn lab-btn--sm lab-btn--ghost" onClick={() => v3()?.view('front')} title="Straight from the front (2)">Front</button>
             <button type="button" className="lab-btn lab-btn--sm lab-btn--ghost" onClick={() => { sideView.current++; v3()?.view(SIDES[sideView.current % 3]) }} title="A side, then the back, then the other side (3)">Side</button>
-            <button type="button" className="lab-btn lab-btn--sm lab-btn--ghost" aria-pressed={full} onClick={toggleFull}>{full ? 'Exit full view' : 'Full view'}</button>
+            <button type="button" className="lab-btn lab-btn--sm lab-btn--ghost" onClick={toggleFull}>{full ? 'Exit full view' : 'Full view'}</button>
           </div>
           <div ref={boxRef} className="kc-view" data-tool={tool} style={mode === 'kpaint' ? { background: backdrop } : freeBg ? { background: freeBg } : undefined}>
             <canvas
@@ -402,19 +478,27 @@ export default function KCanvas() {
             </div>
             <div className="lab-row kc-layerbar">
               <button type="button" className="lab-btn lab-btn--sm" aria-disabled={busy || undefined} onClick={saveProject}>Save project</button>
-              <button type="button" className="lab-btn lab-btn--sm" onClick={() => projRef.current?.click()}>Open project</button>
+              {confirmOpen ? (
+                <>
+                  <button type="button" className="lab-btn lab-btn--sm" autoFocus onClick={() => { setConfirmOpen(false); projRef.current?.click() }}>Replace this drawing</button>
+                  <button type="button" className="lab-btn lab-btn--sm lab-btn--ghost" onClick={() => setConfirmOpen(false)}>Keep it</button>
+                </>
+              ) : (
+                <button type="button" className="lab-btn lab-btn--sm" onClick={() => { if (doc?.canUndo || restored.current) setConfirmOpen(true); else projRef.current?.click() }}>Open project</button>
+              )}
               {confirmNew ? (
                 <>
-                  <button type="button" className="lab-btn lab-btn--sm" onClick={() => { doc?.reset(); setConfirmNew(false); setStatus('New canvas. The last one is gone unless you saved the project.') }}>Yes, start over</button>
+                  <button type="button" className="lab-btn lab-btn--sm" autoFocus onClick={() => { doc?.reset(); restored.current = false; setConfirmNew(false); setStatus('New canvas. The last one is gone unless you saved the project.') }}>Yes, start over</button>
                   <button type="button" className="lab-btn lab-btn--sm lab-btn--ghost" onClick={() => setConfirmNew(false)}>Keep it</button>
                 </>
               ) : (
                 <button type="button" className="lab-btn lab-btn--sm lab-btn--ghost" onClick={() => setConfirmNew(true)}>New canvas</button>
               )}
             </div>
-            <p className="lab-note">PNG pictures K1N0 as you turned it, on a transparent background. GLB is the painted 3D model. A project (.k1n0art) keeps every layer to keep working later. Your artwork stays in this browser: nothing is uploaded{mode === 'kpaint' && KPAINT.live ? ', and nothing goes on-chain unless you save it there' : ', nothing goes on-chain'}.{mode === 'kpaint' ? ' "New canvas" takes it back to the clay.' : ''}</p>
+            <p className="lab-note">PNG pictures K1N0 as you turned it, on a transparent background. GLB is the painted 3D model. A project (.k1n0art) keeps every layer to keep working later. Your artwork stays in this browser{device.safari ? ', and Safari forgets it after a week without a visit: Save project keeps it for good' : ''}. Nothing is uploaded{mode === 'kpaint' && KPAINT.live ? ', and nothing goes on-chain unless you save it there' : ', nothing goes on-chain'}.{mode === 'kpaint' ? ' "New canvas" takes it back to the clay.' : ''}</p>
             <p className="lab-status" role="status">{status}</p>
             {error && <p className="lab-error" role="alert">{error}</p>}
+            {saveError && <p className="lab-error" role="alert">{saveError}</p>}
           </Section>
         </div>
       </div>
@@ -427,7 +511,7 @@ export default function KCanvas() {
         {nft && <iframe className="kc-nft__piece" title="Your K1N0 as its NFT shows it" srcDoc={nft} sandbox="allow-scripts" />}
       </dialog>}
 
-      <input ref={projRef} type="file" accept=".k1n0art,application/json" hidden onChange={e => { openProject(e.target.files?.[0]); e.target.value = '' }} />
+      <input ref={projRef} type="file" accept={device.touch ? undefined : '.k1n0art,application/json'} /* the pickers of tablets do not know .k1n0art and would grey the file out */ hidden onChange={e => { openProject(e.target.files?.[0]); e.target.value = '' }} />
     </div>
   )
 }

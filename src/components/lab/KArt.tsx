@@ -79,7 +79,7 @@ export function KPreview(props: PreviewProps) {
   const clock = useLoopTime(ref, run)
   const t = time ?? (animate && (!reduce || forceMotion) ? clock : 0)
   return (
-    <div ref={ref} className="lab-art" role="img" aria-label={props.label ?? `${design.name}, a K1N0 design`} style={{ background: bgColour(d) }}>
+    <div ref={ref} className="lab-art" role={d.view === '3d' && (props.orbit || props.onCam) ? 'group' : 'img'} aria-label={props.label ?? `${design.name}, a K1N0 design`} style={{ background: bgColour(d) }}>
       {d.view === '3d'
         ? <K3D design={d} t={t} selected={props.selected} onPick={props.onPick} orbit={props.orbit || !!props.onCam} onCam={props.onCam} />
         : <KFlat design={d} t={t} uid={props.uid} selected={props.selected} onPick={props.onPick} />}
@@ -129,6 +129,9 @@ function K3D({ design, t, selected, onPick, orbit = false, onCam }: K3DProps) {
     r.current?.render(L.design, L.t, { selected: L.selected, cam: view.current })
   }
 
+  // a view that is already the design's is not a change (it would clear Redo)
+  const commitCam = (c: Cam) => { if (!camEq(c, latest.current.design.cam ?? CAM_DEFAULT)) latest.current.onCam?.(c) }
+
   useEffect(() => {
     let alive = true
     let ro: ResizeObserver | null = null
@@ -153,7 +156,7 @@ function K3D({ design, t, selected, onPick, orbit = false, onCam }: K3DProps) {
       } catch {
         setFailed(true) // no WebGL: fall back to the flat mark
       }
-    })
+    }, () => { if (alive) setFailed(true) }) // the 3D part did not arrive: the flat mark too
     return () => { alive = false; ro?.disconnect(); r.current?.dispose(); r.current = null }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -179,7 +182,7 @@ function K3D({ design, t, selected, onPick, orbit = false, onCam }: K3DProps) {
       commit: c => {
         view.current = c
         draw()
-        latest.current.onCam?.(c)
+        commitCam(c)
       },
       tap: e => {
         const pick = latest.current.onPick
@@ -200,6 +203,7 @@ function K3D({ design, t, selected, onPick, orbit = false, onCam }: K3DProps) {
       data-ready={ready ? '' : undefined}
       data-orbit={orbit ? (onCam ? 'tool' : 'view') : undefined}
       tabIndex={orbit ? 0 : undefined}
+      role={orbit ? 'application' : undefined}
       aria-label={orbit ? 'Drag to turn around K1N0. Arrow keys turn, plus and minus zoom, 0 resets the view.' : undefined}
       onKeyDown={orbit ? e => {
         const c = keyCam(view.current ?? latest.current.design.cam ?? CAM_DEFAULT, e.key)
@@ -207,7 +211,7 @@ function K3D({ design, t, selected, onPick, orbit = false, onCam }: K3DProps) {
         e.preventDefault()
         view.current = c
         draw()
-        latest.current.onCam?.(c)
+        commitCam(c)
       } : undefined}
       onPointerDown={onPick && !orbit ? e => {
         const p = r.current?.pick(e.clientX, e.clientY)

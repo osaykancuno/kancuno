@@ -12,7 +12,8 @@ import K1N0Piece from './K1N0Piece'
 import ShareX from './ShareX'
 import { tokenMarketUrl, txUrl } from '@/lib/lab/chain'
 import '@/app/klab/reveal-stage.css'
-import { ASSEMBLE, type RevealScene } from '@/lib/lab/reveal3d'
+import { ASSEMBLE } from '@/lib/lab/layout3d'
+import type { RevealScene } from '@/lib/lab/reveal3d'
 import { Zt } from './Zt'
 
 export interface RevealStageProps {
@@ -102,7 +103,7 @@ export default function RevealStage({ colours, look, id, title, hash, confirmed,
     try { localStorage.setItem(SOUND_KEY, next ? 'on' : 'off') } catch { /* private mode */ }
   }
 
-  // the words of the joining, in step with the parts (reveal3d ASSEMBLE)
+  // the words of the joining, in step with the parts (layout3d ASSEMBLE)
   const joined = reduced || elapsed >= ASSEMBLE.end
   const joining = elapsed < 2.0 ? 'One X.' : elapsed < 3.8 ? 'Seven blocks.' : 'Four colours of your own.'
   const slow = !confirmed && elapsed > ASSEMBLE.end + 45 // a busy network: say it is fine

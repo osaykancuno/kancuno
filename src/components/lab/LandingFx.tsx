@@ -28,7 +28,11 @@ export default function LandingFx() {
     // scroll: index numbers drift, the band runs with the page
     const sections = [...document.querySelectorAll<HTMLElement>('.kl-st')]
     const band = document.querySelector<HTMLElement>('.kl-band')
+    let bandIn = false
+    const bandIo = new IntersectionObserver(es => { bandIn = es[es.length - 1].isIntersecting }, { rootMargin: '80px 0px' })
+    if (band) bandIo.observe(band)
     let lastY = window.scrollY
+    let drawnAt = '' // scroll and height the numbers were last placed for
     let vel = 0
     let shift = 0
     let raf = 0
@@ -41,12 +45,14 @@ export default function LandingFx() {
       lastY = y
       vel += (dy / Math.max(dt, 0.001) - vel) * 0.12
       const h = window.innerHeight
-      for (const s of sections) {
+      const at = `${y}|${h}|${root.scrollHeight}`
+      if (at !== drawnAt) for (const s of sections) {
         const r = s.getBoundingClientRect()
         if (r.bottom < -h || r.top > 2 * h) continue
         s.style.setProperty('--sp', ((h / 2 - (r.top + r.height / 2)) / h).toFixed(3))
       }
-      if (band) {
+      drawnAt = at
+      if (band && bandIn && !root.hasAttribute('data-kl-paused')) {
         const dir = vel < -5 ? -1 : 1
         shift = (shift + dt * (40 + Math.min(900, Math.abs(vel)) * 0.35) * dir) % 2000
         band.style.setProperty('--shift', `${-shift}px`)
@@ -90,6 +96,7 @@ export default function LandingFx() {
     return () => {
       root.removeAttribute('data-fx')
       io.disconnect()
+      bandIo.disconnect()
       cancelAnimationFrame(raf)
       document.removeEventListener('pointermove', move)
       document.removeEventListener('pointerout', out)

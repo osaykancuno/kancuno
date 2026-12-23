@@ -231,5 +231,6 @@ export class FaceScene {
     this.labels.forEach(l => l.tex.dispose())
     this.scene.traverse(o => { if (o instanceof Mesh) { o.geometry.dispose(); ([] as Material[]).concat(o.material).forEach(m => m.dispose()) } })
     this.renderer.dispose()
+    this.renderer.forceContextLoss() // browsers keep about sixteen: give it back now
   }
 }

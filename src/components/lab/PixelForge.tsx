@@ -94,10 +94,13 @@ interface Stroke {
   dirty: boolean
   raf: number
   ended: boolean
+  pointer: { id: number; type: string } // the one finger, pen or mouse that draws it
+  sent: boolean // something of it is in the design already
+  before: string[] // the grid as it was, for a palm that must leave no mark
 }
 
 export default function PixelForge() {
-  const { design, set, undo, redo, canUndo, canRedo } = useLab()
+  const { design, set, swap, undo, redo, canUndo, canRedo } = useLab()
   const [tool, setTool] = useState<Tool>('pencil')
   const [mirror, setMirror] = useState(true)
   const [showGrid, setShowGrid] = useState(true)
@@ -118,9 +121,9 @@ export default function PixelForge() {
 
   // Leaving Pixel Forge: the other tools get the clay K1N0 back. The grid stays saved
   // ("Edit my saved grid" brings it back here).
-  const leave = useRef({ set, isPixel })
-  leave.current = { set, isPixel }
-  useEffect(() => () => { if (leave.current.isPixel) leave.current.set(d => ({ ...d, form: 'vector' })) }, [])
+  const leave = useRef({ swap, isPixel })
+  leave.current = { swap, isPixel }
+  useEffect(() => () => { if (leave.current.isPixel) leave.current.swap(d => ({ ...d, form: 'vector' })) }, [])
   const size = design.grid.size
 
   // The SVG shows bg and effects; the canvas on top draws the pixels live.
@@ -223,8 +226,17 @@ export default function PixelForge() {
     if (s.raf) { cancelAnimationFrame(s.raf); s.raf = 0 }
     if (!s.dirty) return
     s.dirty = false
+    s.sent = true
     commit(s.draft, `paint-${s.id}`)
   }, [commit])
+
+  // iPad: without this, Scribble (handwriting with the Apple Pencil) keeps quick strokes for itself
+  useEffect(() => {
+    const c = canvasRef.current
+    const own = (e: TouchEvent) => e.preventDefault()
+    c?.addEventListener('touchmove', own, { passive: false })
+    return () => c?.removeEventListener('touchmove', own)
+  }, [])
 
   const cellAt = (e: ReactPointerEvent<HTMLCanvasElement>): [number, number] | null => {
     const r = e.currentTarget.getBoundingClientRect()
@@ -240,10 +252,20 @@ export default function PixelForge() {
     const c = cellAt(e)
     if (!c) return
     e.preventDefault()
+    // one pointer draws at a time: a palm or a second finger next to it is ignored, and a pen takes over from a palm
+    const now = strokeRef.current
+    let grid = design.grid.cells
+    if (now && !now.ended) {
+      if (e.pointerType !== 'pen' || now.pointer.type !== 'touch') return
+      if (now.raf) cancelAnimationFrame(now.raf)
+      now.ended = true
+      if (now.sent) undo()
+      grid = now.before
+    }
     e.currentTarget.setPointerCapture(e.pointerId)
-    const draft = normalize(design.grid.cells, size)
+    const draft = normalize(grid, size)
     if (tool === 'eyedropper') { pick(draft[c[1] * size + c[0]]); return }
-    const s: Stroke = { id: ++strokeSeq.current, tool, draft, last: c, dirty: false, raf: 0, ended: false }
+    const s: Stroke = { id: ++strokeSeq.current, tool, draft, last: c, dirty: false, raf: 0, ended: false, pointer: { id: e.pointerId, type: e.pointerType }, before: grid, sent: false }
     strokeRef.current = s
     if (tool === 'fill') s.dirty = floodFill(draft, size, c[0], c[1], paintColor)
     else s.dirty = put(draft, size, c[0], c[1], tool, color)
@@ -253,6 +275,8 @@ export default function PixelForge() {
 
   const onPointerMove = (e: ReactPointerEvent<HTMLCanvasElement>) => {
     if (!isPixel) return
+    const active = strokeRef.current
+    if (active && !active.ended && active.pointer.id !== e.pointerId) return
     const c = cellAt(e)
     const prev = hoverRef.current
     hoverRef.current = e.pointerType === 'mouse' ? c : null
@@ -271,9 +295,9 @@ export default function PixelForge() {
     }
   }
 
-  const endStroke = () => {
+  const endStroke = (e: ReactPointerEvent<HTMLCanvasElement>) => {
     const s = strokeRef.current
-    if (!s || s.ended) return
+    if (!s || s.ended || s.pointer.id !== e.pointerId) return
     flush(s)
     s.ended = true
     redraw()

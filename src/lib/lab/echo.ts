@@ -149,9 +149,13 @@ export async function readCollection(address: string): Promise<EchoSource> {
   const a = clean(address)
   if (!/^0x[0-9a-f]{40}$/.test(a)) throw new Error('Paste a contract address, or a link that has one (OpenSea, Etherscan).')
   if (isKLab(a)) throw new Error('That is THE K.LAB itself: K1N0 is the canvas here. Pick another collection.')
-  const code = await rpc<string>('eth_getCode', [a, 'latest'])
+  const code = await rpc<string>('eth_getCode', [a, 'latest']).catch(() => { throw new Error('Ethereum could not be read right now. Try again in a minute.') })
   if (!code || code === '0x') throw new Error('No contract at this address on Ethereum. Paste the collection’s contract, not a wallet.')
-  const is721 = await rpc<string>('eth_call', [{ to: a, data: '0x01ffc9a7' + bytes4(ERC721) }, 'latest']).then(h => BigInt(h || '0x0') === BigInt(1), () => false)
+  // a contract that refuses the question is not an ERC-721; a network that does not answer says nothing about it
+  const is721 = await rpc<string>('eth_call', [{ to: a, data: '0x01ffc9a7' + bytes4(ERC721) }, 'latest']).then(h => h !== '0x' && BigInt(h || '0x0') === BigInt(1), e => {
+    if (/revert|invalid opcode|out of gas|vm exception|execution/i.test(String((e as Error)?.message)) || (e as { data?: unknown })?.data) return false
+    throw new Error('Ethereum could not be read right now. Try again in a minute.')
+  })
   if (!is721) throw new Error('This contract is not an ERC-721 collection.')
   const name = await rpc<string>('eth_call', [{ to: a, data: '0x06fdde03' }, 'latest']).then(decodeName, () => '')
   const safe = name.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 48)

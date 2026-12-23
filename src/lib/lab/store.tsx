@@ -15,6 +15,7 @@ type Action =
   | { type: 'undo' }
   | { type: 'redo' }
   | { type: 'hydrate'; design: KDesign }
+  | { type: 'swap'; design: KDesign }
 
 function reducer(s: Hist, a: Action): Hist {
   switch (a.type) {
@@ -29,6 +30,8 @@ function reducer(s: Hist, a: Action): Hist {
       return { past: [...s.past, s.present], present: s.future[0], future: s.future.slice(1) }
     case 'hydrate':
       return { past: [], present: a.design, future: [] }
+    case 'swap':
+      return { ...s, present: a.design }
   }
 }
 
@@ -37,6 +40,8 @@ interface LabApi {
   design: KDesign
   // `key` coalesces rapid edits of the same control (e.g. a slider drag) into one undo step
   set: (u: Updater, key?: string) => void
+  /** changes the design without an undo step (leaving Pixel Forge gives the clay back) */
+  swap: (u: (d: KDesign) => KDesign) => void
   undo: () => void
   redo: () => void
   canUndo: boolean
@@ -86,10 +91,11 @@ export function LabProvider({ children }: { children: ReactNode }) {
   const set = useCallback((u: Updater, key?: string) => {
     const next = typeof u === 'function' ? u(cloneDesign(present.current)) : u
     const now = performance.now()
-    const merge = !!key && !!last.current && last.current.key === key && now - last.current.at < 900
+    const merge = !!key && !!last.current && last.current.key === key && (key.startsWith('paint-') || now - last.current.at < 900) // a pixel stroke has a key of its own: one step however long it takes
     last.current = key ? { key, at: now } : null
     dispatch({ type: 'set', design: next, merge })
   }, [])
+  const swap = useCallback((u: (d: KDesign) => KDesign) => { last.current = null; dispatch({ type: 'swap', design: u(cloneDesign(present.current)) }) }, [])
   const undo = useCallback(() => { last.current = null; dispatch({ type: 'undo' }) }, [])
   const redo = useCallback(() => { last.current = null; dispatch({ type: 'redo' }) }, [])
   const reset = useCallback(() => set(defaultDesign()), [set])
@@ -97,6 +103,7 @@ export function LabProvider({ children }: { children: ReactNode }) {
   // Ctrl/Cmd+Z, Shift+Ctrl/Cmd+Z, Ctrl+Y (text fields keep their own undo)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented) return // K Canvas has an undo of its own
       const el = e.target as HTMLElement | null
       if (el && (el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && (el as HTMLInputElement).type === 'text'))) return
       if (!(e.ctrlKey || e.metaKey)) return
@@ -109,8 +116,8 @@ export function LabProvider({ children }: { children: ReactNode }) {
   }, [undo, redo])
 
   const api = useMemo<LabApi>(
-    () => ({ design: h.present, set, undo, redo, canUndo: h.past.length > 0, canRedo: h.future.length > 0, reset }),
-    [h, set, undo, redo, reset],
+    () => ({ design: h.present, set, swap, undo, redo, canUndo: h.past.length > 0, canRedo: h.future.length > 0, reset }),
+    [h, set, swap, undo, redo, reset],
   )
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>
 }

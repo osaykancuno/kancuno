@@ -280,10 +280,9 @@ export class KRenderer {
     KRenderer.thinGeo ??= new BoxGeometry(1, 1, 1)
 
     const scene = this.scene
-    const pmrem = new PMREMGenerator(r)
-    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
+    this.light()
+    this.canvas.addEventListener('webglcontextrestored', this.restored)
     scene.environmentIntensity = 0.38
-    pmrem.dispose()
 
     this.hemi = new HemisphereLight(0xfff3d6, 0xfbc500, 0.85)
     const key = new DirectionalLight(0xfff8ec, 2.7)
@@ -1028,7 +1027,19 @@ export class KRenderer {
     return new Blob([data as ArrayBuffer], { type: 'model/gltf-binary' })
   }
 
+  /** The light of the room around K1N0, drawn once into a texture */
+  private light() {
+    const pmrem = new PMREMGenerator(this.renderer)
+    this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
+    pmrem.dispose()
+  }
+  // the browser took the GPU away (a phone does it to a page in the background) and gave it back: three.js brings
+  // its own state back, not what was drawn into textures; then the owner draws again
+  private restored = () => { this.light(); this.onAsset?.() }
+  get lost() { return this.renderer.getContext().isContextLost() }
+
   dispose() {
+    this.canvas.removeEventListener('webglcontextrestored', this.restored)
     this.clearBuild()
     this.floor.material.map?.dispose()
     this.floor.geometry.dispose()
@@ -1044,9 +1055,20 @@ export class KRenderer {
 
 // One offscreen renderer for thumbnails and exports (browsers cap the number of WebGL contexts)
 let shared: KRenderer | null = null
+/** can this browser draw in 3D? (asked once: a shared renderer that exists is the answer) */
+let can: boolean | null = null
+export function webgl(): boolean {
+  if (can === null) {
+    try { shared ??= new KRenderer(); can = true } catch { can = false }
+  }
+  return can
+}
 let queue: Promise<unknown> = Promise.resolve()
 export function withShared<T>(fn: (r: KRenderer) => Promise<T> | T): Promise<T> {
-  const run = queue.then(() => fn((shared ??= new KRenderer())))
+  const run = queue.then(() => {
+    if (shared?.lost) shared = null // taken away while the page was in the background
+    return fn((shared ??= new KRenderer()))
+  })
   queue = run.catch(() => undefined)
   return run
 }

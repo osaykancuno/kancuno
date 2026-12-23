@@ -59,10 +59,9 @@ export class KPaintView {
     r.setClearColor(0x000000, 0)
 
     const scene = this.scene
-    const pmrem = new PMREMGenerator(r)
-    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
+    this.light()
+    canvas.addEventListener('webglcontextrestored', this.restored)
     scene.environmentIntensity = 0.38
-    pmrem.dispose()
     const hemi = new HemisphereLight(0xfff3d6, 0xfbc500, 0.85)
     const key = new DirectionalLight(0xfff8ec, 2.7)
     key.position.set(-7, 18, -4.9)
@@ -431,9 +430,27 @@ export class KPaintView {
     return new Blob([out as ArrayBuffer], { type: 'model/gltf-binary' })
   }
 
+  private light() {
+    const pmrem = new PMREMGenerator(this.renderer)
+    this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
+    pmrem.dispose()
+  }
+  // the GPU was taken away (a phone does it to a page in the background) and is back: light, shadows and
+  // drawing go there again (the drawing itself was never lost, its layers are 2D canvases)
+  private restored = () => {
+    this.light()
+    this.renderer.shadowMap.needsUpdate = true
+    this.baked = this.uploaded = false
+    this.doc.damage = 'all'
+    this.dirty = true
+  }
+
   dispose() {
-    this.renderer.dispose()
+    this.canvas.removeEventListener('webglcontextrestored', this.restored)
     this.tex.dispose()
+    this.scene.environment?.dispose()
+    this.renderer.dispose()
+    this.renderer.forceContextLoss() // browsers keep about sixteen: give it back now
   }
 }
 

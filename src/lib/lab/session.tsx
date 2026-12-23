@@ -8,6 +8,8 @@ import { connect, discoverWallets, explain, ONCHAIN, type WalletInfo } from './c
 
 const KEY = 'klab:wallet:v1'
 interface Saved { id: string; account: string }
+/** Only while the bar has a login (and so a way out of it): until then a wallet read in Echo is forgotten with the page */
+const keep = (s: Saved) => { if (ONCHAIN.open) try { localStorage.setItem(KEY, JSON.stringify(s)) } catch { /* private mode */ } }
 const read = (): Saved | null => {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) || 'null') as Saved | null
@@ -51,7 +53,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       const next = list?.[0]?.toLowerCase()
       if (next) {
         setAccount(next)
-        localStorage.setItem(KEY, JSON.stringify({ id: wallet!.id, account: next }))
+        keep({ id: wallet!.id, account: next })
       } else {
         setAccount(null)
         setWallet(null)
@@ -74,7 +76,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     w.provider.request({ method: 'eth_accounts' }).then(a => {
       const list = ((a as string[]) || []).map(x => x.toLowerCase())
       const now = list.includes(saved.account) ? saved.account : list[0]
-      if (now) { setAccount(now); setWallet(w); localStorage.setItem(KEY, JSON.stringify({ id: w.id, account: now })) }
+      if (now) { setAccount(now); setWallet(w); keep({ id: w.id, account: now }) }
       else localStorage.removeItem(KEY)
     }, () => undefined).finally(() => setStatus('idle'))
   }, [wallets])
@@ -86,7 +88,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       const a = await connect(w.provider)
       setAccount(a)
       setWallet(w)
-      localStorage.setItem(KEY, JSON.stringify({ id: w.id, account: a }))
+      keep({ id: w.id, account: a })
       return a
     } catch (e) {
       setError(explain(e))

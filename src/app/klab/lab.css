@@ -620,6 +620,7 @@ html[data-lab-sheet], html[data-lab-sheet] body { overflow: hidden; }
 .share-x { display: inline-flex; align-items: center; gap: 8px; }
 .share-x svg { width: 14px; height: 14px; fill: currentColor; flex: none; }
 /* Focus, playing on the other pages */
+.lab:has(.fo-pill) .lab-foot { padding-bottom: 76px; } /* room for it under the last links */
 .fo-pill { position: fixed; left: max(16px, env(safe-area-inset-left, 0px)); bottom: max(16px, env(safe-area-inset-bottom, 0px)); z-index: 30; display: inline-flex; align-items: center; border: 1px solid var(--lab-line-2); border-radius: var(--lab-r-full); background: rgba(15, 13, 10, 0.9); box-shadow: 0 10px 30px -12px #000; }
 .fo-pill button { display: inline-flex; align-items: center; justify-content: center; gap: 4px; width: 44px; height: 44px; border: 0; border-radius: var(--lab-r-full); background: none; cursor: pointer; }
 .fo-pill button i { width: 4px; height: 14px; border-radius: var(--lab-r); background: var(--c); }
@@ -768,6 +769,10 @@ html[data-lab-sheet], html[data-lab-sheet] body { overflow: hidden; }
 /* Touch screens (phones and tablets, iPhone and Android alike): every control at least 44px to tap,
    as Apple's and Android's guidelines ask. Mouse and trackpad layouts stay exactly as they are. */
 @media (pointer: coarse) {
+  /* quick taps (Undo, +, Next) never zoom the page, a long press on a drawing never selects or opens a menu */
+  .lab :is(button, a, label, select, summary) { touch-action: manipulation; }
+  .lab .lab-nav__link { min-height: 44px; }
+  .lab :is(.lab-art, .lab-art__3d, .pf-canvas, .iw-frame, .kc-wheel, .lab-bar, .kc-topbar, .kc-tools, .fo-face) { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   .lab .lab-btn, .lab .lab-btn--sm, .lab .lab-seg button, .lab select { min-height: 44px; }
   .lab .lab-seg button, .lab .lab-btn { min-width: 44px; }
   .lab .pf-tools .lab-btn { min-height: 44px; }

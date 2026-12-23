@@ -47,6 +47,7 @@ export function usePaintInput({
     let smooth: { x: number; y: number; p: number } | null = null
     let gesture: { d: number; a: number; cx: number; cy: number; t: number; n: number; moved: number } | null = null
     let penSeen = false
+    let penAt = -1e9 // when the pen last touched: a hand next to it is not a gesture
     let space = false
 
     // the view's place on the page, read when a pointer goes down and on scroll or resize: reading it on
@@ -98,9 +99,19 @@ export function usePaintInput({
     const down = (e: PointerEvent) => {
       const v = view3.current
       if (!v) return
+      c.dataset.pointer = '' // touched, not reached with the keyboard: no focus ring over the drawing
       c.focus({ preventScroll: true })
       reRect() // once per touch: the page above may have moved since (text, panels) without a scroll or resize
       const [x, y] = local(e)
+      if (e.pointerType === 'pen') {
+        // the pen comes first: a palm already resting on the screen lets go of whatever it had started
+        for (const [id, p] of pointers) if (p.type === 'touch') pointers.delete(id)
+        if (mode === 'draw' && drawId !== e.pointerId) doc.cancelStroke()
+        if (drawId !== e.pointerId) { mode = 'none'; drawId = -1; smooth = null }
+        gesture = null
+        tap = null
+        penAt = performance.now()
+      } else if (e.pointerType === 'touch' && [...pointers.values()].some(p => p.type === 'pen')) return // a palm next to the pen
       pointers.set(e.pointerId, { x, y, type: e.pointerType })
       try { c.setPointerCapture(e.pointerId) } catch { /* a pointer the browser no longer tracks */ }
       if (e.pointerType === 'pen') penSeen = true
@@ -131,7 +142,7 @@ export function usePaintInput({
       mode = 'draw'
       drawId = e.pointerId
       smooth = { x, y, p: pressureOf(e) }
-      doc.beginStroke(L.brush, L.colour, L.tool === 'eraser')
+      doc.beginStroke(L.brush, L.colour, L.tool === 'eraser' || (e.pointerType === 'pen' && (e.buttons & 32) === 32)) // 32: the rubber end of a pen
       // Shift: a straight line from where the last stroke ended, laid along the surfaces it crosses
       const from = e.shiftKey && v.lastEnd ? v.screenOf(v.lastEnd) : null
       v.begin()
@@ -145,7 +156,7 @@ export function usePaintInput({
 
     const move = (e: PointerEvent) => {
       const v = view3.current
-      if (!v) return
+      if (!v || (e.pointerType === 'touch' && !pointers.has(e.pointerId))) return // a palm the pen has put aside
       if (mode === 'none') reRect() // hovering: cheap enough, and the ring stays under the pointer
       const [x, y] = local(e)
       if (pointers.has(e.pointerId)) pointers.set(e.pointerId, { x, y, type: e.pointerType })
@@ -165,6 +176,8 @@ export function usePaintInput({
       }
       if (mode === 'orbit' || mode === 'pan') {
         const dx = x - lastXY[0], dy = y - lastXY[1]
+        // a hand laid down to paint shifts a little: K1N0 turns only once a finger really moves
+        if (mode === 'orbit' && gesture && gesture.n === 1 && gesture.moved === 0 && Math.hypot(dx, dy) < 10) return
         lastXY = [x, y]
         if (gesture) gesture.moved += Math.abs(dx) + Math.abs(dy)
         if (mode === 'orbit') v.orbit(dx, dy)
@@ -184,6 +197,7 @@ export function usePaintInput({
     const up = (e: PointerEvent) => {
       const v = view3.current
       const was = pointers.get(e.pointerId)
+      if (!was && e.pointerType === 'touch') return
       pointers.delete(e.pointerId)
       if (tap && tap.id === e.pointerId) {
         const t = tap
@@ -194,7 +208,7 @@ export function usePaintInput({
       if (mode === 'gesture' || (mode === 'orbit' && was?.type === 'touch')) {
         if (pointers.size === 0) {
           // quick taps: two fingers undo, three redo
-          if (gesture && gesture.n >= 2 && performance.now() - gesture.t < 320 && gesture.moved < 24) {
+          if (gesture && gesture.n >= 2 && performance.now() - gesture.t < 320 && gesture.moved < 24 && performance.now() - penAt > 600) {
             if (gesture.n === 2) doc.undo()
             else doc.redo()
           }
@@ -207,19 +221,22 @@ export function usePaintInput({
       if (mode === 'orbit' || mode === 'pan') { if (pointers.size === 0) mode = 'none'; return }
       if (e.pointerId !== drawId) return
       if (mode === 'draw' && smooth && v) {
-        if (e.type === 'pointercancel') doc.cancelStroke()
+        // a stroke the system cuts short: with a pen it was drawn on purpose and stays, a finger's was a gesture
+        if (e.type === 'pointercancel') { if (e.pointerType === 'pen') doc.endStroke(); else doc.cancelStroke() }
         else {
           const [px, py] = local(e)
           v.strokeAt(px, py, smooth.p, live.current.brush)
           doc.endStroke()
         }
       }
+      if (e.pointerType === 'pen') penAt = performance.now()
       mode = 'none'
       drawId = -1
       smooth = null
     }
 
     const leave = () => { ring.style.display = 'none' }
+    const unfocus = () => { delete c.dataset.pointer }
 
     const wheel = (e: WheelEvent) => {
       e.preventDefault()
@@ -237,13 +254,15 @@ export function usePaintInput({
     const keys = (e: KeyboardEvent) => {
       if (e.type === 'keyup' && e.code === 'Space') space = false // wherever it is released
       const el = e.target as HTMLElement | null
+      const mod = e.ctrlKey || e.metaKey
+      const k = e.key.toLowerCase()
+      // undo and redo belong to the drawing here, with a slider in focus too; only a text field keeps its own.
+      // Heard before the Lab's (capture), which undoes the design and leaves alone a key already taken.
+      const typing = !!el?.matches?.('textarea, [contenteditable], input:not([type=range], [type=checkbox], [type=radio], [type=color], [type=file])')
+      if (e.type === 'keydown' && mod && !typing && (k === 'z' || k === 'y')) { e.preventDefault(); if (k === 'y' || e.shiftKey) doc.redo(); else doc.undo(); return }
       if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)) return
       if (e.type === 'keyup') return
       const v = view3.current
-      const mod = e.ctrlKey || e.metaKey
-      const k = e.key.toLowerCase()
-      if (mod && k === 'z') { e.preventDefault(); if (e.shiftKey) doc.redo(); else doc.undo(); return }
-      if (mod && k === 'y') { e.preventDefault(); doc.redo(); return }
       if (mod) return
       if (e.code === 'Space') { space = true; if (document.activeElement === c) e.preventDefault(); return }
       if (document.activeElement === c && v && e.key.startsWith('Arrow')) {
@@ -278,10 +297,12 @@ export function usePaintInput({
     c.addEventListener('pointerup', up)
     c.addEventListener('pointercancel', up)
     c.addEventListener('pointerleave', leave)
+    c.addEventListener('blur', unfocus)
     c.addEventListener('wheel', wheel, { passive: false })
     c.addEventListener('contextmenu', noMenu)
     c.addEventListener('touchstart', noTouch, { passive: false })
-    window.addEventListener('keydown', keys)
+    c.addEventListener('touchmove', noTouch, { passive: false }) // iPad: Scribble would keep quick Apple Pencil strokes for itself
+    window.addEventListener('keydown', keys, { capture: true })
     window.addEventListener('keyup', keys)
     const blur = () => { space = false }
     window.addEventListener('blur', blur)
@@ -292,10 +313,12 @@ export function usePaintInput({
       c.removeEventListener('pointerup', up)
       c.removeEventListener('pointercancel', up)
       c.removeEventListener('pointerleave', leave)
+      c.removeEventListener('blur', unfocus)
       c.removeEventListener('wheel', wheel)
       c.removeEventListener('contextmenu', noMenu)
       c.removeEventListener('touchstart', noTouch)
-      window.removeEventListener('keydown', keys)
+      c.removeEventListener('touchmove', noTouch)
+      window.removeEventListener('keydown', keys, { capture: true })
       window.removeEventListener('keyup', keys)
       window.removeEventListener('scroll', reRect, { capture: true })
       window.removeEventListener('resize', reRect)

@@ -4,7 +4,7 @@
 // background, the speed and the view. The echo is a look: it goes on any K1N0 you hold (saved in
 // its Look studio, gas only) or on the K1N0 you are making in the Lab. The colours never change.
 import Link from 'next/link'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useRouter } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { ORIGINAL_LOOK } from '@/lib/lab/design'
 import { coloursFrom, coloursFromDesign, dataHex, designFromColours, encodeLook, K1N0, NAMES, SLOTS, type Colours } from '@/lib/lab/onchain'
@@ -27,12 +27,15 @@ const parseTitle = (h: string) => {
 
 export default function EchoView() {
   const router = useRouter()
-  const params = useSearchParams()
   const { design: d, set } = useLab()
   const [picked, setPicked] = useState<EchoSource[]>([])
-  const { wallets, account, login } = useSession()
+  const { wallets, account, login, error: loginError } = useSession()
+  const [live, setLive] = useState(false) // the 3D piece comes after the page: it would double its size
+  useEffect(() => setLive(true), [])
   const [walletId, setWalletId] = useState('')
   const [who, setWho] = useState('')
+  const [round, setRound] = useState(0) // one more reading of the same address
+  const readWallet = (a: string) => { setWho(a); setRound(n => n + 1) }
   const [typedWho, setTypedWho] = useState('')
   const [list, setList] = useState<EchoSource[] | null>(null)
   const [next, setNext] = useState<WalletCursor>(null)
@@ -48,11 +51,15 @@ export default function EchoView() {
   // logged in from the bar: read that wallet (read only), unless another address was asked for
   useEffect(() => { if (account) setWho(w => w || account) }, [account])
 
+  // the bar shows a login that failed only once it has a login: here it is said on the page
+  const oldError = useRef(loginError) // one from before this page was opened is not news
+  useEffect(() => { if (loginError && loginError !== oldError.current) setError(loginError); oldError.current = '' }, [loginError])
+
   // an echo shared as a link (?c=0x…,0x…): read the names from the contracts themselves
   useEffect(() => {
     if (linked.current) return
     linked.current = true
-    const raw = params.get('c')
+    const raw = new URLSearchParams(window.location.search).get('c')
     if (!raw) return
     const addrs = [...new Set(raw.split(',').map(addressIn).filter((a): a is string => !!a))].slice(0, ECHO_MAX)
     if (!addrs.length) return
@@ -60,7 +67,7 @@ export default function EchoView() {
     Promise.all(addrs.map(a => readCollection(a).catch(() => ({ address: a, name: short(a) }))))
       .then(rows => setPicked(rows), () => undefined)
       .finally(() => setBusy(''))
-  }, [params])
+  }, [])
 
   // a wallet to read: its collections (Blockscout) and the K1N0 it holds (the contract itself)
   useEffect(() => {
@@ -84,7 +91,7 @@ export default function EchoView() {
       setError(e instanceof Error ? e.message : 'The wallet could not be read.')
     })
     return () => ctl.abort()
-  }, [who])
+  }, [who, round])
 
   const readMore = async () => {
     if (!who || !next || busy) return
@@ -118,7 +125,9 @@ export default function EchoView() {
     }
   }
 
-  const labColours = useMemo<Colours>(() => (d.look ? coloursFromDesign(d).colours : ORIGINAL), [d])
+  // the design's own colours, or the Original's when they cannot make a K1N0 (a black field, a block lost in it)
+  const own = useMemo(() => { const c = coloursFromDesign(d); return d.look || !c.problems.length ? c.colours : null }, [d])
+  const labColours = own ?? ORIGINAL
   const colours = target.kind === 'token' ? target.colours : labColours
   const look = useMemo(() => echoLook(picked.map(p => p.address)), [picked])
   const shown = look ?? (target.kind === 'lab' && d.look ? d.look : ORIGINAL_LOOK)
@@ -146,7 +155,7 @@ export default function EchoView() {
     setBusy('Connecting (read only)…')
     try {
       const a = await login(w) // remembered like a login from the bar
-      if (a) setWho(a)
+      if (a) readWallet(a)
       else setBusy('')
     } catch (e) {
       setBusy('')
@@ -157,7 +166,7 @@ export default function EchoView() {
     e.preventDefault()
     const a = addressIn(typedWho)
     if (!a) { setError('Paste a wallet address (0x…).'); return }
-    setWho(a)
+    readWallet(a)
   }
   const addByHand = async (e: FormEvent) => {
     e.preventDefault()
@@ -184,7 +193,7 @@ export default function EchoView() {
   }
   const useInEditor = () => {
     if (!look) return
-    set(x => designFromColours(x.look ? coloursFromDesign(x).colours : ORIGINAL, x, look, x.name))
+    set(x => designFromColours(labColours, x, look, x.name))
     router.push('/editor')
   }
 
@@ -200,11 +209,11 @@ export default function EchoView() {
 
       <div className="lab-tool__stagewrap">
         <div className="lab-stage ec-stage">
-          <K1N0Piece data={data} label={look ? 'K1N0 with your echo, in 3D: drag to turn it' : 'K1N0 in 3D: pick collections to hear its echo'} />
+          {live && <K1N0Piece data={data} label={look ? 'K1N0 with your echo, in 3D: drag to turn it' : 'K1N0 in 3D: pick collections to hear its echo'} />}
           {look && <span className="tv-badge">Echo · preview</span>}
         </div>
         <p className="lab-note ec-on">
-          On {target.kind === 'token' ? <Zt>{`K1N0 #${target.id}`}</Zt> : <Zt>{d.look ? 'your K1N0 in the Lab' : 'the Original K1N0'}</Zt>}
+          On {target.kind === 'token' ? <Zt>{`K1N0 #${target.id}`}</Zt> : <Zt>{own ? 'your K1N0 in the Lab' : 'the Original K1N0'}</Zt>}
           {' · '}{colours.map((c, i) => <span key={i} className="tv-col"><i style={{ background: K1N0[c] }} />{NAMES[c]}</span>)}
         </p>
         {parts.length > 0 && (
@@ -310,7 +319,7 @@ export default function EchoView() {
             <>
               <button type="button" className="lab-btn lab-btn--primary" onClick={useInEditor} disabled={!look}>Use it in the K Editor</button>
               <p className="lab-note">
-                The echo becomes the look of your <Zt>K1N0</Zt> in the Lab, its colours kept.
+                The echo becomes the look of your <Zt>K1N0</Zt> in the Lab, {d.look ? 'its colours kept.' : own ? 'its field and its three front blocks kept, in the nearest K1N0 colours; the rest is black. Undo brings your design back.' : 'in the colours of the Original K1N0. Undo brings your design back.'}
                 {KLAB.live && ONCHAIN.open && <> Hold a <Zt>K1N0</Zt>? Read your wallet above to save the echo on it.</>}
               </p>
             </>

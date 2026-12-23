@@ -23,6 +23,7 @@ export default function LabHeader() {
   const barRef = useRef<HTMLElement>(null)
   const navRef = useRef<HTMLDivElement>(null)
   const toolsBtn = useRef<HTMLButtonElement>(null)
+  const burger = useRef<HTMLButtonElement>(null)
   const [scrolled, setScrolled] = useState(false)
   const [menu, setMenu] = useState(false) // the Tools board
   const [sheet, setSheet] = useState(false) // the phone menu
@@ -87,6 +88,7 @@ export default function LabHeader() {
     const key = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return
       if (menu) toolsBtn.current?.focus()
+      else burger.current?.focus()
       setMenu(false)
       setSheet(false)
     }
@@ -97,7 +99,19 @@ export default function LabHeader() {
   }, [menu, sheet])
   useEffect(() => {
     document.documentElement.toggleAttribute('data-lab-sheet', sheet)
-    return () => document.documentElement.removeAttribute('data-lab-sheet')
+    if (!sheet) return
+    // the page behind the sheet is out of reach, for Tab and for screen readers
+    const behind = document.querySelectorAll<HTMLElement>('#lab-main, .lab-foot, .fo-pill')
+    behind.forEach(e => { e.inert = true })
+    // a tablet turned on its side has the wide bar, without the button that closes the sheet
+    const wide = window.matchMedia('(min-width: 1041px)')
+    const close = () => { if (wide.matches) setSheet(false) }
+    wide.addEventListener('change', close)
+    return () => {
+      behind.forEach(e => { e.inert = false })
+      wide.removeEventListener('change', close)
+      document.documentElement.removeAttribute('data-lab-sheet')
+    }
   }, [sheet])
 
   // a mouse hovering Tools opens the board; leaving it closes it after a breath
@@ -118,7 +132,7 @@ export default function LabHeader() {
     <ul className="lab-board__grid">
       {LAB_TOOLS.map((t, i) => (
         <li key={t.href} style={{ '--i': i } as React.CSSProperties}>
-          <Link href={t.href} className="lab-board__tile" aria-current={path === t.href ? 'page' : undefined} onPointerMove={spot}>
+          <Link href={t.href} className="lab-board__tile" aria-current={path === t.href ? 'page' : undefined} onPointerMove={spot} onClick={() => { setMenu(false); setSheet(false) }}>
             <span className="lab-board__code">{t.code}</span>
             <span className="lab-board__name">{t.name}</span>
             <span className="lab-board__desc">{t.desc}</span>
@@ -184,7 +198,7 @@ export default function LabHeader() {
             <span className="lab-head__gotext">Open the Lab</span>
             <span aria-hidden="true" className="lab-head__arrow">→</span>
           </Link>
-          <button type="button" className="lab-head__burger" aria-expanded={sheet} aria-controls="lab-sheet" aria-label={sheet ? 'Close the menu' : 'Open the menu'} onClick={() => setSheet(s => !s)}>
+          <button ref={burger} type="button" className="lab-head__burger" aria-expanded={sheet} aria-controls="lab-sheet" aria-label={sheet ? 'Close the menu' : 'Open the menu'} onClick={() => setSheet(s => !s)}>
             {/* the menu icon is K1N0's head: its blocks fold into a cross */}
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <rect className="b1" x="5" y="4" width="6" height="4" rx="1" /><rect className="b2" x="13" y="4" width="6" height="4" rx="1" />

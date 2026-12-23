@@ -6,7 +6,7 @@ export async function rpc<T = string>(method: string, params: unknown[]): Promis
   let last: unknown
   for (const url of KLAB.chain.rpcs) {
     try {
-      const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: ++rpcId, method, params }) })
+      const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: ++rpcId, method, params }), signal: AbortSignal.timeout(7_000) })
       const j = await r.json()
       if (j.error) throw Object.assign(new Error(j.error.message), { data: j.error.data })
       return j.result as T
@@ -17,7 +17,7 @@ export async function rpc<T = string>(method: string, params: unknown[]): Promis
       if (typeof d === 'string' && /^0x[0-9a-f]{8}/i.test(d)) throw e
     }
   }
-  throw last instanceof Error ? last : new Error('The network is not reachable.')
+  throw last instanceof Error && last.name !== 'TimeoutError' ? last : new Error('The network is not reachable.')
 }
 export const call = (data: string) => rpc('eth_call', [{ to: KLAB.address, data }, 'latest'])
 

@@ -410,7 +410,8 @@ export class LabStage {
   private loop(now: number) {
     this.raf = requestAnimationFrame(this.loop)
     if (document.hidden) { this.last = now; return }
-    if (this.mobile && now - this.last < 32) return // phones: 30 frames a second is enough, and kinder to the battery
+    // phones: 30 frames a second is enough, and kinder to the battery; fast screens (120 Hz and up): half of them
+    if (now - this.last < (this.mobile ? 32 : 10.5)) return
     const dt = Math.min(0.05, (now - (this.last || now)) / 1000)
     this.last = now
     const live = this.motion && !this.reduced

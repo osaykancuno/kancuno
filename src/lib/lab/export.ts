@@ -54,7 +54,8 @@ export async function renderFrame(d: KDesign, t: number, size: number, canvas?: 
   c.width = c.height = size
   const ctx = c.getContext('2d', { willReadFrequently: true })
   if (!ctx) throw new Error('Canvas is not available in this browser.')
-  const { withShared } = await import('./k3d')
+  const { withShared, webgl } = await import('./k3d')
+  if (!webgl()) return svgToCanvas(renderSvg({ ...d, view: 'flat' }, { size, t, uid: 'x' }), size, canvas) // no 3D here: what the preview shows
   await withShared(async r => {
     await r.prepare(d) // the Image Wrap picture must be decoded before the frame is drawn
     r.setSize(size)
@@ -72,7 +73,8 @@ export async function exportPng(d: KDesign, size = 2048, t = 0) {
 
 // The 3D figure as a GLB model (for AR, 3D apps, or an on-chain/IPFS mint later)
 export async function exportGlb(d: KDesign) {
-  const { withShared } = await import('./k3d')
+  const { withShared, webgl } = await import('./k3d')
+  if (!webgl()) throw new Error('The 3D model needs WebGL, which this browser does not provide.')
   const blob = await withShared(r => r.exportGLB({ ...d, view: '3d' }))
   downloadBlob(blob, `${slug(d.name)}.glb`)
 }

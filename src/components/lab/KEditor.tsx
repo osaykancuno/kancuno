@@ -63,7 +63,7 @@ export default function KEditor() {
   const onImport = async (f: File | undefined) => {
     setError('')
     if (!f) return
-    if (f.size > 400_000) { setError('File too large for a K1N0 design.'); return }
+    if (f.size > 2_800_000) { setError('File too large for a K1N0 design.'); return }
     try {
       set(parseDesignText(await f.text()))
       setStatus(`Loaded “${f.name}”.`)

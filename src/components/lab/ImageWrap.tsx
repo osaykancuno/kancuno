@@ -69,7 +69,7 @@ export default function ImageWrap() {
   useEffect(() => {
     const onPaste = (e: ClipboardEvent) => {
       const el = e.target as HTMLElement | null
-      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA')) return
+      if (el && el.matches('textarea, input:not([type=range], [type=checkbox], [type=radio])')) return
       const item = [...(e.clipboardData?.items ?? [])].find(i => i.kind === 'file' && i.type.startsWith('image/'))
       if (!item) return
       e.preventDefault()
@@ -206,7 +206,7 @@ function keepPlacement(o: KImage): Partial<KImage> {
 // The print region seen from above, with the K's blocks outlined: drag to move, wheel to zoom
 function Framing({ img, onPan, onZoom }: { img: KImage; onPan: (x: number, y: number) => void; onZoom: (z: number) => void }) {
   const ref = useRef<HTMLCanvasElement>(null)
-  const drag = useRef<{ x: number; y: number; ox: number; oy: number } | null>(null)
+  const drag = useRef<{ id: number; x: number; y: number; ox: number; oy: number } | null>(null)
   const latest = useRef(img)
   latest.current = img
   const box = img.mode === 'print' ? regionOf(img) : { x: 0, y: 0, w: 1, h: 1 }
@@ -276,18 +276,19 @@ function Framing({ img, onPan, onZoom }: { img: KImage; onPan: (x: number, y: nu
       role="img"
       aria-label="Where the picture sits on K1N0, seen from above. Drag to move it, scroll to zoom."
       onPointerDown={e => {
+        if (drag.current) return // one finger at a time
         e.currentTarget.setPointerCapture(e.pointerId)
-        drag.current = { x: e.clientX, y: e.clientY, ox: latest.current.x, oy: latest.current.y }
+        drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, ox: latest.current.x, oy: latest.current.y }
       }}
       onPointerMove={e => {
         const s = drag.current
-        if (!s) return
+        if (!s || s.id !== e.pointerId) return
         const r = e.currentTarget.getBoundingClientRect()
         const clamp = (v: number) => Math.max(-1.5, Math.min(1.5, Math.round(v * 100) / 100))
         onPan(clamp(s.ox + ((e.clientX - s.x) / r.width) * 2), clamp(s.oy + ((e.clientY - s.y) / r.height) * 2))
       }}
-      onPointerUp={() => { drag.current = null }}
-      onPointerCancel={() => { drag.current = null }}
+      onPointerUp={e => { if (drag.current?.id === e.pointerId) drag.current = null }}
+      onPointerCancel={e => { if (drag.current?.id === e.pointerId) drag.current = null }}
     />
   )
 }

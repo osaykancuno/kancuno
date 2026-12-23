@@ -7,7 +7,7 @@ import { moves } from '@/lib/lab/design'
 import { downloadBlob, slug } from '@/lib/lab/export'
 import { videoSupport } from '@/lib/lab/video'
 import type { KRenderer, TouchMode, TouchOptions } from '@/lib/lab/k3d'
-import { attachOrbit, CAM_DEFAULT, isDefaultCam, keyCam, type Cam, type Orbit } from '@/lib/lab/orbit'
+import { attachOrbit, CAM_DEFAULT, camEq, isDefaultCam, keyCam, type Cam, type Orbit } from '@/lib/lab/orbit'
 import { Range, Section, Seg } from './controls'
 import { useReducedMotion } from './KArt'
 import { MintPanel } from './MintDialog'
@@ -69,6 +69,9 @@ export default function TouchField() {
   // the store's view arrived (our commit, undo, another tool): drop the dragged one
   useEffect(() => { live.current.cam = null; live.current.dirty = true }, [design.cam])
 
+  const gone = useRef(false)
+  useEffect(() => { gone.current = false; return () => { gone.current = true } }, [])
+
   // Renderer + frame loop (only while the tab is visible)
   useEffect(() => {
     let alive = true
@@ -115,12 +118,12 @@ export default function TouchField() {
         k.render(L.design, t, { cam: L.cam })
       }
       raf = requestAnimationFrame(frame)
-    })
+    }, () => { if (alive) setFailed(true) })
     return () => { alive = false; cancelAnimationFrame(raf); ro?.disconnect(); r.current?.dispose(); r.current = null }
   }, [])
 
   const set = (o: Partial<TouchOptions>) => setOpts(p => ({ ...p, ...o }))
-  const commitCam = (c: Cam) => setDesign(d => ({ ...d, cam: c }), 'cam')
+  const commitCam = (c: Cam) => { if (!camEq(c, live.current.design.cam ?? CAM_DEFAULT)) setDesign(d => ({ ...d, cam: c }), 'cam') }
 
   // Turning the K: Turn mode, right-drag, Shift+drag or two fingers; a one-finger drag pushes
   useEffect(() => {
@@ -184,11 +187,12 @@ export default function TouchField() {
     rec.start(250)
     live.current.rec = true // keep drawing every frame so the clip runs smoothly
     setStatus('Recording 6 seconds. Move over K1N0.')
-    for (let s = 6; s > 0; s--) { setRecording(s); await new Promise(res => setTimeout(res, 1000)) }
+    for (let s = 6; s > 0 && !gone.current; s--) { setRecording(s); await new Promise(res => setTimeout(res, 1000)) }
     rec.stop()
     live.current.rec = false
     stream.getTracks().forEach(t => t.stop())
     await done
+    if (gone.current) return // another page was opened: no file arrives there
     setRecording(0)
     if (!parts.length) { setStatus('Nothing was recorded.'); return }
     downloadBlob(new Blob(parts, { type: video.mime.split(';')[0] }), `${slug(design.name)}-touch.${video.ext}`)
@@ -206,7 +210,7 @@ export default function TouchField() {
       <div className="lab-tool__stagewrap">
         <div className="lab-stage" style={{ background: design.bg.visible ? design.bg.fill.a : undefined }}>
           {failed ? (
-            <p className="lab-note" style={{ padding: 24 }}>Touch Field needs WebGL, which this browser does not provide.</p>
+            <p className="lab-note" style={{ padding: 24 }}>Touch Field could not start: it needs WebGL. Reload the page, or try another browser.</p>
           ) : (
             <canvas
               ref={canvas}
@@ -266,10 +270,10 @@ export default function TouchField() {
 
         <Section title="Capture">
           <div className="lab-row">
-            <button type="button" className="lab-btn lab-btn--primary" onClick={record} aria-disabled={recording > 0 || undefined}>
+            <button type="button" className="lab-btn lab-btn--primary" onClick={record} disabled={failed} aria-disabled={recording > 0 || undefined}>
               {recording > 0 ? `Recording… ${recording}` : 'Record 6 s'}
             </button>
-            <button type="button" className="lab-btn" onClick={snapshot}>PNG still</button>
+            <button type="button" className="lab-btn" onClick={snapshot} disabled={failed}>PNG still</button>
           </div>
           <p className="lab-status" role="status">{status}</p>
           <p className="lab-note">K1N0 comes from your current design: change it in the K Editor or Pixel Forge (pixels become voxels here).</p>

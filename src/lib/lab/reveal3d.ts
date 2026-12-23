@@ -16,7 +16,7 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
-import { BAR_ANGLE, BAR_SIZE, BAR_Y, BASE_CUBES, CUBE_SIZE, FLAT_CENTER, HEAD3D, LEVEL } from './layout3d'
+import { ASSEMBLE, BAR_ANGLE, BAR_SIZE, BAR_Y, BASE_CUBES, CUBE_SIZE, FLAT_CENTER, HEAD3D, LEVEL } from './layout3d'
 
 const INK = '#0f0d0a'
 const LIT = [3, 5, 6] as const // the centre, front-left and front-right blocks of the head
@@ -27,8 +27,6 @@ const easeOut = (v: number) => 1 - Math.pow(1 - clamp01(v), 3)
 
 /** When each block switches on and when the light floods, in seconds from the ignition */
 export const IGNITE = { blocks: [0.7, 1.45, 2.2], flood: 2.9, done: 4.6 }
-/** The parts joining, in seconds from the start: the X, the black blocks, its three blocks */
-export const ASSEMBLE = { bars: [0.3, 0.75], base: [1.4, 1.65, 1.9, 2.15], lit: [3.0, 3.45, 3.9], fly: 1.35, end: 5.4 }
 
 /** What the scene tells the page, for sound and touch */
 export interface RevealEvents { land?(part: number): void; ignite?(block: number): void; flood?(): void }
@@ -162,6 +160,7 @@ export class RevealScene {
     cancelAnimationFrame(this.raf)
     this.composer.dispose()
     this.renderer.dispose()
+    this.renderer.forceContextLoss()
     this.scene.traverse(o => {
       const m = o as Mesh
       m.geometry?.dispose()

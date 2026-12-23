@@ -185,7 +185,7 @@ export default function LabHome() {
                 <li key={p.src}>
                   <a href={p.src} target="_blank" rel="noopener noreferrer" className="kl-process__sheet">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={p.src} alt={p.alt} width={1600} height={1131} loading="lazy" decoding="async" />
+                    <img src={p.src.replace('.webp', '-960.webp')} srcSet={`${p.src.replace('.webp', '-640.webp')} 640w, ${p.src.replace('.webp', '-960.webp')} 960w, ${p.src} 1600w`} sizes="(max-width: 900px) 78vw, 400px" alt={p.alt} width={1600} height={1131} loading="lazy" decoding="async" />
                     <span className="lab-label">{p.n} · {p.name}<span className="lab-sr"> (opens the full sheet)</span></span>
                   </a>
                 </li>

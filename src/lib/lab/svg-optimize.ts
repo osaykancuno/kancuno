@@ -42,8 +42,35 @@ function roundNum(s: string, dec: number): string {
 }
 
 // Round numbers inside a numeric attribute value (path data, points, transforms, plain numbers)
+// Minified files write numbers with nothing between them (10-.001, 1.001.5): when rounding takes away the
+// sign or the point that kept two apart, a space takes its place.
+const apart = (before: string, n: string) => (/[\d.]$/.test(before) && /^[\d.]/.test(n) ? ' ' : '') + n
 function roundValue(v: string, dec: number): string {
-  return v.replace(/-?\d*\.?\d+(?:e[-+]?\d+)?/gi, m => (/[eE]/.test(m) ? m : roundNum(m, dec)))
+  let out = '', last = 0
+  for (const m of v.matchAll(/[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?/gi)) {
+    out += v.slice(last, m.index)
+    out += apart(out, /e/i.test(m[0]) ? m[0] : roundNum(m[0], dec))
+    last = m.index + m[0].length
+  }
+  return out + v.slice(last)
+}
+
+// Path data: as above, but the two flags of an arc are one digit each, often glued to what follows (a5 5 0 0110 10)
+function roundPath(d: string, dec: number): string {
+  let out = '', i = 0, arc = -1 // arc: which of an arc's seven values comes next, -1 outside one
+  const num = /[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?/iy
+  while (i < d.length) {
+    if (arc % 7 === 3 || arc % 7 === 4) {
+      if (d[i] === '0' || d[i] === '1') { out = out + apart(out, d[i]); i++; arc++; continue }
+    } else {
+      num.lastIndex = i
+      const m = num.exec(d)
+      if (m) { out += apart(out, /e/i.test(m[0]) ? m[0] : roundNum(m[0], dec)); i += m[0].length; if (arc >= 0) arc++; continue }
+    }
+    if (/[a-z]/i.test(d[i])) arc = d[i] === 'a' || d[i] === 'A' ? 0 : -1
+    out += d[i++]
+  }
+  return out
 }
 
 const ROUND_ATTRS = new Set([
@@ -64,7 +91,7 @@ function processTag(tag: string, o: OptimizeOptions): string {
     if (o.round && ROUND_ATTRS.has(name)) {
       // 0..1 valued attributes lose meaning below 2 decimals
       const fine = name === 'offset' || name === 'stdDeviation' || /opacity$/.test(name)
-      val = roundValue(val, fine ? Math.max(o.decimals, 2) : o.decimals)
+      val = name === 'd' ? roundPath(val, o.decimals) : roundValue(val, fine ? Math.max(o.decimals, 2) : o.decimals)
     }
     return `${name}=${q}${val}${q}`
   })

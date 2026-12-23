@@ -9,7 +9,7 @@ import { useLab } from '@/lib/lab/store'
 import type { KDesign } from '@/lib/lab/design'
 import { canvasToBlob, downloadBlob, downloadText, renderFrame, slug } from '@/lib/lab/export'
 import { renderSvg } from '@/lib/lab/render'
-import { IMAGE_ACCEPT, importImage, loadImage } from '@/lib/lab/image'
+import { IMAGE_ACCEPT, openImage } from '@/lib/lab/image'
 import { K1N0, NAMES } from '@/lib/lab/onchain'
 import { Range, Section, Seg } from './controls'
 import { Zt } from './Zt'
@@ -55,7 +55,7 @@ const drawBadge = (g: CanvasRenderingContext2D, badge: HTMLCanvasElement, x: num
 /** The colour of the design's field: what the plate and the halo wear */
 const fieldColour = (d: KDesign) => d.bg.fill.a
 
-function compose(g: CanvasRenderingContext2D, size: number, o: Opts, badge: HTMLCanvasElement | null, pfp: HTMLImageElement | null, field: string, withPfp: boolean) {
+function compose(g: CanvasRenderingContext2D, size: number, o: Opts, badge: HTMLCanvasElement | null, pfp: HTMLCanvasElement | null, field: string, withPfp: boolean) {
   g.clearRect(0, 0, size, size)
   const ringColour = o.ring >= 0 ? K1N0[o.ring] : field
   if (o.mode === 'badge') {
@@ -72,9 +72,9 @@ function compose(g: CanvasRenderingContext2D, size: number, o: Opts, badge: HTML
   if (withPfp && pfp) {
     g.save()
     g.clip(clip)
-    const s = Math.max(size / pfp.naturalWidth, size / pfp.naturalHeight) // cover, centred
-    const w = pfp.naturalWidth * s
-    const h = pfp.naturalHeight * s
+    const s = Math.max(size / pfp.width, size / pfp.height) // cover, centred
+    const w = pfp.width * s
+    const h = pfp.height * s
     g.drawImage(pfp, (size - w) / 2, (size - h) / 2, w, h)
     g.restore()
   }
@@ -111,7 +111,7 @@ function halo(g: CanvasRenderingContext2D, x: number, y: number, r: number, c: s
 export default function AuraView() {
   const { design: d } = useLab()
   const [o, setO] = useState<Opts>(DEFAULT)
-  const [pfp, setPfp] = useState<HTMLImageElement | null>(null)
+  const [pfp, setPfp] = useState<HTMLCanvasElement | null>(null)
   const [badge, setBadge] = useState<HTMLCanvasElement | null>(null)
   const [busy, setBusy] = useState('')
   const [status, setStatus] = useState('')
@@ -144,8 +144,7 @@ export default function AuraView() {
     setError('')
     setBusy('Reading your picture…')
     try {
-      const { src } = await importImage(blob)
-      setPfp(await loadImage(src))
+      setPfp(await openImage(blob, 3072)) // the file is saved at 2048: its picture must be at least as sharp
       patch({ mode: 'pfp' })
       setStatus('Your picture stays in this browser: nothing is uploaded.')
     } catch (e) {
@@ -159,7 +158,7 @@ export default function AuraView() {
   useEffect(() => {
     const onPaste = (e: ClipboardEvent) => {
       const el = e.target as HTMLElement | null
-      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA')) return
+      if (el && el.matches('textarea, input:not([type=range], [type=checkbox], [type=radio])')) return
       const item = [...(e.clipboardData?.items ?? [])].find(i => i.kind === 'file' && i.type.startsWith('image/'))
       if (!item) return
       e.preventDefault()

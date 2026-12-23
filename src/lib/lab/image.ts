@@ -37,7 +37,8 @@ export const isImageSrc = (v: unknown): v is string => typeof v === 'string' && 
 const ACCEPT = ['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'image/avif', 'image/bmp']
 export const IMAGE_ACCEPT = ACCEPT.join(',')
 
-export async function importImage(file: Blob): Promise<{ src: string; w: number; h: number }> {
+/** Decodes a picture onto a canvas, its longest side at most maxSide */
+export async function openImage(file: Blob, maxSide: number): Promise<HTMLCanvasElement> {
   if (file.type && !ACCEPT.includes(file.type)) throw new Error('Use a PNG, JPG, WebP, GIF or AVIF image.')
   if (file.size > 30 * 1024 * 1024) throw new Error('This image is over 30 MB. Try a smaller one.')
   let bmp: ImageBitmap | HTMLImageElement
@@ -60,7 +61,7 @@ export async function importImage(file: Blob): Promise<{ src: string; w: number;
   const iw = 'naturalWidth' in bmp ? bmp.naturalWidth : bmp.width
   const ih = 'naturalHeight' in bmp ? bmp.naturalHeight : bmp.height
   if (!iw || !ih) throw new Error('This image is empty.')
-  const k = Math.min(1, IMAGE_MAX_SIDE / Math.max(iw, ih))
+  const k = Math.min(1, maxSide / Math.max(iw, ih))
   const w = Math.max(1, Math.round(iw * k))
   const h = Math.max(1, Math.round(ih * k))
   const c = document.createElement('canvas')
@@ -70,6 +71,13 @@ export async function importImage(file: Blob): Promise<{ src: string; w: number;
   g.imageSmoothingQuality = 'high'
   g.drawImage(bmp, 0, 0, w, h)
   if ('close' in bmp) bmp.close()
+  return c
+}
+
+export async function importImage(file: Blob): Promise<{ src: string; w: number; h: number }> {
+  const c = await openImage(file, IMAGE_MAX_SIDE)
+  const { width: w, height: h } = c
+  const g = c.getContext('2d')!
   // WebP keeps transparency and is small; browsers without a WebP encoder return PNG
   let src = c.toDataURL('image/webp', 0.9)
   if (!src.startsWith('data:image/webp') || src.length > IMAGE_MAX_DATA) {

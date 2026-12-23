@@ -7,6 +7,10 @@ import { BAR_ANGLE, BAR_SIZE, BAR_Y, CUBE_SIZE, FLAT_CENTER, HEAD_POS, LEVEL } f
 export { BAR_ANGLE, BAR_SIZE, BAR_Y, CUBE_SIZE, FLAT_CENTER, LEVEL }
 export const HEAD3D = HEAD_POS
 
+/** The reveal's parts joining, in seconds from the start: the X, the black blocks, its three blocks. Here and not
+ *  in reveal3d.ts, so that a page which only needs the times does not download three.js with them. */
+export const ASSEMBLE = { bars: [0.3, 0.75], base: [1.4, 1.65, 1.9, 2.15], lit: [3.0, 3.45, 3.9], fly: 1.35, end: 5.4 }
+
 export const S = 11.5 // flat canvas units (100x100 design space) per world unit; canvas centre = world origin
 
 // Seen from above, in flat canvas units: world (x, z) → (50 + x·S, 50 + z·S), z = -(y - FLAT_CENTER)

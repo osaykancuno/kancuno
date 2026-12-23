@@ -104,6 +104,7 @@ export async function exportVideo(design: KDesign, o: VideoOptions = {}): Promis
     if (recorder.state !== 'inactive') recorder.stop()
     stream.getTracks().forEach(t => t.stop())
     await stopped
+    if (!parts.length) throw new Error('This browser recorded an empty video. Use GIF instead.')
     report(1)
     return { blob: new Blob(parts, { type: support.mime.split(';')[0] }), ext: support.ext }
   } finally {

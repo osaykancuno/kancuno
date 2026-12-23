@@ -51,8 +51,8 @@ export default function ColorWheel({ value, onChange }: { value: string; onChang
       on(Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width)), Math.max(0, Math.min(1, (ev.clientY - r.top) / r.height)))
     }
     at(e)
-    const move = (ev: PointerEvent) => at(ev)
-    const up = () => { el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up) }
+    const move = (ev: PointerEvent) => { if (ev.pointerId === e.pointerId) at(ev) } // a second finger does not pull it away
+    const up = (ev: PointerEvent) => { if (ev.pointerId !== e.pointerId) return; el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up) }
     el.addEventListener('pointermove', move)
     el.addEventListener('pointerup', up)
     el.addEventListener('pointercancel', up)
