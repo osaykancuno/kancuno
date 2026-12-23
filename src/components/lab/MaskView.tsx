@@ -21,14 +21,14 @@ const TEXT = 'I put on K1N0. Your turn:'
 
 const why = (e: unknown): string => {
   const n = e instanceof Error ? e.name : ''
-  if (n === 'NotAllowedError' || n === 'SecurityError') return 'The camera is off for this site. Allow it in the browser’s settings for k1n0.art and try again, or wear the mask on a photo.'
+  if (n === 'NotAllowedError' || n === 'SecurityError') return 'The camera was not allowed. Press the button to try again. If the browser does not ask, allow the camera for k1n0.art in its settings, or open this page in Chrome or Safari.'
   if (n === 'NotFoundError' || n === 'OverconstrainedError') return 'No camera was found here. Wear the mask on a photo instead.'
   if (n === 'NotReadableError' || n === 'AbortError') return 'Another app is using the camera. Close it and try again.'
   return 'The camera could not start. Try again, or wear the mask on a photo.'
 }
 
 export default function MaskView() {
-  const canvas = useRef<HTMLCanvasElement>(null), video = useRef<HTMLVideoElement>(null), file = useRef<HTMLInputElement>(null), sheet = useRef<HTMLDialogElement>(null), main = useRef<HTMLButtonElement>(null)
+  const canvas = useRef<HTMLCanvasElement>(null), video = useRef<HTMLVideoElement>(null), file = useRef<HTMLInputElement>(null), sheet = useRef<HTMLDialogElement>(null), main = useRef<HTMLButtonElement>(null), head = useRef<HTMLElement>(null), dock = useRef<HTMLDivElement>(null)
   const stage = useRef<MaskStage | null>(null), stream = useRef<MediaStream | null>(null), gone = useRef(false), asked = useRef(0)
   const finder = useRef<{ find: typeof findFace; tracker: Tracker } | null>(null)
   const asleep = useRef<{ back: boolean } | null>(null) // the camera was on when the page went out of sight
@@ -105,8 +105,16 @@ export default function MaskView() {
       stage.current = s
       const first = fromCode(new URLSearchParams(location.search).get('m'))
       if (first) { setV(first); s.wear(first) }
-      const fit = () => { const k = Math.min(devicePixelRatio || 1, 1080 / Math.min(el.clientWidth, el.clientHeight) || 1, 2); if (el.clientWidth) s.resize(Math.round(el.clientWidth * k), Math.round(el.clientHeight * k)) }
-      fit(); ro = new ResizeObserver(fit); ro.observe(el)
+      // before the camera the whole mask is seen, in what the title and the buttons leave free
+      const room = () => {
+        const a = el.getBoundingClientRect(), t = head.current?.getBoundingClientRect(), d = dock.current?.getBoundingClientRect()
+        if (!a.width || !t || !d || live.current.mode === 'live' || live.current.mode === 'photo') return
+        const aside = d.left > a.left + a.width * 0.4 // a phone lying down: the buttons are at the right
+        const top = (a.width > 1000 ? 96 : t.bottom - a.top + 12), right = aside ? d.left - a.left : a.width, low = aside ? a.height - 8 : Math.min(a.height, d.top - a.top) - 10
+        s.within(0, top / a.height, right / a.width, (low - top) / a.height)
+      }
+      const fit = () => { const k = Math.min(devicePixelRatio || 1, 1080 / Math.min(el.clientWidth, el.clientHeight) || 1, 2); if (el.clientWidth) s.resize(Math.round(el.clientWidth * k), Math.round(el.clientHeight * k)); room() }
+      fit(); ro = new ResizeObserver(fit); ro.observe(el); if (dock.current) ro.observe(dock.current)
       let shown = ''
       const frame = (now: number) => {
         raf = requestAnimationFrame(frame)
@@ -126,7 +134,7 @@ export default function MaskView() {
             }
             s.update(face, cam.videoWidth, cam.videoHeight)
           }
-          const h = s.found ? '' : finder.current ? 'Look at the camera' : 'Getting your mask ready…'
+          const h = s.found ? (s.close ? 'Move back a little' : '') : finder.current ? 'Look at the camera' : 'Getting your mask ready…'
           if (h !== shown) { shown = h; setHint(h) }
         } else shown = ''
         s.render(dt)
@@ -134,8 +142,10 @@ export default function MaskView() {
       raf = requestAnimationFrame(frame)
       setReady(true)
       void getFinder() // it comes in while the visitor reads: when the camera opens it is here
-      // the visitor already said yes to the camera another time: on at once
-      navigator.permissions?.query({ name: 'camera' as PermissionName }).then(p => { if (alive && !document.hidden && p.state === 'granted' && live.current.mode === 'idle') void start() }, () => undefined)
+      // on at once: the browser asks, the visitor says yes and sees themselves. Not asked again to who said no
+      const open = () => { if (alive && !document.hidden && live.current.mode === 'idle') void start() }
+      const known = navigator.permissions?.query({ name: 'camera' as PermissionName })
+      if (known) known.then(p => { if (p.state !== 'denied') open() }, open); else open()
     }).catch(() => { if (alive) setFailed(true) })
     setCanClip(!!videoSupport())
     try { setCanShare(!!navigator.canShare?.({ files: [new File([new Uint8Array(1)], 'a.jpg', { type: 'image/jpeg' })] })) } catch { /* no */ }
@@ -165,7 +175,7 @@ export default function MaskView() {
       stage.current.update(face, c.width, c.height, true)
       setMode('photo')
       setHint(face ? '' : 'No face found in this photo. Try one where it looks at the camera.')
-    } catch { if (!gone.current && mine === asked.current) { setHint(''); setError('This photo could not be read. Try another one.') } }
+    } catch { if (!gone.current && mine === asked.current) { setHint(''); if (live.current.mode === 'asking') setMode('idle'); setError('This photo could not be read. Try another one.') } }
   }
 
   // ── variations ──
@@ -228,19 +238,19 @@ export default function MaskView() {
         <p className="mk-hint" role="status">{hint}</p>
       </div>
 
-      <header className="mk-head">
+      <header ref={head} className="mk-head">
         <span className="lab-label">T.05</span>
         <h1 id="mk-title" className="mk-title">K MASK</h1>
-        {!on && <p className="mk-lede"><Zt>Put on K1N0. Your camera, your face, one tap.</Zt></p>}
+        {!on && <p className="mk-lede"><Zt>Turn on the camera and see yourself in K1N0.</Zt></p>}
       </header>
       {on && <button type="button" className="mk-off" onClick={off}>{mode === 'live' ? 'Turn off the camera' : 'Close the photo'}</button>}
 
-      <div className="mk-dock">
+      <div ref={dock} className="mk-dock">
         {error && <p className="mk-error" role="alert">{error}</p>}
         <p className="mk-now" aria-hidden="true"><span>{v.c.map((c, i) => <i key={i} style={{ background: colourOf(c) }} />)}</span>{FINISHES[v.fin]}</p>
         {!on ? (
           <>
-            <button ref={main} type="button" className="lab-btn lab-btn--primary mk-go" disabled={failed || !ready || mode === 'asking'} onClick={() => void start()}>{mode === 'asking' ? 'Allow the camera…' : 'Put it on'}</button>
+            <button ref={main} type="button" className="lab-btn lab-btn--primary mk-go" disabled={failed || !ready || mode === 'asking'} onClick={() => void start()}>{mode === 'asking' ? 'Allow the camera…' : 'Turn on the camera'}</button>
             <div className="mk-row">
               <button type="button" className="lab-btn" disabled={failed || !ready} onClick={() => wear(randomVariation(v))}>Random</button>
               <button type="button" className="lab-btn" disabled={failed || !ready} onClick={() => file.current?.click()}>Use a photo</button>

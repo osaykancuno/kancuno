@@ -3,7 +3,7 @@
 // camera's picture, on one canvas, so that a photo or a clip of the canvas is what the visitor sees.
 // Browser only: import it dynamically (three.js).
 import {
-  CanvasTexture, Color, DirectionalLight, Euler, ExtrudeGeometry, Group, HalfFloatType, HemisphereLight, LinearFilter, MathUtils, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial,
+  Box3, CanvasTexture, Color, DirectionalLight, Euler, ExtrudeGeometry, Group, HalfFloatType, HemisphereLight, LinearFilter, MathUtils, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial,
   NearestFilter, NeutralToneMapping, OrthographicCamera, PCFSoftShadowMap, PerspectiveCamera, PlaneGeometry, PMREMGenerator, Quaternion, Scene, ShaderMaterial, Shape, Texture,
   Vector2, Vector3, WebGLRenderer, WebGLRenderTarget, type BufferGeometry,
 } from 'three'
@@ -25,6 +25,19 @@ export interface Source { el: HTMLVideoElement | HTMLCanvasElement; w: number; h
 
 const QUAD = /* glsl */ `uniform vec4 uCut; varying vec2 vUv; void main() { vUv = uCut.xy + uv * uCut.zw; gl_Position = vec4(position.xy, 0., 1.); }`
 
+// the picture; where it does not reach, at its sides, itself again: turned over, soft and dark
+const BACK = /* glsl */ `uniform sampler2D t; varying vec2 vUv;
+  vec2 fold(vec2 p) { return 1. - abs(mod(p, 2.) - 1.); }
+  void main() {
+    vec3 c = texture2D(t, clamp(vUv, 0., 1.)).rgb;
+    if (any(greaterThan(abs(vUv - .5), vec2(.5)))) {
+      c = vec3(0.);
+      for (int i = -3; i <= 3; i++) for (int j = -3; j <= 3; j++) c += texture2D(t, fold(vUv + vec2(i, j) * .022)).rgb;
+      c *= .42 / 49.;
+    }
+    gl_FragColor = vec4(c, 1.);
+  }`
+
 export class MaskStage {
   private r: WebGLRenderer
   private flat = new OrthographicCamera(-1, 1, 1, -1, 0, 1)
@@ -36,9 +49,14 @@ export class MaskStage {
   private art = { uT: { value: 0 }, uFin: { value: 0 }, uPx: { value: 5 }, uAt: { value: new Vector2() }, uLd: { value: new Vector3(-7, 4.9, 18).normalize() }, uRes: { value: new Vector2(1, 1) } }
   private mats: { mat: MeshStandardMaterial; edge: Color; part: number }[] = [] // part: 0-6 the head's blocks, 7 the X and the back
   private picture: Texture | null = null
-  private backMat = new ShaderMaterial({ uniforms: { t: { value: null }, uCut: { value: [0, 0, 1, 1] } }, vertexShader: QUAD, fragmentShader: 'uniform sampler2D t; varying vec2 vUv; void main() { gl_FragColor = vec4(texture2D(t, vUv).rgb, 1.); }', depthTest: false, depthWrite: false, toneMapped: false })
+  private backMat = new ShaderMaterial({ uniforms: { t: { value: null }, uCut: { value: [0, 0, 1, 1] } }, vertexShader: QUAD, fragmentShader: BACK, depthTest: false, depthWrite: false, toneMapped: false })
   private low = new WebGLRenderTarget(8, 8, { minFilter: NearestFilter, magFilter: NearestFilter, type: HalfFloatType })
   private lowMat = new ShaderMaterial({ uniforms: { t: { value: this.low.texture }, uCut: { value: [0, 0, 1, 1] } }, vertexShader: QUAD, fragmentShader: 'uniform sampler2D t; varying vec2 vUv; void main() { gl_FragColor = texture2D(t, vUv); if (gl_FragColor.a < .5) discard; gl_FragColor.a = 1.;\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}', depthTest: false, depthWrite: false })
+  // before the camera: a warm light behind the mask, or its black blocks would be lost on the black page
+  private glow = new Scene()
+  private glowMat = new ShaderMaterial({ uniforms: { uCut: { value: [0, 0, 1, 1] }, uC: { value: new Vector2() }, uR: { value: 1 } }, vertexShader: QUAD, fragmentShader: 'uniform vec2 uC; uniform float uR; void main() { float d = distance(gl_FragCoord.xy, uC) / uR; gl_FragColor = vec4(mix(vec3(.059, .051, .039), vec3(.80, .69, .47), exp(-d * d * 1.5)), 1.); }', depthTest: false, depthWrite: false, toneMapped: false })
+  private size = new Vector3(); private mid = new Vector3() // the mask's own, in centimetres
+  private room: { x: number; y: number; w: number; h: number } | null = null
   private stamp: Mesh<PlaneGeometry, MeshBasicMaterial> | null = null
   private junk: { dispose(): void }[] = []
   private source: Source | null = null
@@ -65,7 +83,7 @@ export class MaskStage {
     this.scene.environment = env.texture; this.scene.environmentIntensity = 0.38
     pm.dispose(); room.dispose(); this.junk.push(env)
     const quad = this.keep(new PlaneGeometry(2, 2))
-    this.back.add(Object.assign(new Mesh(quad, this.backMat), { frustumCulled: false })); this.front.add(Object.assign(new Mesh(quad, this.lowMat), { frustumCulled: false }))
+    this.back.add(Object.assign(new Mesh(quad, this.backMat), { frustumCulled: false })); this.front.add(Object.assign(new Mesh(quad, this.lowMat), { frustumCulled: false })); this.glow.add(Object.assign(new Mesh(quad, this.glowMat), { frustumCulled: false }))
     this.key.castShadow = true
     this.key.shadow.mapSize.set(1024, 1024)
     Object.assign(this.key.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20, near: 8, far: 100 })
@@ -99,6 +117,8 @@ export class MaskStage {
     plate.position.z = 0.12
     ;(plate.material as MeshStandardMaterial).envMapIntensity = 0 // the gaps stay dark
     this.body.add(plate)
+    const box = new Box3().setFromObject(this.body)
+    box.getSize(this.size); box.getCenter(this.mid)
   }
   private block(geo: BufferGeometry, half: [number, number, number], part: number, point = false) {
     const mat = this.keep(new MeshStandardMaterial({ color: INK, roughness: 0.52, metalness: 0 })), edge = new Color()
@@ -131,6 +151,7 @@ export class MaskStage {
     if (pop && !this.still) this.pop = 1
   }
   private fin = 0
+  private fresh = true // the first picture: the mask is already in its place
 
   // ── what is behind ──
   setSource(s: Source | null) {
@@ -152,11 +173,14 @@ export class MaskStage {
     this.art.uRes.value.set(w, h)
     this.fit()
   }
-  /** The source covers the canvas, cut the same on both sides; the 3D camera sees the same cut */
+  /** The part of the canvas nothing is written on, in parts of its sides: without a camera the whole mask stays in it */
+  within(x: number, y: number, w: number, h: number) { this.room = { x, y, w: Math.max(0.1, w), h: Math.max(0.1, h) } }
+  /** The source covers the canvas, cut the same on both sides, but never enlarged so much that the visitor is lost:
+   *  at least four fifths of each side stay in. The 3D camera sees the same cut */
   private fit() {
     const s = this.source
     if (!s) { this.cam.fov = 26; this.cam.aspect = this.w / this.h; this.cam.clearViewOffset(); this.cam.updateProjectionMatrix(); return }
-    const k = Math.max(this.w / s.w, this.h / s.h), fw = s.w * k, fh = s.h * k, cw = this.w / fw, ch = this.h / fh
+    const a = this.w / s.w, b = this.h / s.h, k = Math.min(Math.max(a, b), Math.min(a, b) * 1.25), fw = s.w * k, fh = s.h * k, cw = this.w / fw, ch = this.h / fh
     this.backMat.uniforms.uCut.value = s.mirror ? [(1 + cw) / 2, (1 - ch) / 2, -cw, ch] : [(1 - cw) / 2, (1 - ch) / 2, cw, ch]
     this.cam.fov = FOV; this.cam.aspect = s.w / s.h
     this.cam.setViewOffset(fw, fh, (fw - this.w) / 2, (fh - this.h) / 2, this.w, this.h)
@@ -181,6 +205,9 @@ export class MaskStage {
   }
   private held = false // a photo: the face stays where it was found
   get found() { return this.seen < 0.6 }
+  /** The face is so close that the mask fills the picture (its blocks stand out: they look larger than its middle) */
+  get close() { return !this.held && this.found && this.met && this.wide > this.w * 0.85 }
+  private wide = 0
   /** Turned by hand, while there is no face */
   turn(dx: number, dy: number) { this.spin.y += dx * 0.008; this.spin.x = MathUtils.clamp(this.spin.x + dy * 0.008, -0.8, 0.8) }
 
@@ -196,12 +223,21 @@ export class MaskStage {
         const d = this.pos.distanceTo(this.toP) / Math.max(1, -this.toP.z / 40), a = this.quat.angleTo(this.toQ)
         this.pos.lerp(this.toP, MathUtils.clamp(0.28 + d * 1.1, 0, 1)); this.quat.slerp(this.toQ, MathUtils.clamp(0.24 + a * 9, 0, 1)); this.scale += (this.toS - this.scale) * 0.3
       }
+      this.mask.visible = true
     } else if (!on || this.seen > 1.2) { // no face: it waits in the middle, turning slowly
       this.met = false
       const sway = this.still ? 0 : 1, k = 1 - Math.exp(-dt * 5)
       const q = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), this.spin.x + Math.sin(this.t * 0.9) * 0.05 * sway).multiply(new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), this.spin.y + Math.sin(this.t * 0.7) * 0.42 * sway))
-      const far = on ? 60 : 86 / Math.max(0.42, Math.min(1, (this.w / this.h) * 1.15))
-      this.pos.lerp(new Vector3(0, on ? -2.3 : this.h > this.w ? -4.5 : -3, -far), k); this.quat.slerp(q, k); this.scale += (1 - this.scale) * k
+      const to = new Vector3(0, -2.3, -84)
+      this.mask.visible = on || !this.room || this.room.h > 0.2 // no room for it on a small phone with a message
+      if (!on) {
+        const o = this.room ?? { x: 0, y: 0, w: 1, h: 1 }, turns = 1.12 // it turns: a little more room at its sides
+        const px = Math.min((o.w * this.w) / (this.size.x * turns), (o.h * this.h) / this.size.y) * 0.86, C = this.glowMat.uniforms // pixels a centimetre
+        const x = (o.x + o.w / 2) * this.w, y = (o.y + o.h / 2) * this.h
+        to.set((x - this.w / 2) / px, (this.h / 2 - y) / px - this.mid.y, -this.h / (2 * Math.tan(MathUtils.degToRad(this.cam.fov / 2)) * px) - this.mid.z)
+        C.uC.value.set(x, this.h - y); C.uR.value = this.size.y * px * 0.95
+      }
+      this.pos.lerp(to, this.fresh ? 1 : k); this.fresh = false; this.quat.slerp(q, k); this.scale += (1 - this.scale) * k
     }
     this.pop = Math.max(0, this.pop - dt * 3.4)
     const pop = 1 + Math.sin(this.pop * Math.PI) * 0.09
@@ -215,6 +251,7 @@ export class MaskStage {
     // how large one block is on the screen: the styles' patterns grow with it
     const full = this.cam.view?.enabled ? this.cam.view.fullHeight : this.h
     const px = (CM * this.scale * full) / (2 * Math.tan(MathUtils.degToRad(this.cam.fov / 2)) * Math.max(8, -this.pos.z))
+    this.wide = (px * this.size.x) / CM
     this.art.uPx.value = Math.max(0.8, px / 11.5)
     const at = this.pos.clone().project(this.cam)
     this.art.uAt.value.set((at.x * 0.5 + 0.5) * this.w, (at.y * 0.5 + 0.5) * this.h)
@@ -226,7 +263,7 @@ export class MaskStage {
       r.setRenderTarget(this.low); r.setClearAlpha(0); r.clear(); r.render(this.scene, this.cam); r.setRenderTarget(null); r.setClearAlpha(1)
     }
     r.clear()
-    if (this.source && this.picture) r.render(this.back, this.flat)
+    if (this.source) { if (this.picture) r.render(this.back, this.flat) } else if (this.mask.visible) r.render(this.glow, this.flat)
     r.clearDepth()
     if (this.fin === 7) r.render(this.front, this.flat); else r.render(this.scene, this.cam)
     if (this.stamped) { this.mark(); r.render(this.stampScene, this.flat) }
@@ -259,7 +296,7 @@ export class MaskStage {
     return out.finally(() => { this.resize(w, h); this.render(0) })
   }
   dispose() {
-    this.picture?.dispose(); this.low.dispose(); this.backMat.dispose(); this.lowMat.dispose()
+    this.picture?.dispose(); this.low.dispose(); this.backMat.dispose(); this.lowMat.dispose(); this.glowMat.dispose()
     this.junk.forEach(x => x.dispose())
     this.r.dispose(); this.r.forceContextLoss()
   }

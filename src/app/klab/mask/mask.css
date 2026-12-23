@@ -40,18 +40,26 @@
 .mk-sheet__pic { display: grid; place-items: center; min-height: 0; width: 100%; height: 100%; }
 .mk-sheet__pic img, .mk-sheet__pic video { max-width: 100%; max-height: 100%; min-height: 0; border-radius: var(--lab-r-l); }
 .mk-sheet__do { display: grid; justify-items: center; gap: 10px; width: min(440px, 100%); }
-/* standing up, the picture ends where the buttons begin: less of it is cut, and the whole mask stays in */
+/* the picture begins under the bar at the top: nothing hides the top of the mask */
+.mk:is([data-mode='live'], [data-mode='photo']) .mk-stage { top: 78px; border-radius: var(--lab-r-l); overflow: hidden; }
+.mk:is([data-mode='live'], [data-mode='photo'])::before { display: none; }
+/* standing up, the picture goes from the bar at the top to the buttons, nothing over it: almost all of what the
+   camera sees is in, and so is the whole mask */
 @media (orientation: portrait) {
-  .mk-stage { bottom: max(186px, calc(env(safe-area-inset-bottom) + 174px)); }
+  .mk:is([data-mode='live'], [data-mode='photo']) .mk-stage { bottom: max(186px, calc(env(safe-area-inset-bottom) + 174px)); }
   .mk::after { display: none; }
-  .mk:is([data-mode='live'], [data-mode='photo']) .mk-stage { border-radius: 0 0 var(--lab-r-l) var(--lab-r-l); overflow: hidden; }
+  .mk-off { top: auto; bottom: calc(max(186px, calc(env(safe-area-inset-bottom) + 174px)) + 12px); }
+  .mk:is([data-mode='live'], [data-mode='photo']) .mk-hint { top: 14px; }
 }
 @media (max-width: 380px) { .lab .mk-row .lab-btn { font-size: 11px; padding: 0 4px; } }
 @media (max-height: 520px) {
   .mk { min-height: 0; }
   .mk-head { top: 74px; } .mk-lede, .mk-title { font-size: 18px; }
   .mk-lede { font-size: 14px; }
-  .mk-off { top: 72px; }
+  .mk-off { top: 84px; }
+  /* lying down, the picture is beside the buttons */
+  .mk:is([data-mode='live'], [data-mode='photo']) .mk-stage { top: 72px; bottom: 8px; left: max(8px, env(safe-area-inset-left)); right: calc(max(16px, env(safe-area-inset-right)) + min(320px, 44%) + 12px); }
+  .mk::after { display: none; }
   .mk-dock { left: auto; right: max(16px, env(safe-area-inset-right)); bottom: 12px; transform: none; width: min(320px, 44%); gap: 7px; }
   .lab .mk-go { min-height: 46px; } .lab .mk-row .lab-btn { min-height: 44px; }
   .mk-sheet { grid-template-columns: 1fr 1fr; grid-template-rows: minmax(0, 1fr); align-items: center; }
