@@ -4,6 +4,8 @@
 // the next visit asks that wallet, silently, whether it is still connected (eth_accounts: no popup).
 // Logout forgets it here and, where the wallet allows, ends the connection there too.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { ask } from '@/lib/kultura/client'
+import { KULTURA } from '@/lib/kultura/open'
 import { connect, discoverWallets, explain, ONCHAIN, type WalletInfo } from './chain'
 
 const KEY = 'klab:wallet:v1'
@@ -16,6 +18,9 @@ const read = (): Saved | null => {
     return v && typeof v.id === 'string' && /^0x[0-9a-f]{40}$/.test(v.account) ? v : null
   } catch { return null }
 }
+
+/** KULTURA's own session ends together with the login */
+const leaveKultura = () => { if (KULTURA.open) void ask('DELETE', '/session').catch(() => undefined) }
 
 export interface Session {
   /** the wallets this browser offers (installed ones, then WalletConnect) */
@@ -58,6 +63,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
         setAccount(null)
         setWallet(null)
         localStorage.removeItem(KEY)
+        leaveKultura()
       }
     }
     p.on('accountsChanged', onAccounts)
@@ -104,6 +110,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     setWallet(null)
     setError('')
     localStorage.removeItem(KEY)
+    leaveKultura()
     try {
       if (p?.disconnect) await p.disconnect() // WalletConnect: end the session on the phone too
       else await p?.request({ method: 'wallet_revokePermissions', params: [{ eth_accounts: {} }] }) // where supported

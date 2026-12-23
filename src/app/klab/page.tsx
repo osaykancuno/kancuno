@@ -7,6 +7,7 @@ import { defaultDesign } from '@/lib/lab/design'
 import { FIRST_REVEAL, K1N0, MAX_SUPPLY, MINT_PRICE_ETH, NAMES, PASS_SUPPLY } from '@/lib/lab/onchain'
 import { MintSoon } from '@/components/lab/MintSoon'
 import { COLLECTION_URL, ONCHAIN, PASS } from '@/lib/lab/chain'
+import { KULTURA } from '@/lib/kultura/open'
 import { SHORT } from '@/lib/lab/manifesto'
 import { LAB_NEXT, LAB_TOOLS } from '@/lib/lab/tools'
 import LandingFx from '@/components/lab/LandingFx'
@@ -205,6 +206,11 @@ export default function LabHome() {
             <p className="kl-sub">A public wall for every <Zt>K1N0</Zt> made by the community is coming.{ONCHAIN.open && ' The revealed ones will carry an On-chain badge.'}<br />Until then, start from one of these: pick one to open it in the editor.</p>
           </header>
           <SampleWall />
+          <Link href="/kultura" className="kl-kultura">
+            <span><strong>KULTURA</strong>{!KULTURA.open && <span className="lab-soon">Coming soon</span>}</span>
+            <span><Zt>Another room, for the art of the people who hold a K1N0.</Zt></span>
+            <span aria-hidden="true">→</span>
+          </Link>
         </div>
       </section>
 

@@ -779,7 +779,7 @@ html[data-lab-sheet], html[data-lab-sheet] body { overflow: hidden; }
   .lab input:not([type='range']):not([type='checkbox']):not([type='radio']):not([type='file']), .lab .tv-tab { min-height: 44px; }
   .lab .lab-brand, .lab .lab-login__btn, .lab .lab-head__go { min-height: 44px; }
   .lab .lab-head__burger { width: 44px; height: 44px; }
-  .lab .lab-foot__links a { padding: 12px 0; }
+  .lab .lab-foot__links a { padding: 14px 0; }
   /* colour swatches: each a full 44px square with 10px between, so the selection ring never reaches
      the next one; the grids wrap to as many columns as the width holds (no fixed 22/26px tracks) */
   .lab .k1-sw, .lab .k1s-swatches .k1-sw { width: 44px; height: 44px; min-width: 44px; }

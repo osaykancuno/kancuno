@@ -30,6 +30,7 @@ npm run build
 node scripts/tx-check.cjs    # the Lab's transactions against the live contract, read only: nothing is sent
 node scripts/og-cards.cjs     # makes the picture each page of the Lab shows when its link is shared (needs Chrome)
 node scripts/engine-check.cjs # the contract's 3D piece and the tools' 3D show the same colours (needs Chrome)
+node scripts/kultura-check.mjs # what KULTURA lets in: links, addresses, pictures (--live reads real works, --api tries the running site)
 ```
 
 GitHub Actions runs all of it, and the contract tests, on every push (`.github/workflows/ci.yml`). Deployed on Vercel on every push to `master`.

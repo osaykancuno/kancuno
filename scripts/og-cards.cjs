@@ -25,6 +25,7 @@ const CARDS = {
   aura: ['T.08', ['Aura'], 'Keep your PFP. K1N0 stands next to it.', 'k1n0.art/aura'],
   canvas: ['T.09', ['K Canvas'], 'Paint right on K1N0, in 3D.', 'k1n0.art/canvas'],
   focus: ['T.10', ['Focus'], 'A quiet, dark room to make things in.', 'k1n0.art/focus'],
+  kultura: ['Coming soon', ['KULTURA'], 'The art of the people who hold a K1N0.', 'k1n0.art/kultura'],
   soon: ['On-chain', ['Coming soon'], 'Every K1N0 sleeps until someone switches on a light.', 'k1n0.art'],
   reveal: ['Two steps', ['K1N0 Pass'], 'Get it, then reveal the K1N0 you design.', 'k1n0.art/reveal'],
   mine: ['Holders', ['My K1N0'], 'Find your pieces and change their look.', 'k1n0.art/mine'],
@@ -199,6 +200,22 @@ async function draw(name) {
       const cone = add(new T.CylinderGeometry(0.25, 3.1, 11, 96, 1, true), glow('#fbc500', 0.3), -0.7, 5.5, -0.5); cone.material.map = beam; cone.rotation.z = -0.125; cone.castShadow = cone.receiveShadow = false
       ring(3.1, 0.05, '#fbc500', 0.55)
       shot([3.2, 5.4, 11.4], [0, 1.25, 0])
+    },
+    kultura() { // K1N0 in the dark, and pictures of every kind that light its black blocks
+      settle('tools', 'editor'); turn(0); S.uniforms.uDim.value = 0.9; S.pool.material.opacity = 0.45
+      ;[[mats.centre, 2], [mats.f1, 15], [mats.f2, 15]].forEach(([m, c]) => m.color.set(K1N0[c]))
+      const kinds = [
+        (g, n) => { g.fillStyle = '#ff7a1a'; g.fillRect(0, 0, n, n); g.fillStyle = '#1d2a6b'; g.beginPath(); g.arc(n * 0.5, n * 0.56, n * 0.3, 0, 7); g.fill() },
+        (g, n) => { for (let i = 0; i < 36; i++) { g.fillStyle = ['#2f6bff', '#3ff2ff', '#fff6dc', '#9559bb', '#0f0d0a'][(i * 7 + (i / 6 | 0)) % 5]; g.fillRect(i % 6 * n / 6, (i / 6 | 0) * n / 6, n / 6 + 1, n / 6 + 1) } },
+        (g, n) => { g.fillStyle = '#fff6dc'; g.fillRect(0, 0, n, n); for (let i = 0; i < 6; i++) stroke(g, ['#ff3b30', '#0f0d0a', '#fbc500'][i % 3], n * 0.07, [[0, n * (0.1 + i * 0.16)], [n * 0.4, n * (0.3 + i * 0.12)], [n * 0.7, n * (i * 0.17)], [n, n * (0.15 + i * 0.15)]]) },
+        (g, n) => { const l = g.createLinearGradient(0, 0, n, n); l.addColorStop(0, '#27e07a'); l.addColorStop(0.5, '#fbc500'); l.addColorStop(1, '#ff4fd8'); g.fillStyle = l; g.fillRect(0, 0, n, n); g.fillStyle = '#0f0d0a'; for (let i = 0; i < 3; i++) g.fillRect(n * (0.18 + i * 0.25), n * 0.2, n * 0.12, n * 0.6) },
+      ]
+      parts.filter(({ part }) => part.kind === 'cube' && ![3, 5, 6].includes(part.i)).forEach(({ mesh }, k) => {
+        const geo = mesh.geometry.clone(), p = geo.attributes.position, uv = geo.attributes.uv
+        for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) + 0.5, 0.5 - p.getZ(i))
+        mesh.geometry = geo; mesh.material = clay('#ffffff'); mesh.material.map = picture(512, kinds[k])
+      })
+      shot(NEAR, AT)
     },
     soon() {
       settle('mint'); S.uniforms.uDrain.value = 1; S.uniforms.uDim.value = 0.94; turn(-0.1)

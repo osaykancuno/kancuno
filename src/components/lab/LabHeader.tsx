@@ -180,7 +180,7 @@ export default function LabHeader() {
             {LAB_SECTIONS.map(s => (
               <Link
                 key={s.id}
-                href={s.page && (!home || s.id === 'mint') ? s.page : `/#${s.id}`}
+                href={s.page && (!home || s.id === 'mint' || s.id === 'kultura') ? s.page : `/#${s.id}`}
                 className="lab-nav__link"
                 data-on={home ? section === s.id : path === s.page}
                 onPointerEnter={e => place(e.currentTarget)}
@@ -224,7 +224,7 @@ export default function LabHeader() {
                 </Link>
               </li>
             ))}
-            {ONCHAIN.open && <li style={{ '--i': 4 } as React.CSSProperties}><Link href="/mine" onClick={() => setSheet(false)}><span className="lab-label">05</span><Zt>My K1N0</Zt></Link></li>}
+            {ONCHAIN.open && <li style={{ '--i': 5 } as React.CSSProperties}><Link href="/mine" onClick={() => setSheet(false)}><span className="lab-label">06</span><Zt>My K1N0</Zt></Link></li>}
           </ul>
           <span className="lab-label lab-sheet__title">Tools</span>
           {board}

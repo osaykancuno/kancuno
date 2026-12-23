@@ -15,6 +15,7 @@ const SHARE = {
   aura: 'Aura: K1N0 in a ring, on the corner of a profile picture',
   canvas: 'K Canvas: a white K1N0 covered in brush strokes',
   focus: 'Focus: K1N0 in a dark room, only its coloured blocks lit',
+  kultura: 'KULTURA: K1N0 in the dark, its blocks lit one by one by pictures of every colour',
   soon: 'K1N0 on-chain, coming soon: K1N0 asleep in the dark',
   reveal: 'K1N0 Pass: a beam of light falls on K1N0 in the dark',
   mine: 'My K1N0: four K1N0, each with its own colours',

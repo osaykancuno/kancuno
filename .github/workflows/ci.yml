@@ -21,6 +21,7 @@ jobs:
       # npm ci refuses this lockfile (npm adds the wallets' optional peers on its own): install as Vercel does
       - run: npm install --no-audit --no-fund
       - run: npm run lint
+      - run: node scripts/kultura-check.mjs # links, private addresses, pictures: what KULTURA lets in
       - run: npm run build
 
   engines:

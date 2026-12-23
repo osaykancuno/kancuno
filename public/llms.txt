@@ -25,6 +25,7 @@
 - THE K.LAB's mark and starting design is K1N0 on cream with a pink centre and lime front blocks.
 - Light rules: K1N0 stays recognisable (seven head blocks, one X); total freedom on colours, textures, effects and backgrounds. Base files (SVG, wireframe, pixel grid, starter JSON) are downloadable.
 - Creation is off-chain, in the browser, with no wallet. K1N0 on-chain is coming soon (https://k1n0.art/reveal): nothing is on sale today, and the date will be announced on X by @OsayKancuno. Prompt Lab, Gallery Wall and K Arcade are coming.
+- https://k1n0.art/kultura: KULTURA, coming soon: a room in 3D for the art of the people who hold a K1N0, open for everyone to look at. Up to three works for each artist, each with the link to the platform where it lives. The works belong to their artists and are not CC0.
 
 ## Communities (context)
 

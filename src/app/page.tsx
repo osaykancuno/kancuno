@@ -1,4 +1,5 @@
 import Experience from '@/components/experience/Experience'
+import { KULTURA } from '@/lib/kultura/open'
 import { ONCHAIN, PASS } from '@/lib/lab/chain'
 
 export default function Home() {
@@ -24,7 +25,8 @@ export default function Home() {
               and a look its holder keeps changing for the gas only, kept on-chain with its story.
               The collection is on OpenSea: <a href="https://opensea.io/collection/k1n0">opensea.io/collection/k1n0</a>.
             </>
-          ) : 'K1N0 on-chain is coming soon; the date will be announced on X.'}
+          ) : 'K1N0 on-chain is coming soon; the date will be announced on X.'}{' '}
+          <a href="https://k1n0.art/kultura">KULTURA</a>{KULTURA.open ? '' : ', coming soon,'} is a room in 3D for the art of the people who hold a K1N0, open for everyone to look at.
         </p>
         <h2>Side quests</h2>
         <p>

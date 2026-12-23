@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 import Script from 'next/script'
 import { Archivo, JetBrains_Mono } from 'next/font/google'
+import { KULTURA } from '@/lib/kultura/open'
 import { ONCHAIN, PASS } from '@/lib/lab/chain'
 import { Analytics } from '@vercel/analytics/next'
 import './globals.css'
@@ -140,6 +141,7 @@ const JSON_LD = {
       description:
         'K1N0 is an open character with no owner, public domain under CC0. One symbol, infinite variations: browser tools to create, remix and animate your own K1N0, ' +
         'in 3D: K Editor, Pixel Forge, Animation Bench (GIF and video), SVG Suite, Touch Field, Image Wrap, Echo (K1N0 echoes up to three collections you carry), Aura (K1N0 as a badge next to your PFP), K Canvas (paint right on K1N0 in 3D) and Focus (a quiet room with fourteen frequencies made live in the browser). Creation is off-chain, no wallet needed. ' +
+        `KULTURA (${LAB}/kultura${KULTURA.open ? '' : ', coming soon'}) is its room in 3D for the art of the people who hold a K1N0, open for everyone to look at. ` +
         (!ONCHAIN.open ? 'K1N0 on-chain is coming soon.' : `Optional K1N0 Pass (${PASS.where}), revealed in the Lab: ` +
         '8,361 K1N0 (#2 to #8,362) fully on-chain on Ethereum, four colours of your own that never change and a look you keep changing, kept on-chain with its story. #0 and #1 are the genesis, minted by the artist.'),
       applicationCategory: 'DesignApplication',
