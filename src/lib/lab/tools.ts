@@ -5,9 +5,9 @@ import { ONCHAIN } from './chain/config'
 export const LAB_TOOLS = [
   { href: '/editor', code: 'T.01', name: 'K Editor', trick: 'editor', desc: 'Any colour on any block, every effect, in 3D. PNG, GLB, SVG.' },
   { href: '/pixel', code: 'T.02', name: 'Pixel Forge', trick: 'pixel', desc: 'Draw K1N0 pixel by pixel, see it as 3D voxels.' },
-  { href: '/animate', code: 'T.03', name: 'Animation Bench', trick: 'animate', desc: 'Make K1N0 move, exported as a GIF or a video.' },
+  { href: '/animate', code: 'T.03', name: 'K Motion', trick: 'animate', desc: 'Make K1N0 move by itself or under your finger. GIF and video.' },
   { href: '/svg', code: 'T.04', name: 'SVG Suite', trick: 'svg', desc: 'The flat K1N0 as clean SVG, plus the base files.' },
-  { href: '/touch', code: 'T.05', name: 'Touch Field', trick: 'touch', desc: 'Move your pointer: the blocks make way. Record it.' },
+  { href: '/mask', code: 'T.05', name: 'K MASK', trick: 'mask', desc: 'Open your front camera and wear K1N0. One tap for another one.' },
   { href: '/wrap', code: 'T.06', name: 'Image Wrap', trick: 'wrap', desc: 'Dress the whole K1N0 in your picture, in 3D.' },
   { href: '/echo', code: 'T.07', name: 'Echo', trick: 'echo', desc: 'Up to three collections you carry light its head.' },
   { href: '/aura', code: 'T.08', name: 'Aura', trick: 'aura', desc: 'K1N0 next to your PFP: badge, ring or halo.' },

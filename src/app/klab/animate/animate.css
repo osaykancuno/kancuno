@@ -1,3 +1,4 @@
+/* T.03 K Motion: Loop, then Touch */
 .ab-scrub { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; }
 .ab-scrub input[type='range'] { width: 100%; accent-color: var(--k-yellow); }
 .ab-scrub output { font-family: var(--font-mono); font-size: 12px; color: var(--lab-dim); min-width: 52px; text-align: right; }
@@ -14,3 +15,21 @@
 .ab-export { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
 .lab-btn[aria-disabled='true'] { opacity: 0.45; cursor: not-allowed; }
+
+.tf-canvas { cursor: crosshair; touch-action: none; }
+.tf-canvas:focus-visible { outline: 3px solid #fff6dc; outline-offset: -3px; box-shadow: inset 0 0 0 6px #0f0d0a; }
+.tf-rec {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  padding: 4px 8px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: #fff6dc;
+  background: rgba(15, 13, 10, 0.78);
+  border-radius: var(--lab-r);
+}
+.tf-rec::first-letter { color: #ff3b30; }
+.km-modes { margin-left: auto; }
+@media (max-width: 760px) { .km-modes { margin-left: 0; } }

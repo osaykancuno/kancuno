@@ -269,7 +269,7 @@ export default function KEditor() {
             </label>
           </div>
           <Seg label="Speed" value={String(speed)} options={SPEEDS.map((n, i) => ({ value: String(i), label: n }))} onChange={v => patch(x => { x.anim.period = SPEED_PERIODS[Number(v)]; if (x.look) x.look.speed = Number(v) })} />
-          <p className="lab-note">Recipes, extra loops and GIF or video export: <Link href="/animate">Animation Bench</Link>.</p>
+          <p className="lab-note">Recipes, extra loops and GIF or video export: <Link href="/animate">K Motion</Link>.</p>
         </Section>
         </Group>
 

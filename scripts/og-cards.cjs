@@ -17,9 +17,9 @@ const CARDS = {
   manifesto: ['Manifesto', ['The K1N0 manifesto'], 'A form waiting in the dark.', 'k1n0.art/manifesto'],
   editor: ['T.01', ['K Editor'], 'Any colour on any block, in 3D.', 'k1n0.art/editor'],
   pixel: ['T.02', ['Pixel Forge'], 'Draw K1N0 pixel by pixel.', 'k1n0.art/pixel'],
-  animate: ['T.03', ['Animation Bench'], 'Make K1N0 move. Save it as a GIF or a video.', 'k1n0.art/animate'],
+  animate: ['T.03', ['K Motion'], 'Make K1N0 move, by itself or under your finger.', 'k1n0.art/animate'],
   svg: ['T.04', ['SVG Suite'], 'K1N0 in clean lines, plus the base files.', 'k1n0.art/svg'],
-  touch: ['T.05', ['Touch Field'], 'Move your pointer: the blocks make way.', 'k1n0.art/touch'],
+  mask: ['T.05', ['K MASK'], 'Open your camera. Put on K1N0.', 'k1n0.art/mask'],
   wrap: ['T.06', ['Image Wrap'], 'Dress K1N0 in your own picture.', 'k1n0.art/wrap'],
   echo: ['T.07', ['Echo'], 'The collections you carry light its head.', 'k1n0.art/echo'],
   aura: ['T.08', ['Aura'], 'Keep your PFP. K1N0 stands next to it.', 'k1n0.art/aura'],
@@ -48,6 +48,24 @@ async function draw(name) {
   const { K1N0 } = await import('/src/lib/lab/onchain')
   const old = document.querySelector('canvas'), canvas = old.cloneNode(); old.replaceWith(canvas)
   window.S?.dispose()
+  if (name === 'mask') { // the mask itself (lib/lab/mask), one in front and the others it can be behind it
+    const { MaskStage } = await import('/src/lib/lab/mask/mask3d')
+    canvas.width = 2400; canvas.height = 1260
+    const g = canvas.getContext('2d'); g.fillStyle = '#0f0d0a'; g.fillRect(0, 0, 2400, 1260)
+    const l = g.createRadialGradient(1780, 620, 0, 1780, 620, 900); l.addColorStop(0, '#4a3a16'); l.addColorStop(1, '#0f0d0a'); g.fillStyle = l; g.fillRect(0, 0, 2400, 1260)
+    const c = document.createElement('canvas'), M = new MaskStage(c, true)
+    M.resize(1100, 1300); M.r.setClearColor(0xff00ff, 1) // a colour no mask has, to cut them out by
+    for (const [v, x, y, k, turn, dim] of [[{ c: [6, 15, 0], fin: 1 }, 1010, 210, 0.5, 0.45, 0.6], [{ c: [0, 9, 9], fin: 13 }, 1960, 170, 0.46, -0.45, 0.6], [{ c: [10, 7, 7], fin: 3 }, 1990, 560, 0.42, -0.4, 0.55], [{ c: [2, 15, 15], fin: 0 }, 1270, 40, 1, -0.24, 1]]) {
+      M.wear(v); M.spin = { x: 0.04, y: turn }; for (let i = 0; i < 60; i++) M.render(0.05); M.render(0)
+      const t = document.createElement('canvas'); t.width = 1100; t.height = 1300; const q = t.getContext('2d'); q.drawImage(c, 0, 0)
+      const d = q.getImageData(0, 0, 1100, 1300), a = d.data, out = new Uint8Array(1100 * 1300)
+      for (let p = 0; p < out.length; p++) if (a[p * 4] - a[p * 4 + 1] > 60 && a[p * 4 + 2] - a[p * 4 + 1] > 60 && Math.abs(a[p * 4] - a[p * 4 + 2]) < 40) out[p] = 1
+      for (let p = 0; p < out.length; p++) if (out[p] || out[p - 1] || out[p + 1] || out[p - 1100] || out[p + 1100]) a[p * 4 + 3] = 0
+      q.putImageData(d, 0, 0); g.globalAlpha = 1; g.filter = dim < 1 ? `brightness(${dim + 0.25})` : 'none'; g.drawImage(t, x, y, 1100 * k, 1300 * k)
+    }
+    window.S = { dispose() { M.dispose() }, r: { render() {} } }
+    return
+  }
   const S = (window.S = new LabStage(canvas, { mobile: false, reduced: false }))
   cancelAnimationFrame(S.raf) // no clock: every card is the same at every run
   S.r.setPixelRatio(2); S.resize(1200, 630)
@@ -121,18 +139,6 @@ async function draw(name) {
       const dot = new T.PlaneGeometry(0.15, 0.15), cream = new T.MeshBasicMaterial({ color: '#fff6dc', transparent: true, depthTest: false, toneMapped: false })
       for (const { part } of parts) if (part.kind === 'cube') for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const d = add(dot, cream, part.pos.x + sx * 0.46, part.pos.y + 0.37, part.pos.z + sz * 0.46); d.rotation.x = -Math.PI / 2; d.castShadow = false; d.renderOrder = 9 } // the anchor points of a vector
       S.body.scale.y = 1; turn(0); shot(NEAR, AT)
-    },
-    touch() {
-      settle('tools', 'editor'); mats.centre.color.set(K1N0[2]); mats.f1.color.set(K1N0[15]); mats.f2.color.set(K1N0[15]); turn(0)
-      const x = 0.1, z = -1.0
-      for (const { mesh, part } of parts) {
-        if (part.kind !== 'cube') continue
-        const dx = part.pos.x - x, dz = part.pos.z - z, d = Math.hypot(dx, dz) || 1, push = Math.max(0, 1 - d / 3) * 1.75
-        mesh.position.set(part.pos.x + dx / d * push, part.pos.y + push * 0.55, part.pos.z + dz / d * push)
-      }
-      ;[[0.34, 0.09, 1], [0.8, 0.05, 0.7], [1.3, 0.035, 0.4]].forEach(([r, w, a]) => { ring(r, w, '#fbc500', a, x, z, 1.75).renderOrder = 9 })
-      add(new T.SphereGeometry(0.12, 24, 16), new T.MeshBasicMaterial({ color: '#fff6dc' }), x, 1.75, z)
-      shot([2.4, 10, 8.2], [0, 0.4, -0.1])
     },
     wrap() {
       settle('tools', 'editor'); turn(0)

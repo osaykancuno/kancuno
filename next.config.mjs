@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 // every old address (kancuno.com/klab/…, kancuno.com/lab/… written by the first renderer, the
 // /klab/… form on k1n0.art itself) redirects for good to the short one. The query string carries over.
 const LAB = 'https://k1n0.art'
-const SLUGS = 'editor|pixel|animate|svg|touch|wrap|echo|aura|canvas|manifesto|mine|reveal|token|artist|focus|kultura'
+const SLUGS = 'editor|pixel|animate|svg|touch|wrap|echo|aura|canvas|manifesto|mine|reveal|token|artist|focus|kultura|mask'
 const onLab = [{ type: 'host', value: String.raw`(?:www\.)?k1n0\.art` }]
 const onKancuno = [{ type: 'host', value: String.raw`(?:www\.)?kancuno\.com` }]
 
@@ -28,7 +28,11 @@ const nextConfig = {
         { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
         { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=(), usb=()' },
       ],
-    }, ...['/klab/process/:file*', '/experiments/:file*', '/icons/:file*', '/klab/:file(icon-192|icon-512|maskable-512|k1n0-mark).png'].map(source => ({
+    }, ...['/mask', '/klab/mask'].map(source => ({
+      // K MASK, and only K MASK, may ask for the camera
+      source,
+      headers: [{ key: 'Permissions-Policy', value: 'camera=(self), microphone=(), geolocation=(), payment=(), usb=()' }],
+    })), ...['/klab/mask/v/:file*', '/klab/mask/face_landmarker.task', '/klab/process/:file*', '/experiments/:file*', '/icons/:file*', '/klab/:file(icon-192|icon-512|maskable-512|k1n0-mark).png'].map(source => ({
       // pictures that hardly ever change: a day in the visitor's browser (their names carry no version, so not longer)
       source,
       headers: [{ key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' }],
@@ -52,6 +56,9 @@ const nextConfig = {
       // any other host (previews, localhost): the first move, /lab → /klab
       { source: '/lab', destination: '/klab', permanent: true },
       { source: '/lab/:path*', destination: '/klab/:path*', permanent: true },
+      // Touch Field became a side of K Motion
+      { source: '/touch', destination: '/animate?mode=touch', permanent: true },
+      { source: '/klab/touch', destination: '/animate?mode=touch', permanent: true },
       // links shared before 2026-12-22 show this picture
       { source: '/klab/og-lab.png', destination: '/klab/og/lab.jpg', permanent: true },
     ]

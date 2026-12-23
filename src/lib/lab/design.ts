@@ -40,7 +40,7 @@ export interface KDesign {
     seed: number
   }
   grid: { size: number; gap: number; cells: string[] } // Pixel Forge: size*size cells, '' = empty
-  anim: { loops: AnimLoop[]; period: number } // Animation Bench, period in seconds
+  anim: { loops: AnimLoop[]; period: number } // K Motion, period in seconds
   cam: Cam // 3D view: where the visitor turned the K to (exports keep it)
   img: KImage | null // Image Wrap: a picture printed on the 3D K (vector form only)
   /** The effects of the NFT (renderer update 5) in the Lab's own engine, for any colours: a background

@@ -3,12 +3,13 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
+    "dev": "node scripts/mask-files.mjs && next dev",
+    "build": "node scripts/mask-files.mjs && next build",
     "start": "next start",
     "lint": "next lint"
   },
   "dependencies": {
+    "@mediapipe/tasks-vision": "1.2.3",
     "@noble/curves": "1.9.7",
     "@noble/hashes": "1.8.0",
     "@vercel/analytics": "^2.0.1",

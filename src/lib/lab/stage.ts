@@ -21,7 +21,7 @@ import { K1N0, MAX_SUPPLY } from './onchain'
 
 export const STATIONS = ['hero', 'manifesto', 'what', 'tools', 'framework', 'gallery', 'mint', 'how'] as const
 export type Station = (typeof STATIONS)[number]
-export const TRICKS = ['editor', 'pixel', 'animate', 'svg', 'touch', 'wrap', 'echo', 'aura', 'canvas', 'focus'] as const
+export const TRICKS = ['editor', 'pixel', 'animate', 'svg', 'mask', 'wrap', 'echo', 'aura', 'canvas', 'focus'] as const
 export type Trick = (typeof TRICKS)[number]
 
 const INK = 1
@@ -510,6 +510,12 @@ export class LabStage {
     this.hero.rotation.y = MathUtils.lerp(this.yaw + tiltX, pixelYaw, tr.pixel)
     const flat = Math.max(tr.svg, tr.pixel) * 0.9
     this.body.scale.y = 1 - flat
+    // K MASK: it gets up and looks at whoever is looking
+    const face = Math.atan2(this.cam.position.x, this.cam.position.z)
+    this.hero.rotation.order = 'YXZ'
+    this.hero.rotation.y += (Math.atan2(Math.sin(face - this.hero.rotation.y), Math.cos(face - this.hero.rotation.y))) * tr.mask
+    this.hero.rotation.x = tr.mask * 0.72
+    this.hero.position.y = tr.mask * 1.7
     this.hero.updateMatrixWorld()
     const toHero = this._toHero.copy(this.hero.matrixWorld).invert()
     const local = onFloor ? this._local.copy(this.hit).applyMatrix4(toHero) : null
@@ -525,11 +531,11 @@ export class LabStage {
       } else {
         want.set(0, (part.i === 0 ? 0.75 : 0.25) * e, 0)
       }
-      // touch: the blocks make way for the pointer
-      if (tr.touch > 0.01 && local) {
+      // K Motion: they also make way for the pointer
+      if (tr.animate > 0.01 && local) {
         const dx = part.pos.x - local.x, dz = part.pos.z - local.z
         const d = Math.hypot(dx, dz)
-        const push = Math.max(0, 1 - d / 2.4) * 1.1 * tr.touch
+        const push = Math.max(0, 1 - d / 2.4) * 1.1 * tr.animate
         if (d > 0.001) { want.x += (dx / d) * push; want.y += push * 0.5; want.z += (dz / d) * push }
       }
       off.lerp(want, live ? fast : 1)

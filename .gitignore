@@ -41,3 +41,6 @@ next-env.d.ts
 # local work, kept on this computer only: launch videos and the print kit
 /launch/
 /k1n0-print/
+
+# K MASK's face files, made by scripts/mask-files.mjs before every build
+/public/klab/mask/v/

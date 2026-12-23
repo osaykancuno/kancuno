@@ -1,10 +1,10 @@
 import type { Metadata } from 'next'
 import { labMeta } from '@/lib/lab/meta'
-import { AnimationBench } from '@/components/lab/AnimationBench'
+import KMotion from '@/components/lab/KMotion'
 import './animate.css'
 
-export const metadata: Metadata = labMeta('Animation Bench', 'Make K1N0 move with motions and effects, pick a speed and export a seamless GIF, video or PNG.', '/animate', 'animate')
+export const metadata: Metadata = labMeta('K Motion', 'Make K1N0 move: motions and effects in a seamless loop, saved as a GIF or a video, or blocks that make way for your finger, recorded as a clip.', '/animate', 'animate')
 
 export default function Page() {
-  return <AnimationBench />
+  return <KMotion />
 }

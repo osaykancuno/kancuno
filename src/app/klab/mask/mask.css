@@ -1,0 +1,60 @@
+/* T.05 K MASK: the camera fills the window, the few things to press sit under the thumb */
+.mk { position: relative; isolation: isolate; height: 100svh; min-height: 500px; margin-top: -84px; background: #0f0d0a; overflow: hidden; }
+.lab:has(.mk) .lab-foot { display: none; }
+.mk-stage { position: absolute; inset: 0; }
+.mk-canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; opacity: 0; transition: opacity 0.5s; }
+.mk-canvas[data-ready] { opacity: 1; }
+.mk[data-mode='idle'] .mk-canvas { cursor: grab; }
+/* an iPhone plays a camera only in a video that is in the page: this one is behind the canvas, never seen */
+.mk-video { position: absolute; left: 0; top: 0; width: 2px; height: 2px; opacity: 0; pointer-events: none; }
+.mk::before, .mk::after { content: ''; position: absolute; z-index: 1; left: 0; right: 0; pointer-events: none; }
+.mk::before { top: 0; height: 190px; background: linear-gradient(rgba(15, 13, 10, 0.78), transparent); }
+.mk::after { bottom: 0; height: 270px; background: linear-gradient(transparent, rgba(15, 13, 10, 0.86)); }
+.mk-head { position: absolute; z-index: 2; left: max(var(--pad), env(safe-area-inset-left)); top: 98px; display: grid; gap: 5px; pointer-events: none; text-shadow: 0 1px 14px #0f0d0a; }
+.mk-title { font-size: clamp(34px, 4.6vw, 62px); line-height: 0.92; font-weight: 900; font-stretch: 118%; letter-spacing: -0.03em; }
+/* worn, the mask has the whole picture: the title is still there for who does not see it */
+.mk:is([data-mode='live'], [data-mode='photo']) .mk-head { width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.mk-lede { max-width: 22em; font-size: 16px; line-height: 1.4; }
+.mk-off { position: absolute; z-index: 3; right: max(var(--pad), env(safe-area-inset-right)); top: 96px; min-height: 44px; padding: 0 16px; border: 1px solid var(--lab-line-2); border-radius: var(--lab-r-full); background: rgba(15, 13, 10, 0.82); color: var(--lab-text); font: inherit; font-size: 14px; cursor: pointer; }
+.mk-hint, .mk-fail { position: absolute; z-index: 2; left: 50%; top: 27%; width: max-content; max-width: calc(100% - 40px); transform: translateX(-50%); padding: 9px 16px; border-radius: var(--lab-r-full); background: rgba(15, 13, 10, 0.86); font-size: 15px; line-height: 1.4; text-align: center; }
+.mk-hint:empty { display: none; }
+.mk-fail { top: 40%; display: grid; justify-items: center; gap: 12px; padding: 18px; border-radius: var(--lab-r-l); }
+.mk-rec { position: absolute; z-index: 2; right: max(var(--pad), env(safe-area-inset-right)); top: 152px; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: #ff3b30; color: #0f0d0a; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+.mk-dock { position: absolute; z-index: 3; left: 50%; bottom: max(22px, calc(env(safe-area-inset-bottom) + 10px)); transform: translateX(-50%); display: grid; justify-items: center; gap: 10px; width: min(400px, calc(100% - 32px)); }
+.mk-dock[hidden] { display: none; }
+.mk-now { display: inline-flex; align-items: center; gap: 9px; padding: 6px 14px; border-radius: var(--lab-r-full); background: rgba(15, 13, 10, 0.86); font-size: 15px; font-weight: 650; }
+.mk-now span { display: inline-flex; gap: 3px; }
+.mk-now i { width: 15px; height: 15px; border-radius: 4px; }
+.lab .mk-go { width: 100%; min-height: 58px; border-radius: var(--lab-r-l); font-size: 15px; }
+.mk-row { display: flex; gap: 8px; width: 100%; }
+.lab .mk-row .lab-btn { flex: 1 1 0; min-width: 0; min-height: 48px; padding: 0 8px; border-radius: var(--lab-r-m); background: rgba(23, 20, 15, 0.86); letter-spacing: 0.02em; text-align: center; }
+.lab .mk-row .lab-btn--primary { background: var(--k-yellow); }
+.mk-note { font-size: 13px; line-height: 1.45; color: rgba(255, 246, 220, 0.82); text-align: center; text-wrap: balance; }
+.mk-error { padding: 10px 14px; border-radius: var(--lab-r-m); background: rgba(15, 13, 10, 0.92); color: #ff9d94; font-size: 14px; line-height: 1.45; text-align: center; }
+
+.mk-sheet { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; border: 0; color: var(--lab-text); }
+.mk-sheet[open] { display: grid; grid-template-rows: minmax(0, 1fr) auto; justify-items: center; gap: 16px; padding: max(20px, calc(env(safe-area-inset-top) + 12px)) 16px max(20px, calc(env(safe-area-inset-bottom) + 10px)); background: rgba(12, 10, 8, 0.95); }
+.mk-said { min-height: 1.4em; font-size: 14px; line-height: 1.4; text-align: center; overflow-wrap: anywhere; }
+@media (max-width: 460px) { .mk-row--sheet { display: grid; grid-template-columns: 1fr 1fr; } }
+.mk-sheet__pic { display: grid; place-items: center; min-height: 0; width: 100%; height: 100%; }
+.mk-sheet__pic img, .mk-sheet__pic video { max-width: 100%; max-height: 100%; min-height: 0; border-radius: var(--lab-r-l); }
+.mk-sheet__do { display: grid; justify-items: center; gap: 10px; width: min(440px, 100%); }
+/* standing up, the picture ends where the buttons begin: less of it is cut, and the whole mask stays in */
+@media (orientation: portrait) {
+  .mk-stage { bottom: max(186px, calc(env(safe-area-inset-bottom) + 174px)); }
+  .mk::after { display: none; }
+  .mk:is([data-mode='live'], [data-mode='photo']) .mk-stage { border-radius: 0 0 var(--lab-r-l) var(--lab-r-l); overflow: hidden; }
+}
+@media (max-width: 380px) { .lab .mk-row .lab-btn { font-size: 11px; padding: 0 4px; } }
+@media (max-height: 520px) {
+  .mk { min-height: 0; }
+  .mk-head { top: 74px; } .mk-lede, .mk-title { font-size: 18px; }
+  .mk-lede { font-size: 14px; }
+  .mk-off { top: 72px; }
+  .mk-dock { left: auto; right: max(16px, env(safe-area-inset-right)); bottom: 12px; transform: none; width: min(320px, 44%); gap: 7px; }
+  .lab .mk-go { min-height: 46px; } .lab .mk-row .lab-btn { min-height: 44px; }
+  .mk-sheet { grid-template-columns: 1fr 1fr; grid-template-rows: minmax(0, 1fr); align-items: center; }
+}
+/* Focus, playing meanwhile, stays out of the way of the buttons */
+.lab:has(.mk) .fo-pill { bottom: auto; left: auto; right: max(16px, env(safe-area-inset-right, 0px)); top: 210px; }

@@ -26,6 +26,7 @@ const RECIPES: { label: string; art: (a: KArtFx) => void; loops: AnimLoop[] }[] 
 ]
 const NONE = (a: KArtFx) => { a.bg = 0; a.fx = a.fx.map(() => 0); a.motion = 0 }
 
+/** The Loop side of K Motion (KMotion.tsx) */
 export function AnimationBench() {
   const { design, set } = useLab()
   const { loops } = design.anim
@@ -127,13 +128,7 @@ export function AnimationBench() {
   })
 
   return (
-    <div className="lab-tool">
-      <header className="lab-tool__head">
-        <span className="lab-label">T.03</span>
-        <h1 className="lab-tool__title">Animation Bench</h1>
-        <p className="lab-note">Make K1N0 move. Export a loop.</p>
-      </header>
-
+    <>
       <div className="lab-tool__stagewrap">
         <div className="lab-stage">
           {/* one preview (one WebGL context): live while playing, the scrubbed frame when paused */}
@@ -237,6 +232,6 @@ export function AnimationBench() {
           <MintPanel />
         </section>
       </div>
-    </div>
+    </>
   )
 }

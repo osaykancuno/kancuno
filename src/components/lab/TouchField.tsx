@@ -1,5 +1,5 @@
 'use client'
-// T.05 Touch Field: move the pointer over the 3D K and the blocks make way, with the
+// The Touch side of K Motion (KMotion.tsx): move the pointer over the 3D K and the blocks make way, with the
 // home page's physics. Tune the effect, then record a clip or save a still.
 import { useEffect, useRef, useState } from 'react'
 import { useLab } from '@/lib/lab/store'
@@ -200,17 +200,11 @@ export default function TouchField() {
   }
 
   return (
-    <div className="lab-tool">
-      <header className="lab-tool__head">
-        <span className="lab-label">T.05</span>
-        <h1 className="lab-tool__title">Touch Field</h1>
-        <p className="lab-note">Move over K1N0. The blocks make way.</p>
-      </header>
-
+    <>
       <div className="lab-tool__stagewrap">
         <div className="lab-stage" style={{ background: design.bg.visible ? design.bg.fill.a : undefined }}>
           {failed ? (
-            <p className="lab-note" style={{ padding: 24 }}>Touch Field could not start: it needs WebGL. Reload the page, or try another browser.</p>
+            <p className="lab-note" style={{ padding: 24 }}>K Motion could not start: it needs WebGL. Reload the page, or try another browser.</p>
           ) : (
             <canvas
               ref={canvas}
@@ -219,7 +213,7 @@ export default function TouchField() {
               tabIndex={0}
               role="application"
               aria-roledescription="touch field"
-              aria-label={`Touch Field: K1N0 in 3D, ${opts.mode} mode. Move the pointer over it, or use the arrow keys.`}
+              aria-label={`K1N0 in 3D, ${opts.mode} mode. Move the pointer over it, or use the arrow keys.`}
               aria-describedby="tf-help"
               data-orbit="tool"
               data-hand={hand}
@@ -280,6 +274,6 @@ export default function TouchField() {
           <MintPanel />
         </Section>
       </div>
-    </div>
+    </>
   )
 }
