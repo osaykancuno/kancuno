@@ -23,6 +23,6 @@ export const LAB_SECTIONS = [
   { id: 'manifesto', name: 'Manifesto', page: '/manifesto' },
   { id: 'framework', name: 'Base form', page: null },
   { id: 'gallery', name: 'Gallery', page: null },
-  { id: 'kultura', name: 'KULTURA', page: '/kultura' },
+  { id: 'kultura', name: 'Kultura', page: '/kultura' },
   { id: 'mint', name: ONCHAIN.open ? 'K1N0 Pass' : 'On-chain', page: '/reveal' },
 ] as const
