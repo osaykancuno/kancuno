@@ -20,6 +20,14 @@ export function loadTracker(): Promise<FaceLandmarker> {
 const SIDE = 400
 let small: HTMLCanvasElement | null = null
 let clock = 0
+/** True when the last picture looked at is black all over: a covered camera, or one the phone keeps switched off */
+export function isBlack(): boolean {
+  if (!small) return false
+  const { data } = small.getContext('2d', { willReadFrequently: true })!.getImageData(0, 0, small.width, small.height)
+  let top = 0
+  for (let i = 0; i < data.length; i += 4 * 97) top = Math.max(top, data[i], data[i + 1], data[i + 2])
+  return top < 14
+}
 /** The face's place as a matrix (4x4, by columns, centimetres, seen by a camera of 63°), or null without a face */
 export function findFace(t: FaceLandmarker, source: HTMLVideoElement | HTMLCanvasElement): number[] | null {
   const w = source instanceof HTMLVideoElement ? source.videoWidth : source.width, h = source instanceof HTMLVideoElement ? source.videoHeight : source.height

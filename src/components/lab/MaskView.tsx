@@ -1,11 +1,11 @@
 'use client'
 // K MASK: K1N0 worn on the visitor's face, live, through the front camera. One tap puts it on, one tap changes
-// it. Everything happens on this device: the camera's picture is drawn on a canvas and goes nowhere else.
+// it. Everything happens on this device: the camera's picture is shown under the mask and goes nowhere else.
 // Without a camera the mask can be worn on a photo, or just turned by hand.
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent as RKeyboardEvent, type PointerEvent as RPointerEvent } from 'react'
 import { downloadBlob } from '@/lib/lab/export'
 import type { MaskStage } from '@/lib/lab/mask/mask3d'
-import { findFace, loadTracker } from '@/lib/lab/mask/track'
+import { findFace, isBlack, loadTracker } from '@/lib/lab/mask/track'
 import { codeOf, colourOf, fromCode, ORIGINAL, randomVariation, words, type Variation } from '@/lib/lab/mask/variation'
 import { FINISHES } from '@/lib/lab/onchain'
 import { videoSupport } from '@/lib/lab/video'
@@ -28,7 +28,7 @@ const why = (e: unknown): string => {
 }
 
 export default function MaskView() {
-  const canvas = useRef<HTMLCanvasElement>(null), video = useRef<HTMLVideoElement>(null), file = useRef<HTMLInputElement>(null), sheet = useRef<HTMLDialogElement>(null), main = useRef<HTMLButtonElement>(null), head = useRef<HTMLElement>(null), dock = useRef<HTMLDivElement>(null)
+  const canvas = useRef<HTMLCanvasElement>(null), under = useRef<HTMLCanvasElement>(null), video = useRef<HTMLVideoElement>(null), file = useRef<HTMLInputElement>(null), sheet = useRef<HTMLDialogElement>(null), main = useRef<HTMLButtonElement>(null), head = useRef<HTMLElement>(null), dock = useRef<HTMLDivElement>(null)
   const stage = useRef<MaskStage | null>(null), stream = useRef<MediaStream | null>(null), gone = useRef(false), asked = useRef(0)
   const finder = useRef<{ find: typeof findFace; tracker: Tracker } | null>(null)
   const asleep = useRef<{ back: boolean } | null>(null) // the camera was on when the page went out of sight
@@ -89,19 +89,19 @@ export default function MaskView() {
   // ── drawing ──
   useEffect(() => {
     gone.current = false
-    const el = canvas.current
-    if (!el) return
+    const el = canvas.current, below = under.current
+    if (!el || !below) return
     // This page may use the camera, the others may not (next.config.mjs). Coming here from another page of the
     // Lab the browser still follows that page's rule: once, load this one for real.
     const rule = (document as { featurePolicy?: { allowsFeature(f: string): boolean } }).featurePolicy
     try { if (rule && !rule.allowsFeature('camera') && !sessionStorage.getItem('klab:mask:fresh')) { sessionStorage.setItem('klab:mask:fresh', '1'); location.reload(); return } sessionStorage.removeItem('klab:mask:fresh') } catch { /* private mode */ }
 
-    let raf = 0, alive = true, ro: ResizeObserver | null = null, last = performance.now(), lastFrame = -1, slow = 0
+    let raf = 0, alive = true, ro: ResizeObserver | null = null, last = performance.now(), lastFrame = -1, slow = 0, looks = 0, black = 0
     const lost = (e: Event) => { e.preventDefault(); cancelAnimationFrame(raf); stop(); setMode('idle'); setHint(''); setFailed(true) }
     el.addEventListener('webglcontextlost', lost)
     import('@/lib/lab/mask/mask3d').then(({ MaskStage }) => {
       if (!alive) return
-      const s = new MaskStage(el, matchMedia('(prefers-reduced-motion: reduce)').matches)
+      const s = new MaskStage(el, matchMedia('(prefers-reduced-motion: reduce)').matches, below)
       stage.current = s
       const first = fromCode(new URLSearchParams(location.search).get('m'))
       if (first) { setV(first); s.wear(first) }
@@ -123,20 +123,21 @@ export default function MaskView() {
         if (document.hidden || L.frozen) return
         const cam = video.current
         if (L.mode === 'live' && cam && cam.readyState >= 2) {
-          if (cam.currentTime !== lastFrame) { // a new picture: find the face in it, then show both together
+          if (cam.currentTime !== lastFrame) { // a new picture: find the face in it
             lastFrame = cam.currentTime
             let face: number[] | null = null
             const F = finder.current
             if (F && slow-- <= 0) {
               const t = performance.now()
               try { face = F.find(F.tracker, cam) } catch { /* one picture less */ }
+              if (++looks % 20 === 0) black = isBlack() ? black + 1 : 0
               slow = performance.now() - t > 30 ? 1 : 0 // a slow phone looks for the face every other picture
             }
             s.update(face, cam.videoWidth, cam.videoHeight)
           }
-          const h = s.found ? (s.close ? 'Move back a little' : '') : finder.current ? 'Look at the camera' : 'Getting your mask ready…'
+          const h = black > 1 ? 'The camera sends only black. Is it covered, or switched off in the phone’s settings?' : s.found ? (s.close ? 'Move back a little' : '') : finder.current ? 'Look at the camera' : 'Getting your mask ready…'
           if (h !== shown) { shown = h; setHint(h) }
-        } else shown = ''
+        } else { shown = ''; black = 0 }
         s.render(dt)
       }
       raf = requestAnimationFrame(frame)
@@ -191,7 +192,7 @@ export default function MaskView() {
     try { const blob = await stage.current!.photo(); setNote(''); setShot({ blob, url: URL.createObjectURL(blob), kind: 'photo', ext: 'jpg' }) } catch { setError('The photo could not be taken. Try again.') }
   }
   const clip = async () => {
-    const el = canvas.current, s = stage.current, how = videoSupport()
+    const el = under.current, s = stage.current, how = videoSupport()
     if (!el || !s || !how || left) return
     const media = el.captureStream(30), parts: Blob[] = [], mine = asked.current
     setSaid(`Recording ${CLIP} seconds`)
@@ -199,7 +200,7 @@ export default function MaskView() {
       const rec = new MediaRecorder(media, { mimeType: how.mime, videoBitsPerSecond: 8_000_000 })
       rec.ondataavailable = e => { if (e.data.size) parts.push(e.data) }
       const done = new Promise<void>(ok => { rec.onstop = () => ok(); rec.onerror = () => ok() })
-      s.stamped = true
+      s.recording = true
       rec.start(250)
       for (let i = CLIP; i > 0 && !gone.current && mine === asked.current; i--) { setLeft(i); await new Promise(ok => setTimeout(ok, 1000)) }
       if (rec.state !== 'inactive') rec.stop()
@@ -208,7 +209,7 @@ export default function MaskView() {
       if (!parts.length) throw new Error()
       const blob = new Blob(parts, { type: how.mime.split(';')[0] })
       setNote(''); setShot({ blob, url: URL.createObjectURL(blob), kind: 'clip', ext: how.ext })
-    } catch { if (!gone.current) setError('The clip could not be recorded. Try a photo.') } finally { s.stamped = false; media.getTracks().forEach(t => t.stop()); if (!gone.current) setLeft(0) }
+    } catch { if (!gone.current) setError('The clip could not be recorded. Try a photo.') } finally { s.recording = false; media.getTracks().forEach(t => t.stop()); if (!gone.current) setLeft(0) }
   }
   const again = () => { sheet.current?.close(); setShot(null); if (asleep.current) void start(asleep.current.back) }
   const [note, setNote] = useState('')
@@ -230,6 +231,7 @@ export default function MaskView() {
     <section className="mk" data-mode={mode} aria-labelledby="mk-title">
       {/* no recording of the page may include what the camera shows */}
       <div className="mk-stage" data-clarity-mask="true">
+        <canvas ref={under} className="mk-under" aria-hidden="true" />
         <video ref={video} className="mk-video" playsInline muted aria-hidden="true" tabIndex={-1} />
         <canvas ref={canvas} className="mk-canvas" data-ready={ready || undefined} role="img" tabIndex={mode === 'idle' ? 0 : -1} onKeyDown={key} aria-label={on ? `You, wearing the K1N0 mask. ${words(v)}` : `The K1N0 mask in 3D. ${words(v)}. Arrow keys turn it.`}
           onPointerDown={e => { if (mode === 'idle') { hand.current = { x: e.clientX, y: e.clientY }; e.currentTarget.setPointerCapture(e.pointerId) } }} onPointerMove={move} onPointerUp={() => { hand.current = null }} onPointerCancel={() => { hand.current = null }} />

@@ -2,11 +2,14 @@
 .mk { position: relative; isolation: isolate; height: 100svh; min-height: 500px; margin-top: -84px; background: #0f0d0a; overflow: hidden; }
 .lab:has(.mk) .lab-foot { display: none; }
 .mk-stage { position: absolute; inset: 0; }
-.mk-canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; opacity: 0; transition: opacity 0.5s; }
+.mk-canvas { position: relative; display: block; width: 100%; height: 100%; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; opacity: 0; transition: opacity 0.5s; }
 .mk-canvas[data-ready] { opacity: 1; }
 .mk[data-mode='idle'] .mk-canvas { cursor: grab; }
-/* an iPhone plays a camera only in a video that is in the page: this one is behind the canvas, never seen */
-.mk-video { position: absolute; left: 0; top: 0; width: 2px; height: 2px; opacity: 0; pointer-events: none; }
+/* from below: a photo, or the sides the camera does not reach; the camera itself; the mask on an empty canvas.
+   mask3d.ts gives the video its place, so that face and mask meet */
+.mk-under { position: absolute; inset: 0; width: 100%; height: 100%; }
+.mk-video { position: absolute; left: 0; top: 0; width: 100%; height: 100%; max-width: none; object-fit: fill; opacity: 0; pointer-events: none; }
+.mk[data-mode='live'] .mk-video { opacity: 1; }
 .mk::before, .mk::after { content: ''; position: absolute; z-index: 1; left: 0; right: 0; pointer-events: none; }
 .mk::before { top: 0; height: 190px; background: linear-gradient(rgba(15, 13, 10, 0.78), transparent); }
 .mk::after { bottom: 0; height: 270px; background: linear-gradient(transparent, rgba(15, 13, 10, 0.86)); }
