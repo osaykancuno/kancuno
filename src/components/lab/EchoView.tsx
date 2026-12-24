@@ -8,7 +8,7 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { ORIGINAL_LOOK } from '@/lib/lab/design'
 import { coloursFrom, coloursFromDesign, dataHex, designFromColours, encodeLook, K1N0, NAMES, SLOTS, type Colours } from '@/lib/lab/onchain'
-import { dataOf, explain, KLAB, ONCHAIN, ownedBy, short } from '@/lib/lab/chain'
+import { dataOf, explain, ONCHAIN, ownedBy, short } from '@/lib/lab/chain'
 import { useSession } from '@/lib/lab/session'
 import { addressIn, canReadWallets, ECHO_MAX, echoLook, echoParts, readCollection, sortSources, walletCollections, type EchoSource, type WalletCursor } from '@/lib/lab/echo'
 import { useLab } from '@/lib/lab/store'
@@ -29,7 +29,8 @@ export default function EchoView() {
   const router = useRouter()
   const { design: d, set } = useLab()
   const [picked, setPicked] = useState<EchoSource[]>([])
-  const { wallets, account, login, error: loginError } = useSession()
+  const { wallets, account, login, error: loginError, access } = useSession()
+  const chain = access === 'holder' // an echo is saved on a K1N0 by who holds one
   const [live, setLive] = useState(false) // the 3D piece comes after the page: it would double its size
   useEffect(() => setLive(true), [])
   const [walletId, setWalletId] = useState('')
@@ -69,17 +70,15 @@ export default function EchoView() {
       .finally(() => setBusy(''))
   }, [])
 
-  // a wallet to read: its collections (Blockscout) and the K1N0 it holds (the contract itself)
+  // a wallet to read: its collections (Blockscout)
   useEffect(() => {
     if (!who) return
     const ctl = new AbortController()
     setList(null)
     setNext(null)
-    setMine([])
     setError('')
     setFilter('')
     setBusy('Reading the wallet… a wallet with many collections can take half a minute.')
-    if (KLAB.live && ONCHAIN.open) ownedBy(who).then(ids => { if (!ctl.signal.aborted) setMine([...ids].sort((a, b) => a - b)) }, () => undefined)
     walletCollections(who, null, ctl.signal).then(r => {
       if (ctl.signal.aborted) return
       setList(sortSources(r.list))
@@ -92,6 +91,16 @@ export default function EchoView() {
     })
     return () => ctl.abort()
   }, [who, round])
+
+  // the K1N0 it holds
+  useEffect(() => {
+    setMine([])
+    setTarget({ kind: 'lab' })
+    if (!who || !chain) return
+    let alive = true
+    ownedBy(who).then(ids => { if (alive) setMine([...ids].sort((a, b) => a - b)) }, () => undefined)
+    return () => { alive = false }
+  }, [who, chain])
 
   const readMore = async () => {
     if (!who || !next || busy) return
@@ -320,7 +329,7 @@ export default function EchoView() {
               <button type="button" className="lab-btn lab-btn--primary" onClick={useInEditor} disabled={!look}>Use it in the K Editor</button>
               <p className="lab-note">
                 The echo becomes the look of your <Zt>K1N0</Zt> in the Lab, {d.look ? 'its colours kept.' : own ? 'its field and its three front blocks kept, in the nearest K1N0 colours; the rest is black. Undo brings your design back.' : 'in the colours of the Original K1N0. Undo brings your design back.'}
-                {KLAB.live && ONCHAIN.open && <> Hold a <Zt>K1N0</Zt>? Read your wallet above to save the echo on it.</>}
+                {chain ? <> Read your wallet above to save the echo on your <Zt>K1N0</Zt>.</> : ONCHAIN.open && <> Hold a <Zt>K1N0</Zt>? Log in from the bar at the top to save the echo on it.</>}
               </p>
             </>
           )}

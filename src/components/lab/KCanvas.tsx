@@ -18,7 +18,7 @@ import { fromProjectFile, loadLocal, saveLocal, toProjectFile, type SaveSlot } f
 import { bake, INK, paintB64, PAINT_DENSITY } from '@/lib/lab/paint/onchain'
 import { viewerHtml as viewerHtml3 } from '@/lib/lab/k1n0-viewer3'
 import { dataHex, decodeLook, lookFromDesign } from '@/lib/lab/onchain'
-import { dataOf, KPAINT, ONCHAIN } from '@/lib/lab/chain'
+import { dataOf, KPAINT } from '@/lib/lab/chain'
 import { useSession } from '@/lib/lab/session'
 import { Zt } from './Zt'
 import type { KPaintView } from '@/lib/lab/paint/k3paint'
@@ -34,9 +34,9 @@ import { LayersPanel } from './canvas/LayersPanel'
 import { FreeColours, PickK1N0 } from './canvas/K1N0Panel'
 import { OnChainPanel } from './canvas/OnChainPanel'
 
-/** the mode of the last visit; while the on-chain side is closed there is only the free canvas */
+/** the mode of the last visit */
 const savedMode = (): Mode => {
-  try { return ONCHAIN.open && localStorage.getItem(MODE_KEY) === 'kpaint' ? 'kpaint' : 'free' } catch { return 'free' } // private mode
+  try { return localStorage.getItem(MODE_KEY) === 'kpaint' ? 'kpaint' : 'free' } catch { return 'free' } // private mode
 }
 
 // asks the browser, once and silently, not to clear the artwork when it needs room (Firefox would open a question: not there)
@@ -96,7 +96,8 @@ export default function KCanvas() {
   const [mode, setMode] = useState<Mode>('free')
   const modeRef = useRef<Mode>('free')
   modeRef.current = mode
-  const { account, wallet } = useSession()
+  const { account, wallet, access } = useSession()
+  const chain = access === 'holder' // painting on a K1N0 is for who holds one; the others have the free canvas
   const { designSource, held, src, setSource, palette, backdrop } = useSources(d, mode, account)
   const paint = useOnChainPaint({ doc, mode, src, palette, account, wallet, setStatus })
   const { setStats, measure, measureLater } = paint
@@ -119,9 +120,12 @@ export default function KCanvas() {
 
   // ── Mount: the document, the 3D view, the last artwork ─────────────────────
   useEffect(() => {
-    setMode(savedMode())
+    if (doc) return
+    const last = savedMode()
+    if (last === 'kpaint' && access === 'checking') return // which canvas to open depends on what the wallet holds
+    setMode(chain ? last : 'free')
     setDoc(new PaintDoc())
-  }, [])
+  }, [doc, access, chain])
 
   useEffect(() => {
     if (!doc) return
@@ -157,7 +161,7 @@ export default function KCanvas() {
         raf = requestAnimationFrame(loop)
       }
       raf = requestAnimationFrame(loop)
-      const m = savedMode()
+      const m = modeRef.current
       if (m === 'kpaint') doc.setPaper(INK)
       const saved = await loadLocal(m === 'kpaint' ? 'kpaint' : 'current')
       if (saved && alive) {
@@ -243,12 +247,13 @@ export default function KCanvas() {
     setBusy(true)
     const s = saver.current
     await s.running // a save under way belongs to the artwork being left
+    const unopened = s.hold // the last artwork could not be opened, and nothing was painted since: it stays saved as it is
     s.hold = true
     const since = s.since
     s.since = 0
     let lost = false
     try {
-      const kept = await saveLocal({ ...(await doc.serialize()), extra: { colour, second, recent } }, mode === 'kpaint' ? 'kpaint' : 'current').then(() => true, () => false)
+      const kept = unopened || await saveLocal({ ...(await doc.serialize()), extra: { colour, second, recent } }, mode === 'kpaint' ? 'kpaint' : 'current').then(() => true, () => false)
       // nothing painted is thrown away without asking
       if (!kept && since && !window.confirm('This browser could not save your drawing. Switch all the same, and lose it?')) { s.since = since; return }
       doc.reset()
@@ -264,6 +269,12 @@ export default function KCanvas() {
       setStatus(next === 'kpaint' ? 'Paint your K1N0: it starts black, and takes the three colours of its blocks. Its background and its blocks never change.' : 'Free canvas: any colour on a white base.')
     } finally { s.hold = lost; s.seen = ''; setBusy(false) }
   }
+  // the K1N0 was sold, or its holder logged out: its paint is kept in this browser, and the free canvas opens
+  const sentOut = useRef(false) // once: whoever says no to losing an unsaved drawing is not asked again
+  useEffect(() => {
+    if (chain) sentOut.current = false
+    else if (mode === 'kpaint' && ready && !busy && !sentOut.current && access !== 'checking' && access !== 'error') { sentOut.current = true; void switchMode('free') }
+  }, [mode, ready, busy, access, chain]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (view3.current) view3.current.symmetry = symmetry }, [symmetry, ready])
   useEffect(() => { if (view3.current) view3.current.faceLock = faceLock }, [faceLock, ready])
 
@@ -385,7 +396,7 @@ export default function KCanvas() {
         <span className="lab-label">T.09</span>
         <h1 className="lab-tool__title">K Canvas</h1>
         <p className="lab-note"><Zt>{about}</Zt></p>
-        {ONCHAIN.open && <div className="lab-seg kc-mode" role="group" aria-label="Canvas">
+        {chain && <div className="lab-seg kc-mode" role="group" aria-label="Canvas">
           <button type="button" aria-pressed={mode === 'free'} onClick={() => switchMode('free')} disabled={!ready || busy}>Free canvas</button>
           <button type="button" aria-pressed={mode === 'kpaint'} onClick={() => switchMode('kpaint')} disabled={!ready || busy}><Zt>Paint your K1N0</Zt></button>
         </div>}
@@ -506,7 +517,7 @@ export default function KCanvas() {
         </div>
       </div>
 
-      {ONCHAIN.open && <dialog ref={nftRef} className="kc-nft" aria-label="Your K1N0 as its NFT shows it" onClose={() => setNft('')} onCancel={() => setNft('')}>
+      {chain && <dialog ref={nftRef} className="kc-nft" aria-label="Your K1N0 as its NFT shows it" onClose={() => setNft('')} onCancel={() => setNft('')}>
         <div className="kc-nft__head">
           <span className="lab-label"><Zt>As the NFT shows it · drag to turn it</Zt></span>
           <button type="button" className="lab-btn lab-btn--sm" onClick={() => nftRef.current?.close()}>Close</button>

@@ -11,7 +11,7 @@ export const LAB_TOOLS = [
   { href: '/wrap', code: 'T.06', name: 'Image Wrap', trick: 'wrap', desc: 'Dress the whole K1N0 in your picture, in 3D.' },
   { href: '/echo', code: 'T.07', name: 'Echo', trick: 'echo', desc: 'Up to three collections you carry light its head.' },
   { href: '/aura', code: 'T.08', name: 'Aura', trick: 'aura', desc: 'K1N0 next to your PFP: badge, ring or halo.' },
-  { href: '/canvas', code: 'T.09', name: 'K Canvas', trick: 'canvas', desc: ONCHAIN.open ? 'Paint right on K1N0 in 3D: a white canvas, or your K1N0, which starts black, in ink and its three block colours.' : 'Paint right on K1N0 in 3D: its black base turns into a white canvas.' },
+  { href: '/canvas', code: 'T.09', name: 'K Canvas', trick: 'canvas', desc: 'Paint right on K1N0 in 3D: its black base turns into a white canvas.' },
   { href: '/focus', code: 'T.10', name: 'Focus', trick: 'focus', desc: 'A quiet, dark room: fourteen frequencies to keep you company while you create.' },
 ] as const
 

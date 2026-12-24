@@ -1,6 +1,6 @@
 'use client'
-// The holders' page: log in with the wallet that holds a K1N0 (or paste any address to just look),
-// see every K1N0 it holds and open one in its Look studio to change its look on-chain.
+// The holders' page (behind the door, Door.tsx): every K1N0 the logged-in wallet holds, or any address to just look;
+// open one in its Look studio to change its look on-chain.
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState, type FormEvent } from 'react'
@@ -10,7 +10,6 @@ import { defaultDesign, type KDesign } from '@/lib/lab/design'
 import { coloursFrom, decodeLook, designFromColours, MAX_SUPPLY, type Colours, type Look } from '@/lib/lab/onchain'
 import { collectionUrl, dataOf, explain, KLAB, KPAINT, ownedBy, short } from '@/lib/lab/chain'
 import { useSession } from '@/lib/lab/session'
-import { WalletList } from './LabLogin'
 import LookTaste from './LookTaste'
 
 interface Piece { id: number; colours: Colours; look: Look; title: string; design: KDesign }
@@ -106,16 +105,7 @@ export default function HoldersView() {
           <div className="hv-main">
             <section className="lab-panel lab-section" aria-labelledby="hv-find">
               <h2 id="hv-find" className="lab-section__title">Find your pieces</h2>
-              {account ? (
-                <p className="lab-note"><Zt>{`Logged in as ${short(account)}: its K1N0 are below. Log out from the bar at the top.`}</Zt></p>
-              ) : (
-                <>
-                  <WalletList />
-                  <p className="lab-note">
-                    Logging in only reads which pieces you hold, through public Ethereum nodes: nothing is signed or sent. On a phone, open this page in your wallet app: <a href="https://metamask.app.link/dapp/k1n0.art/mine">MetaMask</a> · <a href={`https://go.cb-w.com/dapp?cb_url=${encodeURIComponent('https://k1n0.art/mine')}`}>Coinbase</a>.
-                  </p>
-                </>
-              )}
+              {account && <p className="lab-note"><Zt>{`Logged in as ${short(account)}: its K1N0 are below. Log out from the bar at the top.`}</Zt></p>}
               <form className="lab-row" onSubmit={lookUp}>
                 <label className="lab-label" htmlFor="hv-addr">Or an address</label>
                 <input id="hv-addr" className="hv-addr" value={typed} onChange={e => setTyped(e.target.value)} placeholder="0x…" spellCheck={false} autoComplete="off" />

@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ANIM_LOOPS, artOf, moves, periodOf, SPEED_PERIODS, withArt, type AnimLoop, type KArtFx, type KDesign } from '@/lib/lab/design'
 import { MOTIONS, SPEEDS } from '@/lib/lab/onchain'
-import { ONCHAIN } from '@/lib/lab/chain'
+import { useSession } from '@/lib/lab/session'
 import { useLab } from '@/lib/lab/store'
 import { canvasToBlob, downloadBlob, exportJson, renderFrame, slug } from '@/lib/lab/export'
 import { exportVideo, videoSupport } from '@/lib/lab/video'
@@ -29,6 +29,8 @@ const NONE = (a: KArtFx) => { a.bg = 0; a.fx = a.fx.map(() => 0); a.motion = 0 }
 /** The Loop side of K Motion (KMotion.tsx) */
 export function AnimationBench() {
   const { design, set } = useLab()
+  const { access } = useSession()
+  const chain = access === 'holder' || access === 'pass' // K1N0 mode is for who can reveal
   const { loops } = design.anim
   const period = periodOf(design)
   const art = artOf(design)
@@ -61,7 +63,7 @@ export function AnimationBench() {
 
   const toggleLoop = (l: AnimLoop) =>
     set(d => ({ ...d, anim: { ...d.anim, loops: d.anim.loops.includes(l) ? d.anim.loops.filter(x => x !== l) : ANIM_LOOPS.filter(x => x === l || d.anim.loops.includes(x)) } }))
-  const setRecipe = (fn: (a: KArtFx) => void, ls: AnimLoop[]) => set(d => { const x = withArt(d, fn); return { ...x, anim: { ...x.anim, loops: ONCHAIN.open && x.look ? [] : ls } } }) // a K1N0 stays mintable: its motion is its look
+  const setRecipe = (fn: (a: KArtFx) => void, ls: AnimLoop[]) => set(d => { const x = withArt(d, fn); return { ...x, anim: { ...x.anim, loops: chain && x.look ? [] : ls } } }) // a K1N0 stays mintable: its motion is its look
   const setMotion = (m: number) => set(d => withArt(d, a => { a.motion = m }))
   const setSpeed = (i: number) => set((d): KDesign => (d.look ? { ...d, look: { ...d.look, speed: i } } : { ...d, anim: { ...d.anim, period: SPEED_PERIODS[i] } }))
 
@@ -186,7 +188,7 @@ export function AnimationBench() {
             ))}
             <button type="button" className="lab-btn lab-btn--sm lab-btn--ghost" onClick={() => setRecipe(NONE, [])}>None</button>
           </div>
-          {!(ONCHAIN.open && design.look) && (
+          {!(chain && design.look) && (
             <>
               <div className="lab-label">Extra loops</div>
               <div className="ab-loops">

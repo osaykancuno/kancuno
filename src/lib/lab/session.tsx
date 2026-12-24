@@ -3,9 +3,11 @@
 // and no account: the Lab only keeps which wallet was used and its address (localStorage), and on
 // the next visit asks that wallet, silently, whether it is still connected (eth_accounts: no popup).
 // Logout forgets it here and, where the wallet allows, ends the connection there too.
+// It also knows what the wallet opens in the on-chain side (access.ts).
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { ask } from '@/lib/kultura/client'
 import { KULTURA } from '@/lib/kultura/open'
+import { useOpens, type Access } from './access'
 import { connect, discoverWallets, explain, ONCHAIN, type WalletInfo } from './chain'
 
 const KEY = 'klab:wallet:v1'
@@ -35,6 +37,15 @@ export interface Session {
   /** connect (asks the wallet); returns the address, or null if it did not work (see error) */
   login(w: WalletInfo): Promise<string | null>
   logout(): Promise<void>
+  /** what this wallet opens in the on-chain side */
+  access: Access
+  /** ask again (after an error) */
+  recheck(): void
+  /** a reveal has just ended here: this wallet holds a K1N0, whatever a node that is behind says */
+  revealed(who: string): void
+  /** nothing that is open now closes until the function it answers with is called: a reveal in the middle of its
+   *  transaction does not vanish because the wallet moved to another account */
+  keepOpen(): () => void
 }
 
 const Ctx = createContext<Session | null>(null)
@@ -46,6 +57,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   const [status, setStatus] = useState<Session['status']>('idle')
   const [error, setError] = useState('')
   const restored = useRef(false)
+  const [settled, setSettled] = useState(false) // whether a remembered login came back is known
 
   useEffect(() => discoverWallets(setWallets), [])
 
@@ -74,7 +86,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (restored.current || !wallets.length || !ONCHAIN.open) return // closed: no login in the bar, so no way out of one either
     const saved = read()
-    if (!saved) { restored.current = true; return }
+    if (!saved) { restored.current = true; setSettled(true); return }
     const w = wallets.find(x => x.id === saved.id)
     if (!w) return // that wallet may announce itself a little later: try again when it does
     restored.current = true
@@ -84,8 +96,20 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       const now = list.includes(saved.account) ? saved.account : list[0]
       if (now) { setAccount(now); setWallet(w); keep({ id: w.id, account: now }) }
       else localStorage.removeItem(KEY)
-    }, () => undefined).finally(() => setStatus('idle'))
+    }, () => undefined).finally(() => { setStatus('idle'); setSettled(true) })
   }, [wallets])
+  // no wallet in this browser, or the remembered one does not show up, or never answers
+  useEffect(() => {
+    const t = setTimeout(() => setSettled(true), read() ? 3000 : 0)
+    return () => clearTimeout(t)
+  }, [])
+
+  const { opens, recheck, revealed } = useOpens(account)
+  const real: Access = !ONCHAIN.open ? 'out' : account ? opens ?? 'checking' : settled ? 'out' : 'checking'
+  const [kept, setKept] = useState<Access | null>(null)
+  const access = kept ?? real, latest = useRef(access)
+  latest.current = access
+  const keepOpen = useCallback(() => { setKept(latest.current); return () => setKept(null) }, [])
 
   const login = useCallback(async (w: WalletInfo) => {
     setError('')
@@ -117,7 +141,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     } catch { /* the wallet keeps its own list: the Lab has forgotten it all the same */ }
   }, [wallet])
 
-  const value = useMemo<Session>(() => ({ wallets, account, wallet, status, error, login, logout }), [wallets, account, wallet, status, error, login, logout])
+  const value = useMemo<Session>(() => ({ wallets, account, wallet, status, error, login, logout, access, recheck, revealed, keepOpen }), [wallets, account, wallet, status, error, login, logout, access, recheck, revealed, keepOpen])
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
 

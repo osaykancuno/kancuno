@@ -5,7 +5,6 @@
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { Zt } from './Zt'
-import { WalletList } from './LabLogin'
 import K1N0Asleep from './K1N0Asleep'
 import { MintPanel } from './MintDialog'
 import { PASS, passesOf, short } from '@/lib/lab/chain'
@@ -14,6 +13,8 @@ import { FIRST_REVEAL, MAX_SUPPLY, MINT_PRICE_ETH, PASS_SUPPLY } from '@/lib/lab
 
 const LAST = MAX_SUPPLY.toLocaleString('en')
 const KNOW = [
+  ['What a pass is for', 'To reveal one K1N0, and nothing else: then it is used up. The K1N0 is yours to keep, and opens the rest of this side of the Lab.'],
+  ['The number of a pass', 'It means nothing. You choose the number of your K1N0.'],
   ['Yours alone', `Each combination of four colours exists once. You choose the number, from ${FIRST_REVEAL} to ${LAST}, and a title.`],
   ['Gas only', `The pass costs ${MINT_PRICE_ETH} ETH on OpenSea. The reveal is one transaction, with nothing more to pay than gas.`],
   ['Safe', 'If anything is wrong, nothing happens and the pass stays yours.'],
@@ -21,7 +22,8 @@ const KNOW = [
 ]
 
 export default function RevealView() {
-  const { account } = useSession()
+  const { account, access } = useSession()
+  const me = account ? short(account) : '' // behind the door (Door.tsx) there always is one
   const [passes, setPasses] = useState<number[] | null>(null)
   const [error, setError] = useState(false)
   const [run, setRun] = useState(0)
@@ -38,7 +40,7 @@ export default function RevealView() {
   const getPass = (
     <div className="lab-row">
       {PASS.dropUrl && <a className="lab-btn lab-btn--primary" href={PASS.dropUrl} target="_blank" rel="noopener noreferrer">Get a pass on OpenSea ↗<span className="lab-sr"> (opens in a new tab)</span></a>}
-      {account && <Link className="lab-btn" href="/mine"><Zt>My K1N0</Zt></Link>}
+      {access === 'holder' && <Link className="lab-btn" href="/mine"><Zt>My K1N0</Zt></Link>}
     </div>
   )
 
@@ -62,24 +64,18 @@ export default function RevealView() {
                 <a className="lab-btn" href="https://x.com/OsayKancuno" target="_blank" rel="noopener noreferrer">Follow on X ↗<span className="lab-sr"> (opens in a new tab)</span></a>
               </div>
             </>
-          ) : !account ? (
-            <>
-              <p>{`On OpenSea, for ${MINT_PRICE_ETH} ETH. Already hold one? Log in with its wallet.`}</p>
-              {getPass}
-              <WalletList />
-            </>
           ) : error ? (
             <p className="lab-error" role="alert">Your passes could not be read right now. <button type="button" className="tv-linkbtn" onClick={() => setRun(r => r + 1)}>Try again</button></p>
           ) : passes === null ? (
-            <p className="lab-note" role="status">Looking for K1N0 Passes in {short(account)}…</p>
+            <p className="lab-note" role="status">Looking for K1N0 Passes in {me}…</p>
           ) : passes.length === 0 ? (
             <>
-              <p><Zt>{`No K1N0 Pass in ${short(account)}.`}</Zt></p>
+              <p><Zt>{`No K1N0 Pass in ${me}.`}</Zt></p>
               {getPass}
             </>
           ) : (
             <>
-              <p><Zt>{`${passes.length} K1N0 ${passes.length === 1 ? 'Pass' : 'Passes'} ready to reveal in ${short(account)}. One is used for each reveal.`}</Zt></p>
+              <p><Zt>{`${passes.length} K1N0 ${passes.length === 1 ? 'Pass' : 'Passes'} ready to reveal in ${me}. One is used for each reveal.`}</Zt></p>
               <ul className="rv-passes">
                 {passes.slice(0, 24).map((p, i) => <li key={`${p}-${i}`}><span className="lab-label">Pass</span>#{p}</li>)}
               </ul>

@@ -5,6 +5,7 @@
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { short } from '@/lib/lab/chain'
+import type { Access } from '@/lib/lab/access'
 import { useSession } from '@/lib/lab/session'
 import { Zt } from './Zt'
 
@@ -35,8 +36,17 @@ export function WalletList({ onDone }: { onDone?: (account: string) => void }) {
   )
 }
 
+/** What the wallet opens, in a line */
+const WHAT: Partial<Record<Access, string>> = {
+  checking: 'Reading what it holds…',
+  none: 'No K1N0 and no K1N0 Pass here. The tools of the Lab need neither.',
+  pass: 'Holds a K1N0 Pass: reveal your K1N0 with it, and the rest opens.',
+  holder: 'Holds a K1N0: everything is open.',
+  error: 'Ethereum could not be read right now.',
+}
+
 export default function LabLogin() {
-  const { account, status, logout } = useSession()
+  const { account, status, logout, access } = useSession()
   const [open, setOpen] = useState(false)
   const box = useRef<HTMLDivElement>(null)
   const btn = useRef<HTMLButtonElement>(null)
@@ -67,9 +77,10 @@ export default function LabLogin() {
             <>
               <span className="lab-label">Logged in as</span>
               <span className="lab-login__addr">{short(account)}</span>
+              {WHAT[access] && <p className="lab-note"><Zt>{WHAT[access]}</Zt></p>}
               <nav className="lab-login__links" aria-label="Your account">
-                <Link href="/mine" onClick={() => setOpen(false)}><Zt>My K1N0</Zt></Link>
-                <Link href="/reveal" onClick={() => setOpen(false)}><Zt>K1N0 Pass</Zt></Link>
+                {access === 'holder' && <Link href="/mine" onClick={() => setOpen(false)}><Zt>My K1N0</Zt></Link>}
+                <Link href="/reveal" onClick={() => setOpen(false)}><Zt>{access === 'pass' ? 'Reveal your K1N0' : 'K1N0 Pass'}</Zt></Link>
               </nav>
               <button type="button" className="lab-btn lab-btn--sm lab-login__out" onClick={() => { void logout(); setOpen(false); btn.current?.focus() }}>Logout</button>
             </>

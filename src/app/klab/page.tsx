@@ -236,17 +236,17 @@ export default function LabHome() {
             <p className="kl-sub">{PASS_SUPPLY.toLocaleString('en')} <Zt>K1N0</Zt> to reveal, #{FIRST_REVEAL} to #{MAX_SUPPLY.toLocaleString('en')}, fully on-chain on Ethereum. #0 and #1 are the genesis, minted by the artist. A K1N0 Pass, {PASS.where} for {MINT_PRICE_ETH} ETH, becomes the one you design here. Yours to design, yours to keep changing.</p>
           </header>
           <ol className="kl-steps kl-steps--two">
-            <li><span className="kl-steps__n">01</span><strong>Get a pass</strong><span>On OpenSea. Every pass is the same.</span></li>
+            <li><span className="kl-steps__n">01</span><strong>Get a pass</strong><span>On OpenSea. Every pass is the same, and its number means nothing.</span></li>
             <li><span className="kl-steps__n">02</span><strong><Zt>Reveal your K1N0</Zt></strong><span>Four colours from the 16 below, each combination only once. One transaction, gas only: the light goes on, and it wakes.</span></li>
           </ol>
           <div className="kl-palette" role="img" aria-label={`The K1N0 palette, 16 colours: ${NAMES.join(', ')}`}>
             {K1N0.map(c => <i key={c} style={{ background: c }} title={c} />)}
           </div>
-          <p className="kl-sub">The pass is optional. The Lab works fully without it. Nobody votes on your <Zt>K1N0</Zt>.</p>
+          <p className="kl-sub">A pass only reveals a <Zt>K1N0</Zt>. The <Zt>K1N0</Zt> then opens the rest: this side of the Lab is for the people who hold one. All of it is optional, and the tools need neither.</p>
           <div className="kl-cta">
             <Link href="/reveal" className="lab-btn lab-btn--primary"><span><Zt>K1N0 Pass</Zt></span> <span aria-hidden="true">→</span></Link>
             <a href={COLLECTION_URL} className="lab-btn" target="_blank" rel="noopener noreferrer"><span><Zt>See every K1N0 on OpenSea</Zt></span> <span aria-hidden="true">↗</span><span className="lab-sr"> (opens in a new tab)</span></a>
-            <Link href="/mine" className="lab-btn"><span><Zt>Already hold a K1N0? Change its look</Zt></span> <span aria-hidden="true">→</span></Link>
+            <Link href="/mine" className="lab-btn"><span><Zt>Already hold a K1N0? Come in</Zt></span> <span aria-hidden="true">→</span></Link>
           </div>
         </div>
         )}

@@ -7,7 +7,7 @@ import { exportGlb, exportJson, exportPng, exportSvg } from '@/lib/lab/export'
 import { parseDesignText } from '@/lib/lab/validate'
 import { CAM_DEFAULT, isDefaultCam } from '@/lib/lab/orbit'
 import { useLab } from '@/lib/lab/store'
-import { ONCHAIN } from '@/lib/lab/chain'
+import { useSession } from '@/lib/lab/session'
 import { KPreview, KThumb } from './KArt'
 import { ColorPick, FillEditor, Group, PhoneTabs, Range, Section, Seg } from './controls'
 import K1N0Studio, { toK1N0 } from './K1N0Studio'
@@ -31,16 +31,18 @@ const chip = (f: Fill) =>
 const TABS = [
   { value: 'layers', label: 'Layers' }, { value: 'look', label: 'Look' }, { value: 'presets', label: 'Presets' }, { value: 'save', label: 'Export' }, { value: 'mode', label: 'Mode' },
 ] as const
-// while the on-chain side is closed there is one mode, Open remix
-const OPEN_TABS = TABS.filter(t => t.value !== 'mode' || ONCHAIN.open)
 
 /** K1N0 mode → Open remix: the look becomes the NFT's effects of the free design, so nothing changes on screen */
 const toFree = (x: KDesign): KDesign => (x.look ? { ...x, art: artOf(x), anim: { ...x.anim, period: periodOf(x) }, look: null } : x)
 
 export default function KEditor() {
   const { design: d, set, undo, redo, canUndo, canRedo, reset } = useLab()
+  const { access } = useSession()
+  const chain = access === 'holder' || access === 'pass' // K1N0 mode is for who can reveal; the others have one mode, Open remix
+  const tabs = TABS.filter(t => t.value !== 'mode' || chain)
   const [part, setPart] = useState<PartId>('head')
-  const [tab, setTab] = useState<(typeof TABS)[number]['value']>('layers')
+  const [picked, setTab] = useState<(typeof TABS)[number]['value']>('layers')
+  const tab = tabs.some(t => t.value === picked) ? picked : 'layers'
   const [cube, setCube] = useState(3)
   const [pngSize, setPngSize] = useState(2048)
   const [status, setStatus] = useState('')
@@ -48,11 +50,11 @@ export default function KEditor() {
   const file = useRef<HTMLInputElement>(null)
   const pixel = d.form === 'pixel'
 
-  const patch = (fn: (x: KDesign) => void, key?: string) => set(x => { const f = ONCHAIN.open ? x : toFree(x); fn(f); return f }, key)
+  const patch = (fn: (x: KDesign) => void, key?: string) => set(x => { const f = access === 'out' || access === 'none' ? toFree(x) : x; fn(f); return f }, key)
   // K1N0 mode while the design is still exactly a K1N0 (another tool may have added effects,
   // motion, a picture or pixels: then it is a free remix until the visitor switches back)
   const check = useMemo(() => mintCheck(d), [d])
-  const k1 = ONCHAIN.open && !!d.look && check.changes.length === 0 && check.notMinted.length === 0 && check.problems.length === 0
+  const k1 = chain && !!d.look && check.changes.length === 0 && check.notMinted.length === 0 && check.problems.length === 0
 
   const pick = (p: PartId | 'pixels') => {
     if (p === 'pixels') return
@@ -134,11 +136,11 @@ export default function KEditor() {
         <p className="lab-note ke-hint">
           {d.view === '3d' ? 'Click a part, or choose it in Layers. Drag to turn K1N0, scroll or pinch to zoom.' : 'Click a part of K1N0, or choose it in Layers.'}
         </p>
-        <PhoneTabs value={tab} options={OPEN_TABS} onChange={setTab} />
+        <PhoneTabs value={tab} options={tabs} onChange={setTab} />
       </div>
 
       <div className="lab-controls">
-        {ONCHAIN.open && <Group id="mode" tab={tab}>
+        {chain && <Group id="mode" tab={tab}>
         <Section title="Mode">
           <Seg label="Editing" value="free" options={[{ value: 'k1n0', label: 'K1N0 · on-chain ready' }, { value: 'free', label: 'Open remix' }]}
             onChange={v => { if (v === 'k1n0') toMintMode() }} />
@@ -325,7 +327,7 @@ export default function KEditor() {
           <p className="lab-status" aria-live="polite">{status}</p>
           {error && <p className="lab-error" role="alert">{error}</p>}
           <p className="lab-note">PNG follows the view (3D or flat). Your design is saved in this browser.</p>
-          {!ONCHAIN.open ? <SoonLine /> : <div className="mcheck" data-state="free">
+          {!chain ? <SoonLine /> : <div className="mcheck" data-state="free">
             <p className="mcheck__title"><i aria-hidden="true" /><span>An open remix is yours to export, not to reveal</span></p>
             <p className="lab-note"><Zt>To reveal it as a K1N0, switch to K1N0 mode: your colours move to the nearest of the 16, the X and the other blocks turn black, the view stays. The look keeps the effects of the background and the three coloured blocks, the motion, the finish and the speed; Lab effects, loops and effects on the X and the black blocks are left out (Undo brings them back).</Zt></p>
             <button type="button" className="lab-btn lab-btn--primary" onClick={toMintMode}><span><Zt>Switch to K1N0 mode</Zt></span></button>

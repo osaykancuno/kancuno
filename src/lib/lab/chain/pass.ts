@@ -6,19 +6,22 @@ import { PASS_FINDER } from './pass-finder'
 import { callAt, rpc } from './rpc'
 import { send, type Eip1193 } from './tx'
 
+/** How many passes `who` holds */
+export async function passBalance(who: string): Promise<number> {
+  const cfg = PASS.config
+  if (!cfg) return 0
+  const me = word(BigInt(who))
+  return Number(decUint(await callAt(cfg.pass, cfg.is1155 ? '0x00fdd58e' + me + word(cfg.passId1155 ?? 0) : '0x' + SEL.balanceOf + me)))
+}
+
 /** The K1N0 Passes `who` holds, ready to reveal (pass numbers; for an ERC-1155 pass, the same id once per pass
  *  held). A drop made on OpenSea has no list of what a wallet holds, and public nodes no longer give the history
  *  of transfers: PassFinder asks for the owner of every pass, thousands in one read (contracts/lens). */
 export async function passesOf(who: string): Promise<number[]> {
   const cfg = PASS.config
   if (!cfg) return []
-  const me = word(BigInt(who))
-  if (cfg.is1155) {
-    const id = cfg.passId1155 ?? 0
-    const n = Number(decUint(await callAt(cfg.pass, '0x00fdd58e' + me + word(id))))
-    return Array.from({ length: Math.min(n, 50) }, () => id)
-  }
-  const total = Number(decUint(await callAt(cfg.pass, '0x' + SEL.balanceOf + me)))
+  const me = word(BigInt(who)), total = await passBalance(who)
+  if (cfg.is1155) return Array.from({ length: Math.min(total, 50) }, () => cfg.passId1155 ?? 0)
   if (!total) return []
   const find = async (from: number, to: number): Promise<number[]> => {
     try {

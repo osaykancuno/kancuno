@@ -59,3 +59,16 @@
 .soon-line__blocks i:nth-child(3) { animation-delay: 0.7s; }
 @keyframes soon-breathe { 50% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .soon-line__blocks i { animation: none; } }
+
+/* The door, once the on-chain side is open (Door.tsx): the same room, with more to read */
+.door .soon__words { max-width: 640px; }
+.door .soon__title { font-size: clamp(36px, 5.6vw, 76px); text-wrap: balance; }
+.door-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; margin: 0; }
+.door-two > div { padding: 14px 16px; border: 1px solid var(--lab-line); border-radius: var(--lab-r-m); background: rgba(15, 13, 10, 0.72); }
+.door-two > div:last-child { border-color: rgba(251, 197, 0, 0.45); }
+.door-two dt { font-weight: 800; font-size: 16px; color: var(--lab-text); }
+.door-two dd { margin: 4px 0 0; font-size: 14px; line-height: 1.5; color: var(--lab-dim); }
+.door-key p { font-size: 16px; line-height: 1.45; color: var(--lab-text); }
+.door-key .lab-note { font-size: 16px; }
+@media (max-width: 760px) { .door .soon__piece { opacity: 0.3; } } /* K1N0 is behind the words here: they come first */
+@media (max-width: 560px) { .door-two { grid-template-columns: 1fr; } }

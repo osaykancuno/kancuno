@@ -12,7 +12,7 @@ import {
   coloursFromDesign, cleanName, isDefaultName, dataHex, FIRST_REVEAL, hasArtistName, INK, K1N0, lookFromDesign, MAX_SUPPLY, mintCheck, mintReady, NAMES, PASS_SUPPLY, SLOTS, validColours, withColours, type Colours,
 } from '@/lib/lab/onchain'
 import {
-  coloursTaken, connect, contractUrl, ensureChain, explain, freeNumbers, KLAB, ONCHAIN, PASS, passesOf, sendReveal,
+  coloursTaken, connect, contractUrl, ensureChain, explain, freeNumbers, KLAB, PASS, passesOf, sendReveal,
   short, supply, tokenMarketUrl, txUrl, waitMinted,
 } from '@/lib/lab/chain'
 import { useLab } from '@/lib/lab/store'
@@ -60,10 +60,11 @@ function MintButton({ className = 'lab-btn lab-btn--primary', onClose }: { class
 
 /** The mint rules, live, next to every "Reveal this K1N0" button: whether the design can be minted as
  *  it is, what the mint would change, what must change first, and whether its colours are still free.
- *  While the on-chain side is closed (ONCHAIN), one quiet line instead. */
+ *  For who has neither a K1N0 nor a pass, and before the launch, one quiet line instead. */
 interface MintPanelProps { note?: string; onPassPage?: boolean; onClose?: () => void }
 export function MintPanel(props: MintPanelProps) {
-  return ONCHAIN.open ? <MintCheck {...props} /> : <SoonLine />
+  const { access } = useSession()
+  return access === 'holder' || access === 'pass' ? <MintCheck {...props} /> : <SoonLine />
 }
 
 function MintCheck({ note, onPassPage, onClose }: MintPanelProps) {
@@ -164,7 +165,8 @@ export default function MintDialog({ onClose }: { onClose: () => void }) {
 
   const [revealed, setRevealed] = useState<number | null>(null) // how many so far
   const [taken, setTaken] = useState<number | false | null>(null) // false free, n = K1N0 #n, null = unknown
-  const { account, wallet } = useSession()
+  const { account, wallet, revealed: opened, keepOpen } = useSession()
+  useEffect(() => keepOpen(), [keepOpen]) // as long as this window is open, so is the page under it
   const [passes, setPasses] = useState<number[] | null>(null) // the passes the logged-in wallet holds
   const [passError, setPassError] = useState(false)
   const [phase, setPhase] = useState<Phase>('check')
@@ -238,6 +240,7 @@ export default function MintDialog({ onClose }: { onClose: () => void }) {
     abort.current = new AbortController()
     try {
       setMinted(await waitMinted(h, abort.current.signal))
+      if (account) opened(account) // it holds a K1N0 now
       setPhase('done')
     } catch (e) {
       const failed = /failed on-chain/.test(explain(e))

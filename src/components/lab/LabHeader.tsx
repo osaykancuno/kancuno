@@ -9,6 +9,7 @@ import { LAB_NEXT, LAB_SECTIONS, LAB_TOOLS } from '@/lib/lab/tools'
 import LabMark from './LabMark'
 import LabLogin from './LabLogin'
 import { ONCHAIN } from '@/lib/lab/chain'
+import { useSession } from '@/lib/lab/session'
 import { Zt } from './Zt'
 
 export { LAB_TOOLS }
@@ -20,6 +21,7 @@ export default function LabHeader() {
   // the same on k1n0.art (/editor) and on the app's own route (/klab/editor)
   const path = (usePathname() || '').replace(/^\/klab(?=\/|$)/, '') || '/'
   const home = path === '/'
+  const { access } = useSession()
   const barRef = useRef<HTMLElement>(null)
   const navRef = useRef<HTMLDivElement>(null)
   const toolsBtn = useRef<HTMLButtonElement>(null)
@@ -224,7 +226,7 @@ export default function LabHeader() {
                 </Link>
               </li>
             ))}
-            {ONCHAIN.open && <li style={{ '--i': 5 } as React.CSSProperties}><Link href="/mine" onClick={() => setSheet(false)}><span className="lab-label">06</span><Zt>My K1N0</Zt></Link></li>}
+            {access === 'holder' && <li style={{ '--i': 5 } as React.CSSProperties}><Link href="/mine" onClick={() => setSheet(false)}><span className="lab-label">06</span><Zt>My K1N0</Zt></Link></li>}
           </ul>
           <span className="lab-label lab-sheet__title">Tools</span>
           {board}

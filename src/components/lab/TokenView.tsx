@@ -18,6 +18,8 @@ import { paintB64 } from '@/lib/lab/paint/onchain'
 import { useSession } from '@/lib/lab/session'
 import { useLab } from '@/lib/lab/store'
 import AgentPanel from './AgentPanel'
+import Door from './Door'
+import { WalletList } from './LabLogin'
 import K1N0Piece from './K1N0Piece'
 import ShareX from './ShareX'
 import { Range, Seg } from './controls'
@@ -33,6 +35,7 @@ interface Loaded {
 }
 type Tab = 'look' | 'story' | 'agent' | 'details'
 const TABS: Tab[] = AGENT.live ? ['look', 'story', 'agent', 'details'] : ['look', 'story', 'details']
+const LOOKING: Tab[] = ['story', 'details'] // for who has the link and no K1N0
 
 const when = (t: number) => new Date(t * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 const lookSummary = (l: Look) =>
@@ -74,8 +77,11 @@ export default function TokenView() {
   const [goto, setGoto] = useState('')
   const [draft, setDraft] = useState<Look | null>(null) // the look being tried
   const [fromLink, setFromLink] = useState(false)
-  const [tab, setTab] = useState<Tab>('look')
-  const { wallets, wallet: loggedIn, account, login } = useSession()
+  const [picked, setTab] = useState<Tab>('look')
+  const { wallets, wallet: loggedIn, account, login, access } = useSession()
+  const inside = access === 'holder' // a K1N0's link is for everyone to look at (user, 2026-12-24); what changes it is for who holds one
+  const tabs = inside ? TABS : LOOKING
+  const tab = tabs.includes(picked) ? picked : tabs[0]
   const [walletId, setWalletId] = useState('')
   const [addr, setAddr] = useState('')
   const [holder, setHolder] = useState<boolean | null>(null) // may the connected address save looks?
@@ -234,6 +240,8 @@ export default function TokenView() {
     router.push('/editor')
   }
 
+  if (!has && !inside) return <Door need="holder" /> // no number: there is nothing to look at
+
   const looks = data ? looksTotal(data.history) : 0
   const youHold = holder === true
   const share = `K1N0 #${id} on THE K.LAB: fully on-chain, and its look keeps changing.`
@@ -244,14 +252,14 @@ export default function TokenView() {
         <span className="lab-label">K1N0</span>
         <h1 className="lab-tool__title"><Zt>{has ? `K1N0 #${id}` : 'K1N0'}</Zt></h1>
         <p className="lab-note">{data ? <Zt>{id === 0 ? 'Genesis · The first K1N0' : id === 1 ? `Genesis · ${data.title}` : data.title || 'Untitled'}</Zt> : `From #0 to #${MAX_SUPPLY.toLocaleString('en')}, each with four colours of its own, fully on-chain.`}</p>
-        <div className="tv-head__go">
+        {inside && <div className="tv-head__go">
           <form className="lab-row" onSubmit={e => { e.preventDefault(); const n = Math.floor(Number(goto)); if (goto !== '' && n >= 0 && n <= MAX_SUPPLY) router.push(`/token?id=${n}`) }}>
             <label className="lab-label" htmlFor="tv-id">Go to #</label>
             <input id="tv-id" className="tv-input" inputMode="numeric" value={goto} onChange={e => setGoto(e.target.value.replace(/\D/g, '').slice(0, 4))} placeholder={String(has ? id : 0)} />
             <button type="submit" className="lab-btn lab-btn--sm">Go</button>
           </form>
           <Link className="lab-btn lab-btn--sm lab-btn--ghost" href="/mine"><span><Zt>My K1N0</Zt></span></Link>
-        </div>
+        </div>}
       </header>
 
       {!KLAB.live ? (
@@ -300,20 +308,27 @@ export default function TokenView() {
                 {paint && (
                   <p className="lab-note">
                     {paint.worn
-                      ? <>Wears <strong><Zt>{paint.worn.name}</Zt></strong>, a skin by <Link href={`/artist?a=${paint.worn.artist}`}>{short(paint.worn.artist)}</Link>{paint.worn.editions > 0 && ` · edition ${paint.worn.edition} of ${paint.worn.editions}, which stays with this K1N0`}</>
+                      ? <>Wears <strong><Zt>{paint.worn.name}</Zt></strong>, a skin by {inside ? <Link href={`/artist?a=${paint.worn.artist}`}>{short(paint.worn.artist)}</Link> : short(paint.worn.artist)}{paint.worn.editions > 0 && ` · edition ${paint.worn.edition} of ${paint.worn.editions}, which stays with this K1N0`}</>
                       : <>Painted on-chain by {short(paint.by)}, in its own colours</>}
                   </p>
                 )}
               </div>
 
+              {!inside && (
+                <div className="lab-panel lab-section">
+                  <p className="lab-note"><Zt>Its colours never change. Its look does, whenever its holder likes: this side of the Lab opens with a K1N0.</Zt></p>
+                  {access === 'out' ? <><p className="lab-note"><Zt>Hold one? Log in with its wallet.</Zt></p><WalletList /></>
+                    : access !== 'checking' && <Link className="lab-btn lab-btn--sm" href="/reveal"><span><Zt>What opens it</Zt></span> <span aria-hidden="true">→</span></Link>}
+                </div>
+              )}
               <div className="tv-tabs" role="tablist" aria-label="K1N0 tools">
-                {TABS.map(t => (
+                {tabs.map(t => (
                   <button key={t} type="button" role="tab" id={`tv-tab-${t}`} aria-controls={`tv-panel-${t}`} aria-selected={tab === t} tabIndex={tab === t ? 0 : -1} className="tv-tab" onClick={() => setTab(t)}
                     onKeyDown={e => {
                       const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
                       if (!step && e.key !== 'Home' && e.key !== 'End') return
                       e.preventDefault()
-                      const next = e.key === 'Home' ? TABS[0] : e.key === 'End' ? TABS[TABS.length - 1] : TABS[(TABS.indexOf(tab) + step + TABS.length) % TABS.length]
+                      const next = e.key === 'Home' ? tabs[0] : e.key === 'End' ? tabs[tabs.length - 1] : tabs[(tabs.indexOf(tab) + step + tabs.length) % tabs.length]
                       setTab(next)
                       document.getElementById(`tv-tab-${next}`)?.focus()
                     }}>
@@ -324,7 +339,7 @@ export default function TokenView() {
 
               {tab === 'look' && (
                 <section className="lab-panel lab-section" role="tabpanel" tabIndex={0} id="tv-panel-look" aria-labelledby="tv-tab-look">
-                  <p className="lab-note">An effect for each colour, a motion and a finish for the whole K1N0 (made only of its own colours), the speed and the view; the colours never change. Anyone can try. The holder saves it on-chain for the gas only.</p>
+                  <p className="lab-note">An effect for each colour, a motion and a finish for the whole K1N0 (made only of its own colours), the speed and the view; the colours never change. Try any of them: the holder of this one saves it on-chain, for the gas only.</p>
                   {/* while a look is being saved, the preview cannot change: the wallet signs exactly what is shown */}
                   <fieldset className="tv-fieldset" disabled={!!saving}>
                   <div className="tv-fx">
@@ -395,7 +410,7 @@ export default function TokenView() {
 
               {tab === 'story' && (
                 <section className="lab-panel lab-section" role="tabpanel" tabIndex={0} id="tv-panel-story" aria-labelledby="tv-tab-story">
-                  <p className="lab-note">Every look stays on-chain with who set it and when. Pick one to see it again; the holder can bring it back.</p>
+                  <p className="lab-note">Every look stays on-chain with who set it and when. Pick one to see it again{inside && '; the holder can bring it back'}.</p>
                   <ol className="tv-history" reversed start={looks}>
                     {[...data.history].reverse().map(h => {
                       const l = decodeLook(h.look)
