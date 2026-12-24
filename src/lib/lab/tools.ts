@@ -15,7 +15,8 @@ export const LAB_TOOLS = [
   { href: '/focus', code: 'T.10', name: 'Focus', trick: 'focus', desc: 'A quiet, dark room: fourteen frequencies to keep you company while you create.' },
 ] as const
 
-export const LAB_NEXT = ['Prompt Lab', 'Gallery Wall', 'K Arcade']
+/** What comes next, with no names and no dates: only what exists is named (user, 2026-12-24) */
+export const LAB_NEXT = 'More tools are on the way.'
 
 // The stations of the landing a visitor can jump to from the header. page = its own page, where the link
 // goes from everywhere but the landing; KULTURA and the pass always go to their page, from the landing too.

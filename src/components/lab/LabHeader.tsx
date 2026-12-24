@@ -174,7 +174,7 @@ export default function LabHeader() {
               <div id="lab-board" className="lab-board" hidden={!menu}>
                 <div className="lab-board__head">
                   <span className="lab-label">The suite · in your browser, no wallet</span>
-                  <span className="lab-label lab-board__next">Soon: {LAB_NEXT.join(' · ')}</span>
+                  <span className="lab-label lab-board__next">{LAB_NEXT}</span>
                 </div>
                 {board}
               </div>

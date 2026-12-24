@@ -19,7 +19,6 @@ import './landing.css'
 const HERO_LINES = ['One symbol.', 'Infinite variations.']
 const BAND = ['One symbol', 'Infinite variations', 'CC0', 'No wallet needed', 'Ten tools', 'Make it yours']
 const TOOLS = LAB_TOOLS
-const NEXT = LAB_NEXT
 
 // phase = where K1N0 stands on its way from sketch to chain while the row is hovered (stage.ts)
 const LAB_ROW = { layer: 'Off-chain', phase: '0.15', role: 'The Lab', text: 'Create and experiment. Open to everyone, no wallet, no gas. Every tool and every export.' }
@@ -141,7 +140,7 @@ export default function LabHome() {
               </li>
             ))}
           </ul>
-          <p className="kl-sub kl-next"><span className="lab-soon">Soon</span> {NEXT.join(' · ')}</p>
+          <p className="kl-sub kl-next"><span className="lab-soon">Soon</span> {LAB_NEXT}</p>
         </div>
       </section>
 
@@ -201,9 +200,9 @@ export default function LabHome() {
       <section className="kl-st kl-st--r" data-stage="gallery" id="gallery" aria-labelledby="kl-gal">
         <div className="kl-panel" data-n="04">
           <header className="kl-sec__head">
-            <span className="lab-label">04 · Gallery Wall <span className="lab-soon">Opening soon</span></span>
+            <span className="lab-label">04 · Gallery</span>
             <h2 id="kl-gal" className="kl-h2">Made in the Lab.</h2>
-            <p className="kl-sub">A public wall for every <Zt>K1N0</Zt> made by the community is coming.{ONCHAIN.open && ' The revealed ones will carry an On-chain badge.'}<br />Until then, start from one of these: pick one to open it in the editor.</p>
+            <p className="kl-sub">A few <Zt>K1N0</Zt> made with the tools. Pick one: it opens in the editor, and you go on from there.</p>
           </header>
           <SampleWall />
           <Link href="/kultura" className="kl-kultura">

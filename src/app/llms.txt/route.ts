@@ -2,17 +2,17 @@
 // on-chain part opens with the on-chain side (ONCHAIN), with the same questions and answers as the pass page.
 import { AGENT, COLLECTION_URL, KLAB, ONCHAIN, PASS } from '@/lib/lab/chain/config'
 import { faq } from '@/lib/lab/faq'
+import { LAB_NEXT } from '@/lib/lab/tools'
 import { FIRST_REVEAL, MAX_SUPPLY, PASS_SUPPLY } from '@/lib/lab/onchain'
 import { KULTURA } from '@/lib/kultura/open'
 
 export const dynamic = 'force-static'
 
 const n = (x: number) => x.toLocaleString('en')
-const COMING = 'Prompt Lab, Gallery Wall and K Arcade are coming.'
 
 const onChain = () => !ONCHAIN.open
-  ? `- Creation is off-chain, in the browser, with no wallet. K1N0 on-chain is coming soon (https://k1n0.art/reveal): nothing is on sale today, and the date will be announced on X by @OsayKancuno. ${COMING}`
-  : `- Creation is off-chain, in the browser, with no wallet. Taking a K1N0 on-chain is optional. ${COMING}
+  ? `- Creation is off-chain, in the browser, with no wallet. K1N0 on-chain is coming soon (https://k1n0.art/reveal): nothing is on sale today, and the date will be announced on X by @OsayKancuno. ${LAB_NEXT}`
+  : `- Creation is off-chain, in the browser, with no wallet. Taking a K1N0 on-chain is optional. ${LAB_NEXT}
 - K1N0 on Ethereum: numbered #0 to #${n(MAX_SUPPLY)}. #0 and #1 are the genesis, minted by the artist; the other ${n(PASS_SUPPLY)}, #${FIRST_REVEAL} to #${n(MAX_SUPPLY)}, are revealed from a K1N0 Pass (${PASS.where}). In clay-like 3D, the X and four head blocks start black, and each K1N0 has four colours of its own (background, centre, two front blocks): every combination exists only once, and the colours never change. Its look does, whenever its holder likes, for the gas only: an effect for each colour, a motion, a finish, the speed and the 3D view. Every look stays on-chain with who set it. Image, interactive 3D piece and metadata live in the contract: no server, no IPFS. Contract ${KLAB.address}; collection ${COLLECTION_URL}; one page for each K1N0, for everyone to look at, https://k1n0.art/token?id=N.
 - Who enters the on-chain side of THE K.LAB: a wallet that holds a K1N0 opens all of it (its pieces are at https://k1n0.art/mine); a wallet with a K1N0 Pass opens only the reveal (https://k1n0.art/reveal). Everyone else has the tools, KULTURA and the page of every K1N0.${AGENT.live ? `
 - Every K1N0 revealed from a pass is also an agent on Ethereum (ERC-8004), with a character read from its colours and its look (its file: https://k1n0.art/agent/N), and has a wallet of its own (ERC-6551). Both follow the K1N0: whoever holds it controls them.` : ''}`

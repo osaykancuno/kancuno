@@ -61,7 +61,7 @@ function Body({ k, community }: { k: DrawerKey; community: Community }) {
         <ul className="k-dfeatures">
           {LAB_TOOLS.map(t => <li key={t.href}><strong>{t.name}</strong>: {t.desc}</li>)}
         </ul>
-        <p className="k-dtext">Coming: {LAB_NEXT.join(', ')}.</p>
+        <p className="k-dtext">{LAB_NEXT}</p>
         <h3 className="k-dsection">{ONCHAIN.open ? 'The collection' : 'On-chain'}</h3>
         <p className="k-dtext"><Sentences text={ONCHAIN.open ? KLAB.collection.replace('{where}', PASS.where) : KLAB.soon} /></p>
         {KLAB.links.filter(x => ONCHAIN.open || !x.url.includes('etherscan.io')).map(x => (
