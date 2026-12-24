@@ -17,7 +17,7 @@ Two sites, one Next.js app:
 |---|---|
 | `src/components/experience`, `src/lib/world` | kancuno.com |
 | `src/app/klab`, `src/components/lab`, `src/lib/lab` | THE K.LAB (k1n0.art serves it at its root, see `next.config.mjs`) |
-| `public/llms.txt` | the key facts, for AI assistants |
+| `src/app/llms.txt` | the key facts, for AI assistants |
 | `src/lib/lab/chain/` | reading and writing the contracts: `config.ts` holds every address |
 | `opensea-kit/` | images and texts of the OpenSea collection |
 

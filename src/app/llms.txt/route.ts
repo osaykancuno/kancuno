@@ -1,4 +1,29 @@
-# Osay Kancuno (K4NCUN0)
+// llms.txt, for AI assistants, on both sites. Written here and not in public/, so that it says what the pages say: its
+// on-chain part opens with the on-chain side (ONCHAIN), with the same questions and answers as the pass page.
+import { AGENT, COLLECTION_URL, KLAB, ONCHAIN, PASS } from '@/lib/lab/chain/config'
+import { faq } from '@/lib/lab/faq'
+import { FIRST_REVEAL, MAX_SUPPLY, PASS_SUPPLY } from '@/lib/lab/onchain'
+import { KULTURA } from '@/lib/kultura/open'
+
+export const dynamic = 'force-static'
+
+const n = (x: number) => x.toLocaleString('en')
+const COMING = 'Prompt Lab, Gallery Wall and K Arcade are coming.'
+
+const onChain = () => !ONCHAIN.open
+  ? `- Creation is off-chain, in the browser, with no wallet. K1N0 on-chain is coming soon (https://k1n0.art/reveal): nothing is on sale today, and the date will be announced on X by @OsayKancuno. ${COMING}`
+  : `- Creation is off-chain, in the browser, with no wallet. Taking a K1N0 on-chain is optional. ${COMING}
+- K1N0 on Ethereum: numbered #0 to #${n(MAX_SUPPLY)}. #0 and #1 are the genesis, minted by the artist; the other ${n(PASS_SUPPLY)}, #${FIRST_REVEAL} to #${n(MAX_SUPPLY)}, are revealed from a K1N0 Pass (${PASS.where}). In clay-like 3D, the X and four head blocks start black, and each K1N0 has four colours of its own (background, centre, two front blocks): every combination exists only once, and the colours never change. Its look does, whenever its holder likes, for the gas only: an effect for each colour, a motion, a finish, the speed and the 3D view. Every look stays on-chain with who set it. Image, interactive 3D piece and metadata live in the contract: no server, no IPFS. Contract ${KLAB.address}; collection ${COLLECTION_URL}; one page for each K1N0, for everyone to look at, https://k1n0.art/token?id=N.
+- Who enters the on-chain side of THE K.LAB: a wallet that holds a K1N0 opens all of it (its pieces are at https://k1n0.art/mine); a wallet with a K1N0 Pass opens only the reveal (https://k1n0.art/reveal). Everyone else has the tools, KULTURA and the page of every K1N0.${AGENT.live ? `
+- Every K1N0 revealed from a pass is also an agent on Ethereum (ERC-8004), with a character read from its colours and its look (its file: https://k1n0.art/agent/N), and has a wallet of its own (ERC-6551). Both follow the K1N0: whoever holds it controls them.` : ''}`
+
+const questions = () => !ONCHAIN.open ? '' : `## K1N0 Pass: questions and answers (from https://k1n0.art/reveal)
+
+${faq().map(([q, a]) => `- ${q} ${a}`).join('\n')}
+
+`
+
+const text = () => `# Osay Kancuno (K4NCUN0)
 
 > Osay Kancuno (K4NCUN0, @OsayKancuno) is an artist and builder on-chain. He made THE K.LAB (https://k1n0.art), the open lab around K1N0. He also runs side quests, on-chain and off-chain, like JAMVERSE and Not Fungible Avatars.
 
@@ -24,10 +49,10 @@
 - License: K1N0 and its base files are public domain under CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/). Anyone may use, remix and sell them, commercial work included, with no permission or credit needed.
 - THE K.LAB's mark and starting design is K1N0 on cream with a pink centre and lime front blocks.
 - Light rules: K1N0 stays recognisable (seven head blocks, one X); total freedom on colours, textures, effects and backgrounds. Base files (SVG, wireframe, pixel grid, starter JSON) are downloadable.
-- Creation is off-chain, in the browser, with no wallet. K1N0 on-chain is coming soon (https://k1n0.art/reveal): nothing is on sale today, and the date will be announced on X by @OsayKancuno. Prompt Lab, Gallery Wall and K Arcade are coming.
-- https://k1n0.art/kultura: KULTURA, coming soon: a room in 3D for the art of the people who hold a K1N0, open for everyone to look at. Up to three works for each artist, each with the link to the platform where it lives. The works belong to their artists and are not CC0.
+${onChain()}
+- https://k1n0.art/kultura: KULTURA${KULTURA.open ? '' : ', coming soon'}: a room in 3D for the art of the people who hold a K1N0, open for everyone to look at. Up to three works for each artist, each with the link to the platform where it lives. The works belong to their artists and are not CC0.
 
-## Communities (context)
+${questions()}## Communities (context)
 
 - The Normies: member and holder of THE100 (https://www.normies.art/). On-chain PFP: Normie #8362. Builder of free community tools for The Normies. Creator of 8362 Coffee (https://8362coffee.com/), a real-world coffee brand tied to Normie #8362.
 - JPEG Frens: holder who contributes to the community with GRAND THEFT JPEG (a multiplayer city game: play as your own Fren, grab JPEGs, raid vaults and galleries with your crew, season after season: https://rug-city-test.fly.dev/) and FRENS AFTER DARK, a video mini-series for JPEG Frens (Seasons 1 and 2, on YouTube: https://www.youtube.com/@FRENSAFTERDARK).
@@ -50,3 +75,6 @@
 - X / Twitter: https://x.com/OsayKancuno
 - NFC 2027 "On the wall" profile: https://onthewall.nfcsummit.com/people/k4ncun0
 - NFC Summit: https://www.nfcsummit.com
+`
+
+export const GET = () => new Response(text(), { headers: { 'content-type': 'text/plain; charset=utf-8' } })

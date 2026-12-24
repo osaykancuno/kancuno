@@ -22,22 +22,18 @@
 .rv-wake { max-width: 34em; margin-top: 10px; padding-left: 14px; border-left: 3px solid var(--k-yellow); font-size: 17px; line-height: 1.5; color: var(--lab-text); }
 .rv-passes { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
 .rv-passes li { display: inline-flex; align-items: baseline; gap: 8px; padding: 9px 13px; border: 1px solid var(--lab-line-2); border-radius: var(--lab-r-m); font-family: var(--font-mono); font-size: 14px; color: var(--lab-text); }
-.rv-know { display: grid; gap: 12px; margin-bottom: 14px; }
-.rv-know dt { font-weight: 700; }
-.rv-know dd { margin: 2px 0 0; color: var(--lab-dim); font-size: 14px; line-height: 1.5; }
 
 /* My K1N0, before a wallet's pieces are listed: the original K1N0 and some of its looks */
 .hv-taste { display: flex; flex-direction: column; gap: 12px; }
 .hv-taste .lab-stage { width: 100%; aspect-ratio: 3 / 2; }
 
 /* K1N0 Pass: the design asleep on the left, the two steps on the right; on phones the design stands between them */
-.rv-grid { grid-column: 1 / -1; display: grid; grid-template: "sleep get" auto "sleep reveal" auto "sleep how" 1fr / minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px 24px; align-items: start; }
+.rv-grid { grid-column: 1 / -1; display: grid; grid-template: "sleep get" auto "sleep reveal" 1fr / minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px 24px; align-items: start; }
 .rv-sleep { grid-area: sleep; position: sticky; top: 88px; display: flex; flex-direction: column; gap: 12px; }
 .rv-get { grid-area: get; min-width: 0; }
 .rv-reveal { grid-area: reveal; min-width: 0; }
 .rv-step { display: flex; align-items: center; gap: 12px; font-size: 21px; font-weight: 800; font-stretch: 112%; line-height: 1.15; color: var(--lab-text); }
 .rv-step > span:first-child { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: var(--lab-r-m); background: var(--k-yellow); color: var(--k-ink); font-family: var(--font-mono); font-size: 16px; }
-.rv-how { grid-area: how; min-width: 0; }
 .rv-sleep .lab-stage { background: #0f0d0a; width: 100%; aspect-ratio: 5 / 4; }
 .rv-sleep .k1-piece { height: 100%; filter: brightness(0.13) saturate(0.5); transition: filter 1.6s var(--ease-out); }
 .rv-sleep[data-lit] .k1-piece { filter: none; }
@@ -46,7 +42,20 @@
 .rv-sleep__bar { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; }
 .rv-sleep .lab-btn[aria-pressed='true'] { background: var(--k-yellow); border-color: var(--k-yellow); color: var(--k-ink); }
 @media (max-width: 860px) {
-  .rv-grid { grid-template: "get" "sleep" "reveal" "how" / minmax(0, 1fr); }
+  .rv-grid { grid-template: "get" "sleep" "reveal" / minmax(0, 1fr); }
   .rv-sleep { position: static; }
   .hv-taste .lab-stage, .rv-sleep .lab-stage { aspect-ratio: 1; }
 }
+
+/* The questions about the pass (PassFaq.tsx), under the door and under the reveal */
+.faq { max-width: 1180px; margin: 0 auto; padding: clamp(36px, 6vw, 72px) max(var(--pad), env(safe-area-inset-right)) clamp(48px, 8vw, 96px) max(var(--pad), env(safe-area-inset-left)); }
+.faq__title { margin-bottom: 18px; font-size: clamp(28px, 4vw, 46px); font-weight: 900; font-stretch: 118%; letter-spacing: -0.03em; line-height: 1; }
+.faq__list { border-top: 1px solid var(--lab-line); }
+.faq__one { border-bottom: 1px solid var(--lab-line); }
+.faq__one summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 56px; padding: 12px 2px; font-size: clamp(17px, 1.7vw, 20px); font-weight: 700; line-height: 1.3; cursor: pointer; list-style: none; }
+.faq__one summary::-webkit-details-marker { display: none; }
+.faq__one summary::after { content: ''; flex: none; width: 11px; height: 11px; margin-right: 4px; border-radius: 3px; background: var(--lab-faint); transition: background 0.2s; }
+.faq__one summary:hover, .faq__one[open] summary { color: var(--k-yellow); }
+.faq__one[open] summary::after { background: var(--k-yellow); }
+.faq__one summary:focus-visible { outline: 2px solid var(--k-yellow); outline-offset: 2px; }
+.faq__one p { max-width: 44em; padding: 0 2px 20px; font-size: 16px; line-height: 1.6; color: var(--lab-dim); }

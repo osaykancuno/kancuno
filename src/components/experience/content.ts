@@ -1,5 +1,5 @@
 // All copy and links for the site, in one place. Facts here must stay
-// consistent with layout.tsx (metadata + JSON-LD), page.tsx and public/llms.txt.
+// consistent with layout.tsx (metadata + JSON-LD), page.tsx and app/llms.txt.
 
 export const LINKS = {
   x: 'https://x.com/OsayKancuno',

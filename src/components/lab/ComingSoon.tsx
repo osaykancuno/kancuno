@@ -2,6 +2,7 @@
 // line about it in the tools: before the launch for everyone, after it for who has no K1N0 and no pass.
 import Link from 'next/link'
 import { ONCHAIN } from '@/lib/lab/chain/config'
+import { LAUNCH, when } from '@/lib/lab/launch'
 import DarkRoom from './DarkRoom'
 import { Zt } from './Zt'
 
@@ -9,7 +10,7 @@ export default function ComingSoon() {
   return (
     <DarkRoom label="K1N0 · On-chain" title="Coming soon">
       <p className="soon__line"><Zt>Every K1N0 sleeps until someone switches on a light.</Zt></p>
-      <p className="lab-note">The date will be announced on X. Until then the Lab is open: create, remix and export, no wallet needed.</p>
+      <p className="lab-note">{LAUNCH.reveal ? `It opens on ${when(LAUNCH.reveal)}.` : 'The date will be announced on X.'} Until then the Lab is open: create, remix and export, no wallet needed.</p>
       <div className="lab-row">
         <Link className="lab-btn lab-btn--primary" href="/editor">Enter the Lab <span aria-hidden="true">→</span></Link>
         <a className="lab-btn" href="https://x.com/OsayKancuno" target="_blank" rel="noopener noreferrer">Follow on X ↗<span className="lab-sr"> (opens in a new tab)</span></a>

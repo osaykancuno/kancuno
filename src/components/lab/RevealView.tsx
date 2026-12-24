@@ -11,16 +11,6 @@ import { PASS, passesOf, short } from '@/lib/lab/chain'
 import { useSession } from '@/lib/lab/session'
 import { FIRST_REVEAL, MAX_SUPPLY, MINT_PRICE_ETH, PASS_SUPPLY } from '@/lib/lab/onchain'
 
-const LAST = MAX_SUPPLY.toLocaleString('en')
-const KNOW = [
-  ['What a pass is for', 'To reveal one K1N0, and nothing else: then it is used up. The K1N0 is yours to keep, and opens the rest of this side of the Lab.'],
-  ['The number of a pass', 'It means nothing. You choose the number of your K1N0.'],
-  ['Yours alone', `Each combination of four colours exists once. You choose the number, from ${FIRST_REVEAL} to ${LAST}, and a title.`],
-  ['Gas only', `The pass costs ${MINT_PRICE_ETH} ETH on OpenSea. The reveal is one transaction, with nothing more to pay than gas.`],
-  ['Safe', 'If anything is wrong, nothing happens and the pass stays yours.'],
-  ['Alive', 'The four colours are fixed forever. Its look can change whenever you like, for the gas only.'],
-]
-
 export default function RevealView() {
   const { account, access } = useSession()
   const me = account ? short(account) : '' // behind the door (Door.tsx) there always is one
@@ -87,21 +77,12 @@ export default function RevealView() {
         <section className="rv-reveal lab-panel lab-section" aria-labelledby="rv-reveal">
           <h2 id="rv-reveal" className="rv-step"><span>2</span><span><Zt>Reveal your K1N0</Zt></span></h2>
           <p><Zt>The pass becomes the K1N0 you see here, your design from the Lab. Make it in any tool, no wallet needed.</Zt></p>
+          <p className="lab-note"><Zt>{`${PASS_SUPPLY.toLocaleString('en')} K1N0 to reveal, #${FIRST_REVEAL} to #${MAX_SUPPLY.toLocaleString('en')}, only from a pass. #0 and #1 are the genesis of K1N0, minted by the artist.`}</Zt></p>
           <div className="lab-row">
             <Link className={PASS.live ? 'lab-btn' : 'lab-btn lab-btn--primary'} href="/editor">Design it in the K Editor <span aria-hidden="true">→</span></Link>
           </div>
           <MintPanel onPassPage onClose={() => setRun(r => r + 1)} />
         </section>
-
-        <aside className="rv-how">
-          <section className="lab-panel lab-section" aria-labelledby="rv-how">
-            <h2 id="rv-how" className="lab-section__title">Good to know</h2>
-            <dl className="rv-know">
-              {KNOW.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
-            </dl>
-            <p className="lab-note"><Zt>{`${PASS_SUPPLY.toLocaleString('en')} K1N0 to reveal, #${FIRST_REVEAL} to #${LAST}, only from a pass. #0 and #1 are the genesis of K1N0, minted by the artist.`}</Zt></p>
-          </section>
-        </aside>
       </div>
     </div>
   )

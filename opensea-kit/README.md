@@ -38,7 +38,7 @@ Design yours in THE K.LAB, no wallet needed, and wear it next to your PFP: k1n0.
 
 The K1N0 Pass is live.
 
-Mint a pass, then reveal it in THE K.LAB: design your K1N0, pick four colours nobody else has, press Reveal. Then give it a look: an effect for each colour, changed whenever you like, every look kept on-chain.
+A pass is for one thing: to reveal a K1N0. Get it on OpenSea, design your K1N0 in THE K.LAB with four colours nobody else has, press Reveal. The pass is used up; the K1N0 is yours to keep, and it opens the rest.
 
 8,361 passes · 0.0024 ETH · fully on-chain
 k1n0.art/reveal
@@ -47,16 +47,18 @@ k1n0.art/reveal
 
 1/ K1N0 is an open character with no owner, CC0: seven blocks for a head over an X, in clay-like 3D. In THE K.LAB anyone makes their own, no wallet needed. As a K1N0 the X and four blocks start black, and it takes four colours of its own: background, centre, two front blocks.
 
-2/ It starts as a K1N0 Pass on OpenSea. In the Lab you log in, design it and press Reveal: the pass becomes your K1N0, gas only. Every combination of the four colours exists once: when it is yours, nobody can have it again. You also pick your number from 2 to 8,362, or press Random.
+2/ It starts as a K1N0 Pass on OpenSea. In the Lab you log in, design it and press Reveal: the pass becomes your K1N0, gas only. Every combination of the four colours exists once: when it is yours, nobody can have it again. You also pick your number from 2 to 8,362. The number of the pass means nothing.
 
-3/ The look is alive. Glow, pulse, float, neon, metal… one effect per colour; a motion and a finish for the whole K1N0, from neon and toon to pixel, pop art, riso and stained glass, all in its own colours; plus speed and 3D view. Gas only, as often as you like, every look on-chain with your name. Anyone can propose a look with a link; only the holder saves it. Or let it echo three collections you carry. When it changes hands, the story goes on.
+3/ The look is alive. Glow, pulse, float, neon, metal… one effect per colour; a motion and a finish for the whole K1N0, from neon and toon to pixel, pop art, riso and stained glass, all in its own colours; plus speed and 3D view. Gas only, as often as you like, every look on-chain with your name. Or let it echo three collections you carry. When it changes hands, the story goes on.
 
-4/ Nothing sits off-chain: the contract draws the 3D image and the interactive piece you turn on OpenSea. No IPFS, no server. Pass 0.0024 ETH. k1n0.art
+4/ A K1N0 opens a side of the Lab that is only for the people who hold one, and a place for your own art in KULTURA, a room everyone can visit: k1n0.art/kultura
+
+5/ Nothing sits off-chain: the contract draws the 3D image and the interactive piece you turn on OpenSea. No IPFS, no server. Pass 0.0024 ETH. k1n0.art
 
 ## Notes for collectors (FAQ, optional)
 
 - **Before buying,** check the token page (k1n0.art/token?id=…): its looks are listed with dates. A holder can change the look until the sale; the colours never change.
-- **Holders:** log in at the top of k1n0.art and find your pieces at k1n0.art/mine (Rabby, MetaMask, any installed wallet or WalletConnect), or paste an address. Pass holders reveal at k1n0.art/reveal.
+- **Holders:** log in at the top of k1n0.art (Rabby, MetaMask, any installed wallet or WalletConnect): a K1N0 opens the whole on-chain side of the Lab, and your pieces are at k1n0.art/mine. A K1N0 Pass opens only the reveal, at k1n0.art/reveal, where the questions about the pass are answered. The page of each K1N0 is for everyone to look at.
 - **What a holder can change:** the look (an effect per colour, a motion, a finish, speed, 3D view), an Echo included (k1n0.art/echo), and, from update 6, K PAINT: the black base painted with ink and the three block colours (the background never changes). The image and the 3D piece here always show the latest look; OpenSea refreshes on its own (the contract signals every change, EIP-4906). A holder can also let an app set looks for them (looks only, never transfers); a marketplace approved to sell a K1N0 cannot touch its look.
 - **What can evolve, and what never will:** the number, the four colours, every look already set and the cap (#0 to #8,362: the two genesis pieces, #0 and #1, and 8,361 from passes) are permanent. The artist can add new effects and new artwork through a new renderer until it is locked, and new ways to mint the remaining numbers through public extensions (same rules: unique colours, same cap). Every such change is an on-chain event.
 - **Busy moments:** the number and the colours are public while a reveal waits. If someone takes them first, the reveal simply fails: the pass stays yours (only gas is spent). A private RPC such as Flashbots Protect avoids that.
@@ -66,8 +68,17 @@ k1n0.art/reveal
 Set up by the artist in OpenSea Studio (Create a Drop, ERC-721). Price 0.0024 ETH, at most 8,361 passes (the K1N0 numbers still open), date to be announced. Every pass shows the same art: `pass.gif` (900×900, 4.2 MB, a 15 s loop of twelve K1N0 variations drawn by the contract's own 3D piece: colours, effects, motions and finishes, no text); `pass.png` is a still for places that take no GIF. Rebuild with `scripts/pass-gif.cjs`.
 
 - **Name:** K1N0 Pass
-- **Description:** A K1N0 Pass becomes the K1N0 you design. Mint the pass here, then reveal it in THE K.LAB (k1n0.art/reveal): log in with the wallet that holds it, choose four colours nobody else has, a look, your number from 2 to 8,362 and a title, and press Reveal. One transaction, gas only: the pass goes to THE K.LAB and your K1N0 is minted to you, fully on-chain on Ethereum. Every combination of colours exists once. K1N0 is CC0.
-- **After the drop exists:** its contract address, its deploy block and the drop page go in `src/lib/lab/chain/config.ts` (PASS_DEPLOYED), and the redeem contract (KLabPassRedeem) is deployed with the pass address and the agent adapter, and approved as a KLab extension.
+- **Description:**
+
+  **A pass for one thing: to reveal a K1N0.** Mint it here, then go to k1n0.art/reveal and log in with the wallet that holds it. Design your K1N0: four colours nobody else has, a look, its number from 2 to 8,362 and a title. Press Reveal. One transaction, gas only, and the pass becomes your K1N0, fully on-chain on Ethereum.
+
+  **Every pass is the same, and its number means nothing:** you choose the number of your K1N0. The pass is used up by the reveal. The K1N0 is yours to keep: its look changes whenever you like, and it opens the side of THE K.LAB that is for the people who hold one.
+
+  Every combination of colours exists once, and numbers and colours go to whoever reveals first. K1N0 is CC0.
+
+- **Phases:** the pass is sold in phases, not decided yet. When they are, write them here, in OpenSea Studio and in `src/lib/lab/launch.ts`: the site and llms.txt then say them by themselves.
+- **Creator earnings on the pass:** if they are enforced, OpenSea sets a transfer validator. With some of its settings a smart contract wallet (Safe, Coinbase Smart Wallet) cannot send its pass, so it cannot reveal. Check it on the real contract before the sale opens.
+- **After the drop exists:** its contract address and the drop page go in `src/lib/lab/chain/config.ts` (PASS_DEPLOYED), and the redeem contract (KLabPassRedeem) is deployed with the pass address and the agent adapter, and approved as a KLab extension.
 
 ## To add when the reveal opens (agents)
 
