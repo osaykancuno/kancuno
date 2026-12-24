@@ -1,6 +1,7 @@
 'use client'
-// An artist of THE K.LAB, read from Ethereum: the skins they published (each tried on a K1N0 in 3D), the
-// K1N0 they hold, and, for the artist alone, what their skins earned and where to send it.
+// An artist of THE K.LAB, read from Ethereum, for everyone to look at (user, 2026-12-24): the skins they published
+// (each tried on a K1N0 in 3D), the K1N0 they hold, and, for the artist alone, what their skins earned and where to
+// send it. Wearing a skin is for who holds a K1N0.
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -23,7 +24,7 @@ const START_DATA = dataHex(coloursFromDesign(START).colours, lookFromDesign(STAR
 export default function ArtistView() {
   const raw = useSearchParams().get('a') ?? ''
   const artist = ADDRESS.test(raw) ? raw.toLowerCase() : ''
-  const { account, wallet } = useSession()
+  const { account, wallet, access } = useSession()
   const [approved, setApproved] = useState(false)
   const [skins, setSkins] = useState<SkinForSale[] | null>(null)
   const [held, setHeld] = useState<Held[] | null>(null)
@@ -145,7 +146,8 @@ export default function ArtistView() {
               )}
               {skins.length > 0 && <>
                 <p className="lab-note"><Zt>A skin belongs to the K1N0 that wears it, never to a wallet, and it is never resold: only the K1N0 changes hands, with everything it wears.</Zt></p>
-                <Link className="lab-btn lab-btn--primary" href="/canvas">Wear one in K Canvas</Link>
+                {access === 'holder' ? <Link className="lab-btn lab-btn--primary" href="/canvas">Wear one in K Canvas</Link>
+                  : access !== 'checking' && <><p className="lab-note"><Zt>Everyone can look. A K1N0 can wear them.</Zt></p><Link className="lab-btn" href="/reveal"><span>What opens it</span> <span aria-hidden="true">→</span></Link></>}
               </>}
             </section>
             {you && (

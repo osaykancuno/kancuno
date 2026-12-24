@@ -4,7 +4,7 @@ import { KULTURA } from '../open'
 import { createHmac } from 'node:crypto'
 import { Busy } from './art'
 import { whoIs } from './auth'
-import { holds, keeperWallet } from './holders'
+import { hasPlace, keeperWallet } from './holders'
 import { SECRET, storeReady, under } from './store'
 import { Refused } from './works'
 
@@ -48,7 +48,7 @@ export async function handle(req: Request, rules: Rules, run: (a: Ask) => Promis
     if (rules.who) {
       who = await whoIs(req) ?? ''
       if (!who) return fail('Sign in again.', 401)
-      if (rules.who === 'holder' && !(await holds(who))) return fail('This wallet holds no K1N0.', 403)
+      if (rules.who === 'holder' && !(await hasPlace(who))) return fail('This wallet holds no K1N0.', 403)
       if (rules.who === 'keeper' && who !== await keeperWallet()) return fail('Not for this wallet.', 403)
       // and for each wallet too, wherever it calls from
       if (!(await under(`${name}:${who}`, times, seconds))) return fail('Too many tries. Wait a few minutes.', 429)

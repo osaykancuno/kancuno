@@ -1,14 +1,14 @@
 // Signing in: POST asks for the text to sign, PUT brings the signature, GET says who is in, DELETE leaves.
 import { closeSession, cookie, isAddress, newMessage, openSession, whoIs } from '@/lib/kultura/server/auth'
 import { fail, handle, host, json } from '@/lib/kultura/server/http'
-import { holds, keeperWallet } from '@/lib/kultura/server/holders'
+import { approved, hasPlace, keeperWallet } from '@/lib/kultura/server/holders'
 import { myShelf } from '@/lib/kultura/server/works'
 import type { Me } from '@/lib/kultura/types'
 
 export const maxDuration = 30
 const me = async (account: string): Promise<Me> => {
-  const [holder, keeper, shelf] = await Promise.all([holds(account), keeperWallet().then(k => k === account), myShelf(account)])
-  return { account, holder, keeper, ...shelf }
+  const [holder, artist, keeper, shelf] = await Promise.all([hasPlace(account), approved(account), keeperWallet().then(k => k === account), myShelf(account)])
+  return { account, holder, artist, keeper, ...shelf }
 }
 export const GET = (req: Request) => handle(req, { limit: ['me', 1500, 600] }, async () => {
   const who = await whoIs(req)

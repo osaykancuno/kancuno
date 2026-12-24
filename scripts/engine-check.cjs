@@ -2,7 +2,9 @@
 // what the NFT is) and the tools' KRenderer (src/lib/lab/k3d.ts, what people design with). This renders
 // both with the same colours, look, camera and moment, and compares the colour of every kind of block:
 // each block effect, each finish, and the light effects on all 16 colours.
-// Run: node scripts/engine-check.cjs [--all: every row, not only the failures]
+// KULTURA's pen (src/lib/kultura/pen.ts), which draws the K1N0 of its walls, follows the same viewer: there the
+// whole picture is compared, point by point, for every background, effect and finish, also painted.
+// Run: node scripts/engine-check.cjs [--all: every row, not only the failures] [--pen: only the pen]
 // Needs Chrome, Chromium or Edge (CHROME_PATH to name one). No other dependency, no network.
 const fs = require('fs'), path = require('path'), http = require('http')
 const { spawn } = require('child_process')
@@ -16,24 +18,44 @@ const chrome = [process.env.CHROME_PATH, '/usr/bin/google-chrome', '/usr/bin/chr
 if (!chrome) { console.error('No Chrome found: set CHROME_PATH'); process.exit(2) }
 
 // runs in the page
-async function check() {
+async function check(onlyPen) {
   const { KRenderer } = await import('/src/lib/lab/k3d')
   const { designFromColours, dataHex, HEAD_FX, FINISHES } = await import('/src/lib/lab/onchain')
   const { defaultDesign, periodOf } = await import('/src/lib/lab/design')
   const { viewerHtml } = await import('/src/lib/lab/k1n0-viewer3')
+  const { encodePaint, paintB64, PAINT_FACES } = await import('/src/lib/lab/paint/onchain')
+  const { Pen } = await import('/src/lib/kultura/pen')
   const PX = 240, PHASE = 0.3
   const kr = new KRenderer(); kr.setSize(PX)
 
   // the viewer on a clock of ours: one frame, at PHASE of its loop, kept to be read
   const frame = document.createElement('iframe'); frame.style.cssText = `width:${PX}px;height:${PX}px;border:0`; document.body.append(frame)
   const HOOK = `<script>{const g=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,o){return window.GL=g.call(this,t,{...o,preserveDrawingBuffer:true})};performance.now=()=>0;window.requestAnimationFrame=f=>{window.F=f;return 0};Object.defineProperty(window,'devicePixelRatio',{value:1})}</script>`
-  const viewer = async (colours, look, seconds) => {
+  const viewer = async (colours, look, seconds, paint = '') => {
     frame.contentWindow.GL?.getExtension('WEBGL_lose_context')?.loseContext()
-    await new Promise(r => { frame.onload = r; frame.srcdoc = viewerHtml(dataHex(colours, look, 1, '')).replace('<head>', '<head>' + HOOK) })
+    await new Promise(r => { frame.onload = r; frame.srcdoc = viewerHtml(dataHex(colours, look, 1, '') + 'ffff', paint).replace('<head>', '<head>' + HOOK) })
     frame.contentWindow.F(seconds * 1000)
     return pixels(frame.contentDocument.querySelector('canvas'))
   }
   const pixels = c => { const k = document.createElement('canvas'); k.width = k.height = PX; const x = k.getContext('2d', { willReadFrequently: true }); x.imageSmoothingEnabled = false; x.drawImage(c, 0, 0, PX, PX); return x.getImageData(0, 0, PX, PX).data }
+
+  // ── the pen: the same K1N0 at the start of its loop, drawn by both ──
+  const pens = [], pen = new Pen(), hexLook = l => dataHex([4, 2, 15, 7], l).replace('0x', '').slice(8, 24)
+  const slots = new Uint8Array(PAINT_FACES.reduce((n, f) => n + f.w * f.h, 0)); for (let i = 0, p = 0; i < PAINT_FACES.length; i++) for (let y = 0; y < PAINT_FACES[i].h; y++) for (let x = 0; x < PAINT_FACES[i].w; x++) slots[p++] = ((x >> 3) + (y >> 3) + i) % 4
+  const runs = encodePaint(slots), paint = Uint8Array.from([0, 70, ...runs])
+  const same = async (name, colours, over, painted) => {
+    const look = { fx: [0, 0, 0, 0], speed: 1, yaw: -14, pitch: 68, zoom: 104, motion: 0, finish: 0, ...over }
+    const a = await viewer(colours, look, 0, painted ? paintB64(70, runs) : ''), g = Object.assign(document.createElement('canvas'), { width: PX, height: PX }).getContext('2d', { willReadFrequently: true })
+    pen.draw(g, PX, { c: colours, look: hexLook(look), paint: painted ? paint : null })
+    const b = g.getImageData(0, 0, PX, PX).data
+    let far = 0, off = 0
+    for (let i = 0; i < a.length; i += 4) { const d = Math.max(Math.abs(a[i] - b[i]), Math.abs(a[i + 1] - b[i + 1]), Math.abs(a[i + 2] - b[i + 2])); far = Math.max(far, d); if (d > 6) off++ }
+    pens.push({ name, far, off: +((off / (PX * PX)) * 100).toFixed(2) })
+  }
+  for (let b = 0; b < 13; b++) await same('background ' + b, [b % 2 ? 14 : 0, 2, 15, 6], { fx: [b, 0, 0, 0] })
+  for (let e = 1; e < HEAD_FX.length; e++) await same('effect ' + HEAD_FX[e], [4, 2, 15, 7], { fx: [0, e, e, e] })
+  for (let f = 0; f < FINISHES.length; f++) for (const p of f % 3 ? [false] : [false, true]) await same(`finish ${FINISHES[f]}${p ? ', painted' : ''}`, [9, 0, 4, 6], { finish: f, motion: f % 4 }, p)
+  if (onlyPen) return { rows: [], pens }
 
   // where a point of the world falls on the picture (the viewer's camera, straight on: yaw 0)
   const at = (x, y, z, pitch) => {
@@ -74,13 +96,13 @@ async function check() {
     const k = [c, (c + 1) % 16, (c + 2) % 16]
     await compare(n, [k.includes(5) ? 4 : 5, ...k], fx, fi, ['centre', 'left', 'right'])
   }
-  return rows
+  return { rows, pens }
 }
 
 const page = `<!doctype html><meta charset="utf-8"><script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/":"/node_modules/three/","@/":"/src/"}}</script><body><script type="module">
 window.onerror = m => { send({ error: 'page: ' + m }) }
 const send = o => fetch('/result', { method: 'POST', body: JSON.stringify(o) })
-;(${String(check).replaceAll('</script', '<\\/script')})().then(rows => send({ rows }), e => send({ error: String(e?.stack ?? e) }))
+;(${String(check).replaceAll('</script', '<\\/script')})(${process.argv.includes('--pen')}).then(send, e => send({ error: String(e?.stack ?? e) }))
 </script>`
 const server = http.createServer((req, res) => {
   if (req.method === 'POST') { let b = ''; req.on('data', c => (b += c)); req.on('end', () => { res.end(); if (req.url === '/log') { last = b; if (process.env.VERBOSE) console.log(b) } else done(JSON.parse(b)) }); return }
@@ -108,12 +130,15 @@ function done(out) {
 // How far apart the two may be. They light the clay differently (one flat light in the contract's few
 // kilobytes, a studio in the tools), so lightness has room; the hue is the promise: Pink stays pink.
 const MAX = { hue: 25, light: 0.22, chroma: 0.08 } // the widest today: Metal's white shine on Pink (22), the Neon halo on ink (0.21)
-function report({ rows, error }) {
+function report({ rows, pens, error }) {
   if (error) { console.error(error); process.exit(1) }
+  const apart = pens.filter(p => p.off > 0.3) // a few points on an edge may round the other way
+  for (const p of process.argv.includes('--all') ? pens : apart) console.log(apart.includes(p) ? 'FAIL' : 'ok  ', 'pen', p.name.padEnd(30), 'points that differ', p.off + '%', 'at most', p.far)
+  console.log(`${pens.length - apart.length} of ${pens.length} pictures of the pen are the viewer's`)
   const bad = rows.filter(r => r.hue > MAX.hue || Math.abs(r.light) > MAX.light || Math.abs(r.chroma) > MAX.chroma)
   for (const r of process.argv.includes('--all') ? rows : bad) console.log(bad.includes(r) ? 'FAIL' : 'ok  ', r.name.padEnd(22), r.spot.padEnd(7), 'colour', String(r.colour).padEnd(2), 'viewer', r.viewer.padEnd(12), 'tools', r.tools.padEnd(12), 'hue', r.hue, 'light', r.light, 'chroma', r.chroma)
   console.log(`${rows.length - bad.length} of ${rows.length} colours agree`)
-  process.exit(bad.length ? 1 : 0)
+  process.exit(bad.length || apart.length ? 1 : 0)
 }
 server.listen(0, '127.0.0.1', () => {
   browser = closeWith(profile, spawn(chrome, ['--headless=new', '--no-sandbox', '--no-first-run', '--disable-extensions', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--user-data-dir=' + profile, `http://127.0.0.1:${server.address().port}/`], { stdio: process.env.VERBOSE ? 'inherit' : 'ignore' }))

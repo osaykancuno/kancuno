@@ -7,16 +7,20 @@
 //   kult:hid:<id>      its wallet has no K1N0 now: no picture
 //   kult:v             goes up at every change               kult:all          every shelf, as it was at one kult:v
 //   kult:lock:<wallet> one change at a time for each wallet
+//   kult:plain         K1N0 ('k12') and skins ('s3') the keeper shows plain    kult:told  the ones someone reported
 import { randomBytes } from 'node:crypto'
 import { KLAB, KPAINT } from '@/lib/lab/chain'
-import { MAX_WORKS, REASONS, type ArtistCard, type DeskWork, type MyWork, type Reason, type WallWork } from '../types'
+import type { Tie } from '../kin'
+import { MAX_WORKS, REASONS, type ArtistCard, type Desk, type DeskPiece, type DeskWork, type MyWork, type Reason, type Shelf, type WallWork } from '../types'
 import { artKey, type ParsedLink } from '../platforms'
 import { plain, readArt } from './art'
 import { hash } from './auth'
-import { holdersAmong } from './holders'
+import { approved, placesAmong } from './holders'
+import { forgetPlain, heldBy, pieceName } from './kin'
 import { db, dbAll, dbTogether, pairs } from './store'
 
-type Card = ArtistCard
+type Card = ArtistCard & { tie?: 1 }
+const publicCard = ({ key, name, x }: Card): ArtistCard => ({ key, name, x })
 const SLOTS = Array.from({ length: MAX_WORKS }, (_, i) => 's' + i)
 const LIST_FOR = 30 // seconds the wall is kept ready
 const GONE_AFTER = 24 * 3600_000 // a wallet without a K1N0 is off the wall at once, and all of it is deleted after a day
@@ -50,9 +54,9 @@ const unpack = (h: Record<string, string>) => ({
   works: SLOTS.filter(s => h[s]).map((slot): Kept => ({ ...JSON.parse(h[slot]) as Omit<Kept, 'slot'>, slot })),
 })
 const bare = (w: Kept): MyWork => { const c: Partial<Kept> & MyWork = { ...w }; delete c.slot; delete c.nft; return c }
-export async function myShelf(wallet: string) {
+export async function myShelf(wallet: string): Promise<Shelf> {
   const { card, works } = await shelf(wallet)
-  return { name: card?.name ?? '', x: card?.x ?? '', works: works.map(bare) }
+  return { name: card?.name ?? '', x: card?.x ?? '', tie: !!card?.tie, works: works.map(bare) }
 }
 
 /** Everything a wallet has here, gone */
@@ -85,19 +89,28 @@ export async function wall(): Promise<WallWork[]> {
   if (!wallets.length) return []
   let holders: Set<string>
   try {
-    holders = await holdersAmong(wallets)
+    holders = await placesAmong(wallets)
     await db('SET', 'kult:held', JSON.stringify([...holders]))
     await sweep(wallets, holders)
-  } catch {
-    // the network does not answer: the last list it gave, never everyone and never no one
-    holders = new Set(JSON.parse(await db<string | null>('GET', 'kult:held') ?? '[]') as string[])
-  }
+  } catch { holders = await lastHeld() }
   const works = wallets.flatMap((a, i) => {
     const { card, works } = unpack(pairs(shelves[i]))
-    return card && holders.has(a) ? works.filter(x => !x.off).map(x => ({ ...bare(x), artist: card })) : []
+    return card && holders.has(a) ? works.filter(x => !x.off).map(x => ({ ...bare(x), artist: publicCard(card) })) : []
   }).sort((a, b) => b.at - a.at)
   await db('SET', 'kult:wall', JSON.stringify(works), 'EX', LIST_FOR)
   return works
+}
+/** The network does not answer: the last list it gave, never everyone and never no one */
+const lastHeld = async () => new Set(JSON.parse(await db<string | null>('GET', 'kult:held') ?? '[]') as string[])
+/** What some artists chose to show next to their works: their wallet, and so their K1N0 and their skins. Read after
+ *  the wall, which has just asked who holds a K1N0 */
+export async function ties(): Promise<Tie[]> {
+  const [v, all] = await db<(string | null)[]>('MGET', 'kult:v', 'kult:all')
+  const rows = await everyShelf(v ?? '0', all), here = await lastHeld()
+  const tied = rows.flatMap(([wallet, flat]) => { const { card } = unpack(pairs(flat)); return card?.tie && here.has(wallet) ? [{ ...publicCard(card), wallet }] : [] })
+  if (!tied.length) return []
+  const held = await heldBy(tied.map(t => t.wallet)).catch(() => new Map<string, number[]>())
+  return tied.map(t => ({ ...t, kin: (held.get(t.wallet) ?? []).slice(0, 60) }))
 }
 async function sweep(wallets: string[], holders: Set<string>) {
   const gone = pairs(await db<string[]>('HGETALL', 'kult:gone')), now = Date.now()
@@ -112,7 +125,7 @@ async function sweep(wallets: string[], holders: Set<string>) {
 export class Refused extends Error {}
 /** Reads the work behind a link and keeps it aside for ten minutes: what the artist sees is what will hang */
 export async function prepare(wallet: string, link: ParsedLink) {
-  if (link.art.kind === 'evm' && link.art.chain === 'ethereum' && [KLAB.address, KPAINT.address].includes(link.art.contract)) throw new Refused('KULTURA is for your own art: K1N0 have a wall of their own.')
+  if (link.art.kind === 'evm' && link.art.chain === 'ethereum' && [KLAB.address, KPAINT.address].includes(link.art.contract)) throw new Refused('K1N0 and skins have a place of their own in KULTURA. Hang here the art you make elsewhere.')
   const nft = artKey(link.art)
   const [taken, barred, mine] = await Promise.all([db('GET', nftKey(nft)), isBarred(nft, wallet), shelf(wallet)])
   if (barred) throw new Refused('This work was taken down from KULTURA.')
@@ -126,16 +139,18 @@ export async function prepare(wallet: string, link: ParsedLink) {
   return work
 }
 
-const cardOf = (old: Card | null, name: string, x: string): Card => ({ key: old?.key ?? randomBytes(6).toString('hex'), name, x })
-export const setCard = (wallet: string, name: string, x: string) => alone(wallet, async () => {
+type NewCard = Pick<Shelf, 'name' | 'x' | 'tie'>
+const cardOf = (old: Card | null, { name, x, tie }: NewCard): Card => ({ key: old?.key ?? randomBytes(6).toString('hex'), name, x, ...(tie ? { tie: 1 as const } : {}) })
+/** A card without works is only for an approved artist who signs their skins with it */
+const signsSkins = async (wallet: string, tie: boolean) => tie && await approved(wallet)
+export const setCard = (wallet: string, c: NewCard) => alone(wallet, async () => {
   const { card, works } = await shelf(wallet)
-  if (!works.length) return
-  await db('HSET', 'kult:w:' + wallet, 'p', JSON.stringify(cardOf(card, name, x)))
-  await refresh()
+  if (!works.length && !(await signsSkins(wallet, c.tie))) { if (card) await erase(wallet); return }
+  await dbTogether([['HSET', 'kult:w:' + wallet, 'p', JSON.stringify(cardOf(card, c))], ['SADD', 'kult:wallets', wallet], ...CHANGED])
 })
 
 /** Hangs the work prepared before, in the first free place */
-export const hang = (wallet: string, id: string, name: string, x: string): Promise<void> => alone(wallet, async () => {
+export const hang = (wallet: string, id: string, c: NewCard): Promise<void> => alone(wallet, async () => {
   const raw = await db<string | null>('GETDEL', 'kult:draft:' + wallet)
   const draft = raw ? JSON.parse(raw) as Omit<Kept, 'at' | 'slot'> : null
   if (!draft || draft.id !== id) throw new Refused('This preview has expired. Read the link again.')
@@ -147,7 +162,7 @@ export const hang = (wallet: string, id: string, name: string, x: string): Promi
   await dbTogether([['PERSIST', `kult:i:${id}:s`], ['PERSIST', `kult:i:${id}:l`], ['SET', 'kult:id:' + id, wallet], ['SADD', 'kult:wallets', wallet]])
   for (const slot of SLOTS) {
     if (Number(await db('HSETNX', 'kult:w:' + wallet, slot, JSON.stringify({ ...draft, at: Date.now() }))) !== 1) continue
-    await dbTogether([['PERSIST', link], ['HSET', 'kult:w:' + wallet, 'p', JSON.stringify(cardOf(card, name, x))], ...CHANGED])
+    await dbTogether([['PERSIST', link], ['HSET', 'kult:w:' + wallet, 'p', JSON.stringify(cardOf(card, c))], ...CHANGED])
     return
   }
   await db('DEL', link, `kult:i:${id}:s`, `kult:i:${id}:l`, 'kult:id:' + id)
@@ -155,9 +170,9 @@ export const hang = (wallet: string, id: string, name: string, x: string): Promi
 })
 
 export const takeDown = (wallet: string, id: string) => alone(wallet, async () => {
-  const { works } = await shelf(wallet), w = works.find(x => x.id === id)
+  const { card, works } = await shelf(wallet), w = works.find(x => x.id === id)
   if (!w) throw new Refused('This work is not here any more.')
-  if (works.length === 1) await erase(wallet)
+  if (works.length === 1 && !(await signsSkins(wallet, !!card?.tie).catch(() => true))) await erase(wallet)
   else await dbTogether([['HDEL', 'kult:w:' + wallet, w.slot], ['DEL', `kult:i:${id}:s`, `kult:i:${id}:l`, `kult:off:${id}:s`, `kult:off:${id}:l`, 'kult:id:' + id, 'kult:rep:' + id, 'kult:hid:' + id, ...(w.off ? [] : [nftKey(w.nft)])]])
   await refresh()
 })
@@ -168,30 +183,50 @@ export async function imageOf(id: string, size: string): Promise<Buffer | null> 
   return b && !hid ? Buffer.from(b, 'base64') : null
 }
 
-/** A visitor says something is wrong with a work: counted once for each visitor, seen only by the keeper */
+/** A K1N0 or a skin, as they are named here: 'k12', 's3' */
+const isPiece = (id: unknown): id is string => typeof id === 'string' && /^(?:k(?:0|[1-9]\d{0,3})|s[1-9]\d{0,5})$/.test(id)
+/** A visitor says something is wrong with a work, a K1N0 or a skin: counted once for each visitor, seen only by the keeper */
 export async function report(id: unknown, why: Reason, visitor: string) {
-  if (!isId(id) || !(await db('GET', 'kult:id:' + id))) return
+  if (isPiece(id)) { if (await pieceName(id) === null) return; await db('SADD', 'kult:told', id) }
+  else if (!isId(id) || !(await db('GET', 'kult:id:' + id))) return
   // the visitor's mark lives in the same place as the count, so both go with the work
   if (Number(await db('HSETNX', 'kult:rep:' + id, 'v:' + visitor, 1)) === 1) await db('HINCRBY', 'kult:rep:' + id, why, 1)
 }
 
-/** What the keeper sees: every work, the reported ones first */
-export async function desk(): Promise<DeskWork[]> {
+const counts = (flat: string[]) => Object.fromEntries(Object.entries(pairs(flat)).filter(([k]) => Object.hasOwn(REASONS, k)).map(([k, v]) => [k, Number(v)])) as DeskWork['reports']
+const total = (r: DeskWork['reports']) => Object.values(r).reduce((a, b) => a + (b ?? 0), 0)
+/** What the keeper sees: every work, and the K1N0 and skins someone reported; the most reported first */
+export async function desk(): Promise<Desk> { const [works, pieces] = await Promise.all([deskWorks(), deskPieces()]); return { works, pieces } }
+async function deskPieces(): Promise<DeskPiece[]> {
+  const [told, plain] = await dbAll<string[]>([['SMEMBERS', 'kult:told'], ['SMEMBERS', 'kult:plain']])
+  const ids = [...new Set([...told, ...plain])].filter(isPiece)
+  if (!ids.length) return []
+  const reports = await dbAll<string[]>(ids.map(id => ['HGETALL', 'kult:rep:' + id]))
+  const all = await Promise.all(ids.map(async (piece, i) => ({ piece, name: await pieceName(piece).catch(() => null) ?? '', plain: plain.includes(piece), reports: counts(reports[i]) })))
+  return all.sort((a, b) => Number(a.plain) - Number(b.plain) || total(b.reports) - total(a.reports))
+}
+async function deskWorks(): Promise<DeskWork[]> {
   const wallets = await db<string[]>('SMEMBERS', 'kult:wallets')
   if (!wallets.length) return []
   const all = (await dbAll<string[]>(wallets.map(a => ['HGETALL', 'kult:w:' + a]))).flatMap((h, i) => {
     const { card, works } = unpack(pairs(h))
-    return card ? works.map(x => ({ ...bare(x), artist: card, wallet: wallets[i] })) : []
+    return card ? works.map(x => ({ ...bare(x), artist: publicCard(card), wallet: wallets[i] })) : []
   })
   if (!all.length) return []
   const reports = await dbAll<string[]>(all.map(x => ['HGETALL', 'kult:rep:' + x.id]))
-  const withThem = all.map((x, i) => ({ ...x, reports: Object.fromEntries(Object.entries(pairs(reports[i])).filter(([k]) => Object.hasOwn(REASONS, k)).map(([k, v]) => [k, Number(v)])) as DeskWork['reports'] }))
-  const sum = (x: DeskWork) => (x.off ? -1 : Object.values(x.reports).reduce((a, b) => a + (b ?? 0), 0))
+  const withThem = all.map((x, i) => ({ ...x, reports: counts(reports[i]) }))
+  const sum = (x: DeskWork) => (x.off ? -1 : total(x.reports))
   return withThem.sort((a, b) => sum(b) - sum(a) || b.at - a.at)
 }
 /** The keeper takes a work down, as 'stolen' (this wallet cannot hang it again, its real artist can) or 'unsafe'
- *  (no one can), or puts it back; 'clear' forgets its reports */
+ *  (no one can), or puts it back; 'clear' forgets its reports. A K1N0 or a skin lives on Ethereum: 'unsafe' shows the
+ *  K1N0 in its clay and without its title, and a skin not at all */
 export async function judge(id: unknown, act: 'stolen' | 'unsafe' | 'on' | 'clear') {
+  if (isPiece(id)) {
+    if (act === 'clear') await dbTogether([['DEL', 'kult:rep:' + id], ['SREM', 'kult:told', id]])
+    else await db(act === 'on' ? 'SREM' : 'SADD', 'kult:plain', id)
+    return forgetPlain()
+  }
   const wallet = isId(id) ? await db<string | null>('GET', 'kult:id:' + id) : null
   if (!wallet) throw new Refused('This work is not here any more.')
   await alone(wallet, () => judgeOne(wallet, id as string, act))

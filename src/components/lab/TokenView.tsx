@@ -16,6 +16,7 @@ import {
 } from '@/lib/lab/chain'
 import { paintB64 } from '@/lib/lab/paint/onchain'
 import { useSession } from '@/lib/lab/session'
+import { KULTURA } from '@/lib/kultura/open'
 import { useLab } from '@/lib/lab/store'
 import AgentPanel from './AgentPanel'
 import Door from './Door'
@@ -308,7 +309,7 @@ export default function TokenView() {
                 {paint && (
                   <p className="lab-note">
                     {paint.worn
-                      ? <>Wears <strong><Zt>{paint.worn.name}</Zt></strong>, a skin by {inside ? <Link href={`/artist?a=${paint.worn.artist}`}>{short(paint.worn.artist)}</Link> : short(paint.worn.artist)}{paint.worn.editions > 0 && ` · edition ${paint.worn.edition} of ${paint.worn.editions}, which stays with this K1N0`}</>
+                      ? <>Wears <strong>{KULTURA.open ? <Link href={`/kultura?s=${paint.worn.skin}`}><Zt>{paint.worn.name}</Zt></Link> : <Zt>{paint.worn.name}</Zt>}</strong>, a skin by <Link href={`/artist?a=${paint.worn.artist}`}>{short(paint.worn.artist)}</Link>{paint.worn.editions > 0 && ` · edition ${paint.worn.edition} of ${paint.worn.editions}, which stays with this K1N0`}</>
                       : <>Painted on-chain by {short(paint.by)}, in its own colours</>}
                   </p>
                 )}

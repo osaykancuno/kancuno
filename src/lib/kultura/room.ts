@@ -1,6 +1,7 @@
-// KULTURA's room: every work hangs on a block of clay, like the blocks K1N0 is made of. The blocks stand as
-// a globe, as a wall that surrounds the visitor, or as K1N0 itself, and fly from one shape to the next. A
-// place without a work is a dark block: like K1N0, the room starts black and the works bring the light.
+// KULTURA's room: every work, K1N0 or skin hangs on a block of clay, like the blocks K1N0 is made of. The blocks
+// stand as a globe, as a wall that surrounds the visitor, or as K1N0 itself, and fly from one shape to the next. A
+// place without anything is a dark block: like K1N0, the room starts black and what hangs there brings the light.
+// While people look, a K1N0 just revealed lights one of the dark blocks (light()).
 //
 // One InstancedMesh draws everything. The pictures live in one array texture, a layer each. A picture keeps
 // its own colours to the last pixel: no light, no tone mapping and no tint ever touches the front of a block,
@@ -15,7 +16,10 @@ import { BAR_ANGLE, BAR_SIZE, CUBE_SIZE, FLAT_CENTER, HEAD_POS } from '@/lib/wor
 
 export const SHAPES = ['globe', 'wall', 'k1n0'] as const
 export type Shape = (typeof SHAPES)[number]
-export interface Hung { id: string; w: number; h: number; colour: string; src: string }
+/** A picture is a file (src), or is drawn here (draw: once it is ready, a function that draws it on a square) */
+export interface Hung { id: string; w: number; h: number; colour: string; src?: string; draw?(): Promise<(g: CanvasRenderingContext2D, size: number) => void> }
+/** least: the blocks there are even with few works. dark: how many more blocks than works. lights: places kept for what light() brings */
+export interface Space { least?: number; dark?: number; lights?: number }
 export interface RoomEvents {
   /** the block under the pointer, and where it is on the screen */
   onPoint(index: number | null, x: number, y: number): void
@@ -145,6 +149,7 @@ export class Room {
   private uniforms = { uT: { value: 1 }, uTime: { value: 0 }, uDepth: { value: DEPTH }, uRound: { value: ROUND }, uPics: { value: null as DataArrayTexture | null }, uFog: { value: new Vector2(20, 40) }, uDark: { value: new Color().setRGB(15 / 255, 13 / 255, 10 / 255) } }
   private tex: DataArrayTexture | null = null
   private works: Hung[] = []
+  private space: Space = {}
   private places: Place[] = []
   private order: number[] = [] // place → work, -1 for none
   private shape: Shape
@@ -155,8 +160,9 @@ export class Room {
   private yaw = 0; private pitch = 0; private vy = 0; private vp = 0; private zoom = 0.5; private zoomTo = 0.5; private fit = 1
   private lift: Float32Array = new Float32Array(0)
   private point: number | null = null
-  private loading = new Set<number>()
-  private dirty = 0
+  private loading = new Set<number>() // the pictures here, and the ones already on the graphics card
+  private sent = new Set<number>()
+  private dirty = 0; private sentAt = 0
   private quiet = 0 // frames left to draw while nothing moves
   private offs: (() => void)[] = []
   private readonly cell: number
@@ -177,22 +183,46 @@ export class Room {
   /** How many pictures the room can show at once on this device; the page picks which (soon.ts) */
   get capacity() { return Math.min(this.opt.phone ? ROOM_FOR.phone : ROOM_FOR.wide, this.r.capabilities.isWebGL2 ? this.r.getContext().getParameter((this.r.getContext() as WebGL2RenderingContext).MAX_ARRAY_TEXTURE_LAYERS) as number : 0) }
 
-  setWorks(works: Hung[]) {
+  setWorks(works: Hung[], space: Space = {}) {
     this.works = works.slice(0, this.capacity)
+    this.space = space
+    const layers = this.works.length + (space.lights ?? 0)
     this.tex?.dispose()
     this.tex = null
-    if (this.works.length) {
-      const c = this.cell, t = new DataArrayTexture(new Uint8Array(c * c * 4 * this.works.length), c, c, this.works.length)
+    if (layers) {
+      const c = this.cell, t = new DataArrayTexture(null, c, c, layers)
       t.format = RGBAFormat; t.type = UnsignedByteType; t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.generateMipmaps = true
-      t.anisotropy = Math.min(4, this.r.capabilities.getMaxAnisotropy()); t.needsUpdate = true
+      t.anisotropy = Math.min(4, this.r.capabilities.getMaxAnisotropy())
+      // only its place on the graphics card: the pictures go there one by one, from the canvas they are drawn on (send)
+      t.source.dataReady = false; t.needsUpdate = true
+      this.r.initTexture(t)
       this.tex = t
     }
     this.uniforms.uPics.value = this.tex
-    this.loading.clear()
+    this.loading.clear(); this.sent.clear()
     this.build(this.works, this.shape, true)
     void this.load()
   }
   setShape(s: Shape) { if (s !== this.shape) { this.build(this.works, s, true); this.yaw = MathUtils.euclideanModulo(this.yaw + Math.PI, 2 * Math.PI) - Math.PI; if (s !== 'globe') this.home() } }
+  /** One more, on a dark block near the visitor: it comes to light where it is, and nothing else moves. False when
+   *  there is no dark block, or the room is still flying */
+  light(h: Hung): boolean {
+    const w = this.works.length, free = this.order.flatMap((k, i) => (k < 0 && !this.places[i].shut ? [i] : []))
+    if (!this.tex || !free.length || w >= this.tex.image.depth || this.uniforms.uT.value < 1) return false
+    this.mesh.updateMatrixWorld()
+    const near = (i: number) => { const p = this.places[i].p.clone().applyMatrix4(this.mesh.matrixWorld); return this.shape === 'wall' ? -p.z - Math.abs(p.x) : p.z - Math.abs(p.y) * 0.6 - Math.abs(p.x) * 0.3 }
+    const at = free.map(i => [i, near(i)]).sort((a, b) => b[1] - a[1])[Math.floor(Math.random() * Math.min(4, free.length))][0]
+    this.works = [...this.works, h]; this.order[at] = w
+    const g = this.mesh.geometry, c = new Color().setStyle(h.colour, 'srgb-linear')
+    for (const name of ['ca', 'cb', 'pic', 'asp']) {
+      const a = g.getAttribute(name) as InstancedBufferAttribute
+      if (name === 'pic') { this.lift[at] = this.opt.reduced ? 0 : 2.6; a.setXYZ(at, w, 0, this.lift[at]) } else if (name === 'asp') a.setX(at, h.w / h.h); else a.setXYZ(at, c.r, c.g, c.b)
+      a.needsUpdate = true
+    }
+    void this.load([w])
+    this.wake()
+    return true
+  }
   /** Another order: the works change places */
   shuffle() { this.build(this.works, this.shape, true, true) }
   setMotion(on: boolean) { this.moving = on; this.wake() }
@@ -210,8 +240,8 @@ export class Room {
   private wake() { this.quiet = 40; if (!this.raf && this.alive && !document.hidden) { this.last = performance.now(); this.raf = requestAnimationFrame(this.frame) } }
 
   private build(works: Hung[], shape: Shape, fly: boolean, mix = false) {
-    const least = shape === 'k1n0' ? 100 : this.opt.phone ? 96 : 132
-    const want = Math.max(least, Math.ceil(works.length * 1.12))
+    const least = shape === 'k1n0' ? 100 : this.space.least ?? (this.opt.phone ? 96 : 132)
+    const want = Math.max(least, Math.ceil(works.length * (this.space.dark ?? 1.12)))
     let next = BUILD[shape](want)
     for (let more = want; next.filter(p => !p.shut).length < works.length;) next = BUILD[shape]((more = Math.ceil(more * 1.15)))
     const n = next.length, old = this.places, r = seeded(n * 31 + works.length)
@@ -277,25 +307,52 @@ export class Room {
   }
 
   // ── the pictures: a few at a time, from the middle of the room outwards ──
-  private async load() {
+  private async load(only?: number[]) {
     const tex = this.tex, works = this.works, c = this.cell
     if (!tex) return
-    const pen = Object.assign(document.createElement('canvas'), { width: c, height: c }).getContext('2d', { willReadFrequently: true })!
-    const queue = this.order.filter(i => i >= 0)
+    const pen = Object.assign(document.createElement('canvas'), { width: c, height: c }).getContext('2d')!
+    const queue = only ?? this.order.filter(i => i >= 0)
+    let since = performance.now()
+    const picture = async ({ src = '', draw }: Hung): Promise<(g: CanvasRenderingContext2D, size: number) => void> => {
+      if (draw) return draw()
+      const img = new Image()
+      img.decoding = 'async'; img.src = src
+      await img.decode()
+      return (g, size) => g.drawImage(img, 0, 0, size, size)
+    }
     const one = async () => {
       for (let i = queue.shift(); i !== undefined; i = queue.shift()) {
-        const img = new Image()
-        img.decoding = 'async'; img.src = works[i].src
-        try { await img.decode() } catch { continue } // the block keeps the colour of its work
+        let put
+        try { put = await picture(works[i]) } catch { continue } // the block keeps the colour of its work
+        // drawing takes the page's own time: a few in each frame, so that the room never stops
+        while (performance.now() - since > 7 && this.alive && tex === this.tex) { await new Promise(r => setTimeout(r, 16)); since = performance.now() }
         if (!this.alive || tex !== this.tex) return
-        pen.setTransform(1, 0, 0, -1, 0, c); pen.imageSmoothingQuality = 'high'; pen.drawImage(img, 0, 0, c, c)
-        ;(tex.image.data as unknown as Uint8Array).set(pen.getImageData(0, 0, c, c).data, i * c * c * 4)
-        tex.addLayerUpdate(i)
+        pen.setTransform(1, 0, 0, -1, 0, c); pen.imageSmoothingQuality = 'high'
+        try { put(pen, c) } catch { continue }
+        this.send(tex, i, pen.canvas)
         this.loading.add(i); this.dirty++
         this.wake()
       }
     }
     await Promise.all(Array.from({ length: 6 }, one))
+  }
+
+  /** A picture goes to its layer from the canvas itself. Read back into the memory of the page first, each would make
+   *  the page wait for the graphics card, and all of them would take 130 MB there */
+  private send(tex: DataArrayTexture, layer: number, from: HTMLCanvasElement) {
+    const gl = this.r.getContext() as WebGL2RenderingContext
+    this.r.state.bindTexture(gl.TEXTURE_2D_ARRAY, this.onCard(tex))
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4)
+    gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, layer, from.width, from.height, 1, gl.RGBA, gl.UNSIGNED_BYTE, from)
+  }
+  private onCard = (tex: DataArrayTexture) => (this.r.properties.get(tex) as { __webglTexture: WebGLTexture }).__webglTexture
+  /** The smaller sizes of the pictures that came since the last time; only then are they shown */
+  private finish(tex: DataArrayTexture) {
+    const gl = this.r.getContext() as WebGL2RenderingContext
+    this.r.state.bindTexture(gl.TEXTURE_2D_ARRAY, this.onCard(tex))
+    gl.generateMipmap(gl.TEXTURE_2D_ARRAY)
+    for (const w of this.loading) this.sent.add(w)
+    this.dirty = 0
   }
 
   // ── moving ──
@@ -308,7 +365,7 @@ export class Room {
     const u = this.uniforms, cam = CAM[this.shape]
     if (u.uT.value < 1) { u.uT.value = Math.min(1, u.uT.value + dt / 1.7); this.quiet = 10 }
     if (this.moving) u.uTime.value += dt
-    if (this.dirty && this.tex && (this.dirty > 11 || Math.floor(now / 160) !== Math.floor((now - dt * 1000) / 160))) { this.tex.needsUpdate = true; this.dirty = 0; this.quiet = 40 }
+    if (this.dirty && this.tex && (this.dirty > 23 || now - this.sentAt > 220)) { this.finish(this.tex); this.sentAt = now; this.quiet = 40 }
 
     if (this.back) {
       this.yaw += (0 - this.yaw) * Math.min(1, dt * 5); this.pitch += (0 - this.pitch) * Math.min(1, dt * 5)
@@ -339,7 +396,7 @@ export class Room {
       const to = i === this.point ? 1 : 0, v = this.lift[i]
       if (v !== to) { this.lift[i] = Math.abs(to - v) < 0.01 ? to : v + (to - v) * Math.min(1, dt * 11); pic.setZ(i, this.lift[i]); changed = true }
       const w = this.order[i]
-      if (w >= 0 && pic.getY(i) < 1 && this.loading.has(w) && !this.dirty) { pic.setY(i, Math.min(1, pic.getY(i) + (still ? 1 : dt * 2.4))); changed = true }
+      if (w >= 0 && pic.getY(i) < 1 && this.sent.has(w)) { pic.setY(i, Math.min(1, pic.getY(i) + (still ? 1 : dt * 2.4))); changed = true }
     }
     if (changed) { pic.needsUpdate = true; this.quiet = Math.max(this.quiet, 5) }
     this.r.render(this.scene, this.cam)

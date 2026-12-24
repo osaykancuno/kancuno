@@ -8,13 +8,14 @@
 import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
-  earningsOf, editionOf, ensureChain, eth, explain, houseFee, isArtist, KPAINT, listSkins, sendAddToSkin, sendApplySkin,
+  earningsOf, editionOf, ensureChain, eth, explain, houseFee, isArtist, KPAINT, listSkins, sendAddToSkin,
   sendFinishSkin, sendStartSkin, sendWithdraw, short, skinData, skinInfo, skinSale, skinStarted, txUrl, waitTx,
   type Eip1193, type SkinInfo,
 } from '@/lib/lab/chain'
 import { bake, MAX_IMAGE_BYTES, PAINT_DENSITY, paintB64 } from '@/lib/lab/paint/onchain'
 import { paintImage } from '@/lib/lab/paint/image'
 import { useSession } from '@/lib/lab/session'
+import { wearSkin } from '@/lib/lab/wear'
 import { Section } from './controls'
 import { Zt } from './Zt'
 
@@ -151,13 +152,8 @@ export default function KSkins({ comp, palette, version, heldId, onPreview, onWo
   const wear = (s: Skin, id: number) => run('Checking…', async () => {
     const extra = tip.trim() ? toWei(tip) : BigInt(0)
     if (extra === null) throw plain('The tip is an amount of ETH, like 0.002.')
-    const buying = s.editions > 0 && !held[s.id]
-    if (buying && s.sold >= s.editions) throw plain('Every edition of this skin is taken.')
     const { w, from } = await signer()
-    // the price as it is now (the artist may have lowered it)
-    const price = buying ? (await skinSale(s.id)).price : BigInt(0)
-    setBusy('Confirm in your wallet…')
-    await mined(await sendApplySkin(w, from, id, s.id, price, extra), `K1N0 #${id} puts on “${s.name}”…`)
+    const buying = await wearSkin({ provider: w, from, id, skin: s, tip: extra, say: (text, h) => { setBusy(text); if (h) setHash(h) }, signal: stop.current?.signal })
     if (!live()) return
     setTip('')
     onWorn(id)

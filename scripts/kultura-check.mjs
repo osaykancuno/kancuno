@@ -55,6 +55,9 @@ async function rules() {
   ok(places('https://evil.com/x.png').length === 0, 'unknown host'); ok(places('ar://' + 'a'.repeat(43)).length === 1, 'arweave'); ok(places(`ipfs://${cid}/../../x`).every(u => !u.includes('/../')) || places(`ipfs://${cid}/../../x`).every(u => new URL(u).pathname.startsWith('/')), 'dots')
 
   ok(plain('  a\u202Eb\u0000\n<b>c</b> \u200B d ', 90) === 'a b <b>c</b> d', 'plain', JSON.stringify(plain('  a\u202Eb\u0000\n<b>c</b> \u200B d ', 90))); ok(plain(5, 9) === '' && plain('x'.repeat(200), 90).length === 90, 'plain length'); ok([...plain('a' + '\u0301'.repeat(50), 90)].length < 5, 'zalgo')
+  const { kinOf, paintKey, soldOut } = await import('@/lib/kultura/kin'), row = [12, '04020f07', '0000000001004a64', 'Sunday', 1.79e9, 0, 0]
+  ok(kinOf(row).c.join() === '4,2,15,7' && kinOf(row).title === 'Sunday', 'a K1N0'); for (const [i, v] of [[1, '0402'], [1, '04020f0g'], [2, ''], [2, '<img src=x>']]) ok(kinOf(row.with(i, v)) === null, 'not a K1N0 ' + v)
+  ok(paintKey(kinOf(row)) === '' && paintKey(kinOf(row.with(5, 3))) === 's3' && paintKey(kinOf(row.with(6, 1.79e9))) === 'k12-1790000000', 'where a paint is'); ok(soldOut({ editions: 3, sold: 3 }) && !soldOut({ editions: 0, sold: 9 }), 'an open skin never ends')
   ok(checksum('0x5aaeb6053f3e94c9b9a09f33669435e7ef1beaed') === '0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed', 'checksum')
 
   const pic = await sharp({ create: { width: 2000, height: 1000, channels: 3, background: '#ff0000' } }).withMetadata({ exif: { IFD0: { Copyright: 'secret' } } }).jpeg().toBuffer()
@@ -97,7 +100,7 @@ async function api(site) {
   ok((await ask('POST', '/preview', { url: link(1) }, p.cookie)).s === 403, 'no K1N0, no preview'); ok((await ask('POST', '/preview', { url: link(1) })).s === 401, 'no session')
   ok((await ask('POST', '/preview', { url: link(1) }, m.cookie, { origin: 'https://evil.com' })).s === 403, 'another site'); ok((await ask('POST', '/preview', { url: link(1) }, m.cookie, { 'content-type': 'text/plain' })).s === 415, 'a plain form')
   ok((await ask('POST', '/preview', { url: 'https://evil.com/1' }, m.cookie)).s === 400, 'unknown platform'); ok((await ask('POST', '/preview', '[1]', m.cookie)).s === 400 && (await ask('POST', '/preview', 'x'.repeat(9000), m.cookie)).s === 413, 'bad bodies')
-  ok((await ask('POST', '/preview', { url: `https://opensea.io/item/ethereum/0x${'0'.repeat(38)}b1/1` }, m.cookie)).s === 409, 'a K1N0 is not hung here')
+  ok((await ask('POST', '/preview', { url: `https://opensea.io/item/ethereum/${process.env.NEXT_PUBLIC_KLAB_ADDRESS ?? '0x' + '0'.repeat(38) + 'b1'}/1` }, m.cookie)).s === 409, 'a K1N0 is not hung here')
 
   const hang = async (who, i, url = link(i)) => { const name = NAME, d = await ask('POST', '/preview', { url }, who); return d.s !== 200 ? d : ask('POST', '/work', { id: d.j.work.id, name, x: '@test_1', mine: true }, who) }
   const d = await ask('POST', '/preview', { url: link(1) }, m.cookie); ok(d.s === 200, 'preview', JSON.stringify(d.j))
@@ -119,6 +122,20 @@ async function api(site) {
   ok((await ask('DELETE', '/work', { id }, m.cookie)).j.works.length === 2 && (await hang(m.cookie, 1)).s === 409, 'a work taken down does not come back')
   const t = await enter(third), real = await hang(t.cookie, 1); ok(real.s === 200, 'but its real artist can hang it', JSON.stringify(real.j)); const rid = real.j.works[0].id
   await ask('POST', '/desk', { id: rid, act: 'unsafe' }, k.cookie); ok((await hang(o.cookie, 1)).s === 409, 'not suitable: for no one'); await ask('POST', '/desk', { id: rid, act: 'on' }, k.cookie); await ask('DELETE', '/work', { id: rid }, t.cookie)
+  { // the K1N0 of the wall, and what an artist chose to show next to the works
+    const all = async () => { await new Promise(r => setTimeout(r, 7200)); return (await ask('GET', '/k1n0/new')).j }, num = 3000 + N, is = x => x.find(y => y[0] === num)
+    const was = (await all()).n; await chain('/kin', { [num]: { holder: me.a, title: 'Test ' + N } }); const now = await all()
+    ok(now.n === was + 1 && is(now.kin)?.[3] === 'Test ' + N, 'a K1N0 just revealed is told', JSON.stringify([was, now.n])); ok(!JSON.stringify(now).includes(me.a.slice(2)), 'and not who holds it')
+    ok((await ask('GET', '/k1n0/of/' + me.a)).j.ids.includes(num) && (await ask('GET', '/k1n0/of/0x12')).s === 400, 'the K1N0 of a wallet'); ok((await ask('GET', '/k1n0?x=1')).r.redirected && (await ask('GET', '/skins')).s === 200, 'one address for one answer')
+    const ties = async () => { await wall(); return (await ask('GET', '/works')).j.ties.find(x => x.name === NAME) }, card = tie => ask('PUT', '/work', { name: NAME, x: 'test_1', tie }, m.cookie)
+    ok(!(await ties()), 'nothing is tied unless asked'); ok((await card(true)).j.tie === true, 'asked'); const t1 = await ties(); ok(t1?.wallet === me.a && t1.kin.includes(num), 'tied', JSON.stringify(t1)); await card('yes'); ok(!(await ties()), 'and untied')
+    ok((await ask('PUT', '/work', { name: 'Nobody', x: '', tie: true }, t.cookie)).j.name === '', 'no card for who has no work and is no artist')
+    const kid = 'k' + num, tell = i => ask('POST', '/report', { id: i, why: 'unsafe' }); await tell(kid); await tell(kid); await tell('k8111'); await tell('k0012'); await tell('s1')
+    const told = async () => (await ask('GET', '/desk', undefined, k.cookie)).j.pieces, p1 = (await told()).find(x => x.piece === kid); ok(p1?.reports.unsafe === 1 && p1.name === 'Test ' + N && !(await told()).some(x => ['k8111', 'k0012', 's1'].includes(x.piece)), 'reported once, and only what there is', JSON.stringify(p1))
+    ok((await ask('POST', '/desk', { id: kid, act: 'unsafe' }, m.cookie)).s === 403 && (await ask('POST', '/desk', { id: kid, act: 'unsafe' }, k.cookie)).j.pieces.find(x => x.piece === kid).plain, 'only the keeper shows it plain'); ok(is((await all()).kin)[3] === '' && !(await (await fetch(`${site}/kultura?k=${num}`)).text()).includes('Test ' + N), 'plain: no title on the wall nor in its link')
+    await ask('POST', '/desk', { id: kid, act: 'on' }, k.cookie); await ask('POST', '/desk', { id: kid, act: 'clear' }, k.cookie); ok(is((await all()).kin)[3] === 'Test ' + N && !(await told()).some(x => x.piece === kid), 'and back')
+    for (const key of ['s1', 'k12-5', '..%2fx', 'x', 's999999999']) ok((await fetch(`${B}/paint/${key}`)).status === 404, 'no paint at ' + key)
+  }
   const race = await Promise.all([hang(m.cookie, 6), hang(m.cookie, 7), hang(o.cookie, 8)]); ok((await ask('GET', '/session', undefined, m.cookie)).j.me.works.length === 3, 'two at once', race.map(x => x.s).join())
 
   { // taking down the only work and hanging another at the same instant: nothing may stay locked

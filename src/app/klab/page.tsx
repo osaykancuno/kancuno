@@ -207,7 +207,7 @@ export default function LabHome() {
           <SampleWall />
           <Link href="/kultura" className="kl-kultura">
             <span><strong>KULTURA</strong>{!KULTURA.open && <span className="lab-soon">Coming soon</span>}</span>
-            <span><Zt>Another room, for the art of the people who hold a K1N0.</Zt></span>
+            <span><Zt>{KULTURA.open ? 'Another room: every K1N0 someone has revealed, and the art of the people who hold one.' : 'Another room, for the art of the people who hold a K1N0.'}</Zt></span>
             <span aria-hidden="true">→</span>
           </Link>
         </div>

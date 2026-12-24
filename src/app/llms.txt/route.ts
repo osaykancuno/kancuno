@@ -50,7 +50,7 @@ const text = () => `# Osay Kancuno (K4NCUN0)
 - THE K.LAB's mark and starting design is K1N0 on cream with a pink centre and lime front blocks.
 - Light rules: K1N0 stays recognisable (seven head blocks, one X); total freedom on colours, textures, effects and backgrounds. Base files (SVG, wireframe, pixel grid, starter JSON) are downloadable.
 ${onChain()}
-- https://k1n0.art/kultura: KULTURA${KULTURA.open ? '' : ', coming soon'}: a room in 3D for the art of the people who hold a K1N0, open for everyone to look at. Up to three works for each artist, each with the link to the platform where it lives. The works belong to their artists and are not CC0.
+- https://k1n0.art/kultura: KULTURA${KULTURA.open ? '' : ', coming soon'}: ${KULTURA.what}, open for everyone to look at. Up to three works for each artist, each with the link to the platform where it lives. The works belong to their artists and are not CC0.
 
 ${questions()}## Communities (context)
 

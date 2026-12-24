@@ -1,11 +1,13 @@
 'use client'
 // The canvas of the room (lib/kultura/room.ts), loaded only here so that three.js stays out of the rest.
 import { forwardRef, useEffect, useImperativeHandle, useRef, type KeyboardEvent } from 'react'
-import type { Hung, Room, Shape } from '@/lib/kultura/room'
+import type { Hung, Room, Shape, Space } from '@/lib/kultura/room'
 
-export interface RoomHandle { shuffle(): void; zoom(by: number): void; home(): void }
+export interface RoomHandle { shuffle(): void; zoom(by: number): void; home(): void; light(h: Hung): boolean }
 interface Props {
   works: Hung[]
+  /** how much room there is around them; read when the works change */
+  space?: Space
   shape: Shape
   motion: boolean
   label: string
@@ -17,11 +19,11 @@ interface Props {
   onFail(): void
 }
 
-const RoomCanvas = forwardRef<RoomHandle, Props>(function RoomCanvas({ works, shape, motion, scrolls, label, onPoint, onOpen, onFail }, ref) {
+const RoomCanvas = forwardRef<RoomHandle, Props>(function RoomCanvas({ works, space, shape, motion, scrolls, label, onPoint, onOpen, onFail }, ref) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const room = useRef<Room | null>(null)
-  const now = useRef({ works, shape, motion, onPoint, onOpen, onFail })
-  useEffect(() => { now.current = { works, shape, motion, onPoint, onOpen, onFail } })
+  const now = useRef({ works, space, shape, motion, onPoint, onOpen, onFail })
+  useEffect(() => { now.current = { works, space, shape, motion, onPoint, onOpen, onFail } })
 
   useEffect(() => {
     const el = canvas.current
@@ -37,7 +39,7 @@ const RoomCanvas = forwardRef<RoomHandle, Props>(function RoomCanvas({ works, sh
       if (!r) return now.current.onFail()
       room.current = r
       r.setMotion(now.current.motion)
-      if (now.current.works.length) r.setWorks(now.current.works)
+      if (now.current.works.length || now.current.space?.lights) r.setWorks(now.current.works, now.current.space)
       ro = new ResizeObserver(() => { if (el.clientWidth && el.clientHeight) r.resize(el.clientWidth, el.clientHeight) })
       ro.observe(el)
       el.dataset.ready = ''
@@ -45,10 +47,10 @@ const RoomCanvas = forwardRef<RoomHandle, Props>(function RoomCanvas({ works, sh
     return () => { alive = false; ro?.disconnect(); el.removeEventListener('webglcontextlost', lost); room.current?.dispose(); room.current = null }
   }, [scrolls])
 
-  useEffect(() => { room.current?.setWorks(works) }, [works])
+  useEffect(() => { room.current?.setWorks(works, now.current.space) }, [works])
   useEffect(() => { room.current?.setShape(shape) }, [shape])
   useEffect(() => { room.current?.setMotion(motion) }, [motion])
-  useImperativeHandle(ref, () => ({ shuffle: () => room.current?.shuffle(), zoom: d => room.current?.zoomBy(d), home: () => room.current?.home() }), [])
+  useImperativeHandle(ref, () => ({ shuffle: () => room.current?.shuffle(), zoom: d => room.current?.zoomBy(d), home: () => room.current?.home(), light: h => room.current?.light(h) ?? false }), [])
 
   const key = (e: KeyboardEvent) => {
     const turn = { ArrowLeft: [0.03, 0], ArrowRight: [-0.03, 0], ArrowUp: [0, 0.03], ArrowDown: [0, -0.03] }[e.key]

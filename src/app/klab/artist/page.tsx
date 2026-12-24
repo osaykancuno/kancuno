@@ -3,7 +3,6 @@ import { Suspense } from 'react'
 import { notFound } from 'next/navigation'
 import { labMeta } from '@/lib/lab/meta'
 import { KPAINT, ONCHAIN } from '@/lib/lab/chain'
-import { Gate } from '@/components/lab/Door'
 import ArtistView from '@/components/lab/ArtistView'
 import '../mint.css'
 import '../token.css'
@@ -14,5 +13,5 @@ export const metadata: Metadata = !ONCHAIN.open || !KPAINT.live ? {} : { robots:
 
 export default function ArtistPage() {
   if (!ONCHAIN.open || !KPAINT.live) notFound() // skins arrive with K PAINT
-  return <Suspense fallback={<div className="lab-tool"><p className="lab-note">Loading…</p></div>}><Gate need="holder"><ArtistView /></Gate></Suspense>
+  return <Suspense fallback={<div className="lab-tool"><p className="lab-note">Loading…</p></div>}><ArtistView /></Suspense>
 }

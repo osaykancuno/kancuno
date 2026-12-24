@@ -99,10 +99,10 @@ export async function paintOf(id: number): Promise<{ density: number; data: Uint
   return { density, data: Uint8Array.from(s.slice(off + 64, off + 64 + len * 2).match(/.{2}/g) ?? [], x => parseInt(x, 16)), skin: Number(decUint(h, 2)), by: '0x' + s.slice(3 * 64 + 24, 4 * 64) }
 }
 /** The same in words: the skin, its artist and the edition this K1N0 holds (0 for an open skin) */
-export interface Worn { name: string; artist: string; edition: number; editions: number }
+export interface Worn { skin: number; name: string; artist: string; edition: number; editions: number }
 export async function wornSkin(id: number, skin: number): Promise<Worn> {
   const [s, sale, edition] = await Promise.all([skinInfo(skin), skinSale(skin), editionOf(id, skin)])
-  return { name: s.name, artist: s.artist, edition, editions: sale.editions }
+  return { skin, name: s.name, artist: s.artist, edition, editions: sale.editions }
 }
 /** An edition skin's price (wei), size and editions taken: editions 0 for an open skin */
 export async function skinSale(id: number): Promise<{ price: bigint; editions: number; sold: number }> {

@@ -2,6 +2,7 @@
 // Redis database (port 8079) and one for the K1N0 contract (port 8545). Nothing here reaches the network.
 //   node scripts/kultura-local.mjs [works] [folder]     works = how many made-up works to hang at the start
 //   (default 0); folder = pictures to use for them, 0.webp 1.webp …, with an optional titles.json
+//   --store wallets.json: only the database, its works hung by these addresses, next to a real test chain on 8545
 // Then build and start the site with the variables printed below. For scripts/kultura-check.mjs too, which
 // changes who holds a K1N0 through POST http://127.0.0.1:8545/hold {"0x…": 1}.
 import http from 'node:http'
@@ -12,7 +13,7 @@ import { pathToFileURL } from 'node:url'
 import sharp from 'sharp'
 
 export const OWNER = '0x00000000000000000000000000000000000000aa', KLAB = '0x00000000000000000000000000000000000000b1'
-export const ENV = { NEXT_PUBLIC_KULTURA: '1', NEXT_PUBLIC_KLAB_CHAIN_ID: '31337', NEXT_PUBLIC_KLAB_ADDRESS: KLAB, KV_REST_API_URL: 'http://127.0.0.1:8079', KV_REST_API_TOKEN: 'local' }
+export const ENV = { NEXT_PUBLIC_KULTURA: '1', NEXT_PUBLIC_KLAB_ONCHAIN: '1', NEXT_PUBLIC_KLAB_CHAIN_ID: '31337', NEXT_PUBLIC_KLAB_ADDRESS: KLAB, KV_REST_API_URL: 'http://127.0.0.1:8079', KV_REST_API_TOKEN: 'local' }
 
 const data = new Map(), ends = new Map(), balances = new Map()
 let owner = OWNER, down = false
@@ -47,10 +48,16 @@ const CMD = {
 }
 const exec = ([c, ...a]) => { try { return { result: CMD[c.toUpperCase()](...a) } } catch (e) { return { error: e.message } } }
 
-const w = n => BigInt(n).toString(16).padStart(64, '0')
+const w = n => BigInt(n).toString(16).padStart(64, '0'), hx = (v, bytes) => BigInt(v).toString(16).padStart(bytes * 2, '0')
+// the K1N0 there are: number → { holder, title }. Its colours and its day come from its number
+const kin = new Map([[0, { holder: OWNER, title: 'K4NCUN0' }]])
+const page = (base, mask) => '00' + [...kin].filter(([id]) => id >= base && id < base + 256 && (mask >> BigInt(id - base)) & 1n).map(([id, k]) => hx(id, 2) + k.holder.slice(2) + ['00', hx(2 + id % 9, 1), hx(12 + id % 4, 1), hx(12 + id % 4, 1)].join('') + '0000000001004a64' + '0001' + hx(1.79e9 + id, 4) + hx(0, 10) + hx(k.title.length, 1) + Buffer.from(k.title, 'latin1').toString('hex')).join('')
 const answer = (to, d) => {
+  if (!to) { const [base, mask] = [d.slice(-128, -64), d.slice(-64)].map(x => BigInt('0x' + x)); return page(Number(base), mask) } // KinReader, sent as code
+  if (d.startsWith('0x12ac3626')) return w(32) + w(33) + Array.from({ length: 33 }, (_, i) => w([...kin.keys()].filter(id => id > 0 && id >> 8 === i).reduce((m, id) => m | (1n << BigInt(id & 255)), 0n))).join('')
   if (d.startsWith('0x70a08231')) return w(balances.get('0x' + d.slice(34, 74)) ?? 0)
   if (d.startsWith('0x8da5cb5b')) return w(owner)
+  if (d.startsWith('0x6b2f65b0') || d.startsWith('0x78041043')) return w(0) // no approved artist, no skins
   if (d.startsWith('0x82ad56cb')) {
     const h = d.slice(10), at = i => h.slice(i * 64, i * 64 + 64), n = Number(BigInt('0x' + at(1)))
     const calls = Array.from({ length: n }, (_, i) => { const e = 2 + Number(BigInt('0x' + at(2 + i))) / 32; return answer('', '0x' + h.slice((e + 4) * 64, (e + 4) * 64 + 72)) })
@@ -90,30 +97,32 @@ function art(n) {
   return { W, H, svg: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">${s}</svg>`) }
 }
 const NAMES = ['Iris Calder', 'Mira Vale', 'Ozo', 'Kestrel', 'Lina Forte', 'Tau Bianchi', 'Noor', 'Pixel Moth', 'R. Adeyemi', 'Sable', 'Juno Park', 'Wren']
-async function seed(count, folder) {
+async function seed(count, folder, wallets) {
   const titles = folder && existsSync(join(folder, 'titles.json')) ? JSON.parse(readFileSync(join(folder, 'titles.json'), 'utf8')) : []
   const one = async i => {
-    const wallet = '0x' + createHash('sha1').update('artist' + Math.floor(i / 3)).digest('hex'), slot = 's' + (i % 3), id = randomBytes(16).toString('hex')
+    const wallet = wallets?.[Math.floor(i / 3) % wallets.length].toLowerCase() ?? '0x' + createHash('sha1').update('artist' + Math.floor(i / 3)).digest('hex'), slot = 's' + (i % 3), id = randomBytes(16).toString('hex')
     const drawn = folder ? null : art(i + 1), img = sharp(folder ? join(folder, i + '.webp') : drawn.svg)
     const { W, H } = drawn ?? await img.metadata().then(m => ({ W: m.width, H: m.height }))
     const [l, s, st] = await Promise.all([img.clone().webp({ quality: 80 }).toBuffer(), img.clone().resize(256, 256, { fit: 'inside' }).webp({ quality: 80 }).toBuffer(), img.clone().resize(64).stats()])
     const colour = '#' + ['r', 'g', 'b'].map(k => st.dominant[k].toString(16).padStart(2, '0')).join('')
     const url = `https://opensea.io/item/ethereum/0x${'0'.repeat(39)}1/${i}`
-    balances.set(wallet, 1)
+    balances.set(wallet, 1); if (i % 3 === 0) kin.set(2 + i, { holder: wallet, title: `Number ${i}` })
     CMD.SET(`kult:i:${id}:s`, s.toString('base64')); CMD.SET(`kult:i:${id}:l`, l.toString('base64')); CMD.SET('kult:id:' + id, wallet)
     CMD.SADD('kult:wallets', wallet); CMD.HSET('kult:w:' + wallet, slot, JSON.stringify({ id, url, platform: 'OpenSea', title: titles[i] ?? `Made-up work ${i + 1}`, w: W, h: H, colour, nft: 'local:' + i, at: Date.now() - i * 1000 }))
     const k = Math.floor(i / 3)
-    CMD.HSET('kult:w:' + wallet, 'p', JSON.stringify({ key: 'k' + k, name: NAMES[k % NAMES.length] + (k >= NAMES.length ? ' ' + (Math.floor(k / NAMES.length) + 1) : ''), x: '' }))
+    CMD.HSET('kult:w:' + wallet, 'p', JSON.stringify({ key: 'k' + k, name: NAMES[k % NAMES.length] + (k >= NAMES.length ? ' ' + (Math.floor(k / NAMES.length) + 1) : ''), x: '', ...(k % 2 ? {} : { tie: 1 }) }))
   }
   for (let i = 0; i < count; i += 8) await Promise.all(Array.from({ length: Math.min(8, count - i) }, (_, k) => one(i + k)))
 }
 
-export async function startLocal(count = 0, folder = '') {
-  await seed(count, folder)
+export async function startLocal(count = 0, folder = '', wallets = null) {
+  await seed(count, folder, wallets)
   await serve(8079, (url, b) => (down ? undefined : url === '/' ? exec(b) : b.map(exec)))
+  if (wallets) return
   await serve(8545, (url, b) => {
     if (b === null) return {} // a browser looking in
     if (url === '/hold') { for (const [a, n] of Object.entries(b)) balances.set(a.toLowerCase(), n); return {} }
+    if (url === '/kin') { for (const [id, k] of Object.entries(b)) kin.set(Number(id), k); return {} }
     if (url === '/owner') { owner = b.toLowerCase(); return {} }
     if (url === '/down') { down = b; return {} }
     if (url === '/age') { for (const [a, t] of alive('kult:gone') ?? []) data.get('kult:gone').set(a, String(t - b)); return {} }
@@ -123,6 +132,7 @@ export async function startLocal(count = 0, folder = '') {
   })
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  await startLocal(Number(process.argv[2]) || 0, process.argv[3])
+  const at = process.argv.indexOf('--store')
+  await startLocal(Number(process.argv[2]) || 0, process.argv[3], at > 0 ? JSON.parse(readFileSync(process.argv[at + 1], 'utf8')) : null)
   console.log('KULTURA local stand-ins are up.\n' + Object.entries(ENV).map(([k, v]) => `${k}=${v}`).join('\n'))
 }
