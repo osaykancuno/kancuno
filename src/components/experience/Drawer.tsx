@@ -5,6 +5,7 @@ import Image from 'next/image'
 import {
   COMMUNITIES, EXPERIMENTS, KLAB, LINKS, MY_NORMIE, ON_THE_WALL, PROFILE, type Community, type Work,
 } from './content'
+import { KULTURA } from '@/lib/kultura/open'
 import { LAB_NEXT, LAB_TOOLS } from '@/lib/lab/tools'
 import { ONCHAIN, PASS } from '@/lib/lab/chain/config'
 import type { DrawerKey } from './Chapters'
@@ -67,6 +68,9 @@ function Body({ k, community }: { k: DrawerKey; community: Community }) {
         {KLAB.links.filter(x => ONCHAIN.open || !x.url.includes('etherscan.io')).map(x => (
           <a key={x.url} href={x.url} target="_blank" rel="noopener noreferrer" className="k-dlink">{x.label} <NewTab /></a>
         ))}
+        <h3 className="k-dsection">KULTURA</h3>
+        <p className="k-dtext"><Sentences text={`A${KULTURA.what.slice(1)}. ${KULTURA.open ? 'Everyone can come in and look.' : 'Coming soon.'}`} /></p>
+        <a href={`${LINKS.lab}/kultura`} target="_blank" rel="noopener noreferrer" className="k-dlink">KULTURA <NewTab /></a>
       </>
     )
   }

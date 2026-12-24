@@ -14,7 +14,7 @@ import './kultura.css'
 // k1n0.art/kultura?w=… is the link of one work: shared, it shows that work and its artist. Taken down, or sold
 // with the K1N0, the link shows the room again. ?k=12 is a K1N0 and ?s=3 a skin.
 export async function generateMetadata({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }): Promise<Metadata> {
-  if (!KULTURA.open) return labMeta('KULTURA · Coming soon', 'A room in 3D for the art of the people who hold a K1N0: up to three works for each artist, shown together and opened where the artist keeps them. Coming soon to THE K.LAB.', '/kultura', 'kultura')
+  if (!KULTURA.open) return labMeta('KULTURA · Coming soon', 'A living gallery in 3D: every K1N0 that comes to light, next to the art of the people who hold one. Everyone can come in and look. Coming soon to THE K.LAB.', '/kultura', 'kultura')
   const { w, k, s } = await searchParams
   const room = { alternates: { canonical: '/kultura' } }
   if (typeof k === 'string' && /^\d{1,4}$/.test(k)) {

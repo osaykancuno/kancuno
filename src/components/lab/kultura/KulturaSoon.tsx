@@ -24,12 +24,12 @@ export default function KulturaSoon() {
   const works = useMemo<Hung[]>(() => Array.from({ length: 34 }, (_, i) => ({ id: String(i), w: [1, 4, 3, 1][i % 4], h: [1, 3, 4, 1][i % 4], colour: COLOURS[(i * 7) % 5], src: '' })), [])
   return (
     <section className="ku ku--soon" aria-labelledby="ku-title">
-      {!flat && <div className="ku-room"><RoomCanvas works={works} shape={SHAPES_SOON[step % SHAPES_SOON.length]} motion={motion} scrolls label="An empty room of dark and coloured blocks, waiting for the first works" onFail={() => setFlat(true)} /></div>}
+      {!flat && <div className="ku-room"><RoomCanvas works={works} shape={SHAPES_SOON[step % SHAPES_SOON.length]} motion={motion} scrolls label="A room of dark and coloured blocks, waiting for its light" onFail={() => setFlat(true)} /></div>}
       <div className="ku-soon">
         <p><span className="lab-soon">Coming soon</span></p>
         <h1 id="ku-title" className="ku-title">KULTURA</h1>
-        <p className="ku-soon__line"><Zt>A room for the art of the people who hold a K1N0.</Zt></p>
-        <p className="lab-note">Artists leave their works in many places. KULTURA brings them together: up to three works for each artist, shown here and opened where the artist keeps them. Everyone can come in and look. The rights stay with who made them.</p>
+        <p className="ku-soon__line"><Zt>One room for K1N0 and the art of the people who hold one.</Zt></p>
+        <p className="lab-note"><Zt>A living gallery in 3D: every K1N0 that comes to light, next to the works of the artists around it. Everyone can come in and look. The rest, when the light comes on.</Zt></p>
         <div className="lab-row">
           <a className="lab-btn lab-btn--primary" href="https://x.com/OsayKancuno" target="_blank" rel="noopener noreferrer">Follow on X <span aria-hidden="true">↗</span><span className="lab-sr"> (opens in a new tab)</span></a>
           <Link className="lab-btn" href="/editor">Enter the Lab <span aria-hidden="true">→</span></Link>

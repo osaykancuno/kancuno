@@ -60,7 +60,7 @@ const answer = (to, d) => {
   if (d.startsWith('0x6b2f65b0') || d.startsWith('0x78041043')) return w(0) // no approved artist, no skins
   if (d.startsWith('0x82ad56cb')) {
     const h = d.slice(10), at = i => h.slice(i * 64, i * 64 + 64), n = Number(BigInt('0x' + at(1)))
-    const calls = Array.from({ length: n }, (_, i) => { const e = 2 + Number(BigInt('0x' + at(2 + i))) / 32; return answer('', '0x' + h.slice((e + 4) * 64, (e + 4) * 64 + 72)) })
+    const calls = Array.from({ length: n }, (_, i) => { const e = 2 + Number(BigInt('0x' + at(2 + i))) / 32; return answer('many', '0x' + h.slice((e + 4) * 64, (e + 4) * 64 + 72)) })
     return w(32) + w(n) + calls.map((_, i) => w(n * 32 + i * 128)).join('') + calls.map(c => w(1) + w(64) + w(32) + c).join('')
   }
   return ''

@@ -88,7 +88,11 @@ async function api(site) {
   const me = wallet(), other = wallet(), third = wallet(), poor = wallet()
   // the same keeper at every run: the site remembers who it is for ten minutes
   const kk = Buffer.alloc(32, 7), keeper = { key: kk, a: '0x' + hex(keccak_256(secp256k1.getPublicKey(kk, false).slice(1))).slice(-40) }
-  const N = Date.now() % 900 + 10, NAME = 'Test <b>' + N + '</b>' // other works at every run
+  // other works at every run: twelve Nouns in a row that are all still there (some were burned)
+  const there = async id => { const r = await fetch('https://ethereum-rpc.publicnode.com', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_call', params: [{ to: '0x9c8ff314c9bc7f6e59a9d9225fb22946427edc03', data: '0x6352211e' + id.toString(16).padStart(64, '0') }, 'latest'] }) }).then(r => r.json()); return !!r.result }
+  let N = Date.now() % 900 + 10
+  for (let i = 0; i < 12 && !(await Promise.all(Array.from({ length: 12 }, (_, k) => there(N + 1 + k)))).every(Boolean); i++) N += 13
+  const NAME = 'Test <b>' + N + '</b>'
   await chain('/hold', { [me.a]: 10, [other.a]: 1, [third.a]: 1, [keeper.a]: 1 }); await chain('/owner', keeper.a); await chain('/forget', 1)
 
   const n = (await ask('POST', '/session', { address: me.a })).j

@@ -57,7 +57,7 @@ export default function YoursDialog({ gallery, mine, onGo, onSkins, onClose, onS
           <p><Zt>Looking is open to everyone. A K1N0 opens the rest.</Zt></p>
           <ul className="ku-opens">
             {KPAINT.live && <li><strong>Wear</strong><span><Zt>the skins of the artists, on your own K1N0</Zt></span></li>}
-            <li><strong>Hang</strong><span>up to three works of your own</span></li>
+            <li><strong>Hang</strong><span>works of your own on the wall</span></li>
             <li><strong>Change</strong><span>{KPAINT.live ? 'its look and paint it, whenever you like' : 'its look, whenever you like'}</span></li>
           </ul>
           {access === 'out' ? <><p>Hold one? Log in with its wallet.</p><WalletList /></>

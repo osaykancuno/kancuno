@@ -93,8 +93,8 @@ html[data-ku-open] { overflow: hidden; }
 .ku-work__by strong { color: var(--lab-text); }
 .ku-work__by a { color: var(--lab-text); }
 .lab .ku-work__go { min-height: 48px; margin-top: 6px; }
-.ku-work__art--3d { padding: 0; }
-.lab .ku-work__art--3d .k1-piece { width: 100%; height: 100%; border: 0; background: none; }
+.ku-work .ku-work__art--3d { display: block; padding: 0; overflow: hidden; }
+.lab .ku-work__art--3d .k1-piece { width: 100%; height: 100%; aspect-ratio: auto; border: 0; background: none; }
 .ku-back { right: auto; left: 10px; }
 .ku-link { padding: 0; border: 0; background: none; color: var(--lab-text); font: inherit; font-weight: 750; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; overflow-wrap: anywhere; }
 .lab .ku-work__side .lab-btn { min-height: 44px; }
@@ -212,6 +212,8 @@ button.ku-places__pic { padding: 0; border: 0; cursor: pointer; }
 /* a phone on its side */
 @media (max-height: 520px) {
   .ku:not([data-list], .ku--soon) { min-height: 0; }
+  .ku:not(.ku--soon)::before { height: 170px; background: radial-gradient(420px 130px at 0 100px, rgba(15, 13, 10, 0.9) 40%, transparent), linear-gradient(rgba(15, 13, 10, 0.9), transparent); }
+  .ku:not(.ku--soon)::after { height: 90px; }
   .ku:not([data-list], .ku--soon) .ku-head { top: 76px; }
   .ku:not([data-list], .ku--soon) :is(.ku-lede, .ku-title) { display: none; }
   .ku .ku-title { font-size: 28px; }
