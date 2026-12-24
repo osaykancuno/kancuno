@@ -27,15 +27,16 @@ const DEPLOYED: Record<number, string> = {
 }
 
 // The K1N0 Pass: minted on an OpenSea drop, revealed here into a K1N0 of the holder's design by
-// KLabPassRedeem (a KLab extension). Empty until the drop and the redeem contract exist: the Lab
-// then says the pass is coming soon. `drop` = the OpenSea drop page.
+// KLabPassRedeem (a KLab extension). Empty until the drop exists: the Lab then says the pass is coming soon.
+// The pass is sold before the reveal opens: `redeem` may be '' until its contract is deployed, and the reveal
+// opens when KLab accepts it (chain/pass.ts, revealState). `drop` = the OpenSea drop page.
 interface PassConfig { pass: string; redeem: string; is1155: boolean; passId1155?: number; drop: string }
 const PASS_DEPLOYED: Record<number, PassConfig> = {}
 const PASS_ENV: PassConfig | null = (() => {
-  // a local or test setup: NEXT_PUBLIC_KLAB_PASS="pass,redeem"
+  // a local or test setup: NEXT_PUBLIC_KLAB_PASS="pass,redeem", or "pass" alone before the reveal contract exists
   const [pass, redeem] = (process.env.NEXT_PUBLIC_KLAB_PASS || '').toLowerCase().split(',')
-  return /^0x[0-9a-f]{40}$/.test(pass ?? '') && /^0x[0-9a-f]{40}$/.test(redeem ?? '')
-    ? { pass, redeem, is1155: false, drop: '' } : null
+  return /^0x[0-9a-f]{40}$/.test(pass ?? '') && /^(0x[0-9a-f]{40})?$/.test(redeem ?? '')
+    ? { pass, redeem: redeem ?? '', is1155: false, drop: '' } : null
 })()
 
 export const KLAB = {
@@ -47,7 +48,7 @@ export const KLAB = {
 
 export const PASS = {
   get config(): PassConfig | null { return PASS_ENV ?? PASS_DEPLOYED[KLAB.chainId] ?? null },
-  /** the pass exists and can be revealed here */
+  /** the pass exists: it can be bought, and revealed here once the reveal is open */
   get live(): boolean { return KLAB.live && !!this.config },
   /** where the pass is minted (the OpenSea drop), once it exists */
   get dropUrl(): string { return this.config?.drop || '' },
@@ -68,7 +69,7 @@ export const ONCHAIN = {
 // Agents: KLabPassRedeem also registers every K1N0 it reveals as an ERC-8004 agent (through the ERC-8217
 // adapter, bound to the K1N0) and opens its ERC-6551 wallet. On as soon as the pass is.
 export const AGENT = {
-  get live(): boolean { return PASS.live },
+  get live(): boolean { return PASS.live && !!this.contract },
   get contract(): string { return PASS.config?.redeem ?? '' },
   /** The ERC-8004 identity registry on Ethereum, where agents have their number */
   registry: '0x8004a169fb4a3325136eb29fa0ceb6d2e539a432',

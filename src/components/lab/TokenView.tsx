@@ -11,7 +11,7 @@ import {
   BG_FX, dataHex, decodeData, decodeLook, designFromColours, encodeLook, FINISHES, HEAD_FX, K1N0, MAX_SUPPLY, MOTIONS, NAMES, SLOTS, SPEEDS, type Colours, type Look,
 } from '@/lib/lab/onchain'
 import {
-  AGENT, canSetLook, collectionUrl, contractUrl, dataOf, ensureChain, explain, isMinted, KLAB, lookHistory, looksTotal, KPAINT, ownerOf, paintOf, revealedBy, sendLook, short,
+  AGENT, canSetLook, collectionUrl, contractUrl, dataOf, ensureChain, explain, isMinted, KLAB, lookHistory, looksTotal, KPAINT, PASS, ownerOf, paintOf, revealedBy, sendLook, short,
   tokenMarketUrl, tokenMeta, txUrl, waitTx, wornSkin, type LookEntry, type Worn,
 } from '@/lib/lab/chain'
 import { paintB64 } from '@/lib/lab/paint/onchain'
@@ -276,7 +276,7 @@ export default function TokenView() {
                 : (
                   <div className="tv-empty">
                     <p className="lab-note"><Zt>{error || (has ? 'Reading Ethereum…' : 'Choose a K1N0 above.')}</Zt></p>
-                    {unrevealed && <Link className={AGENT.live ? 'lab-btn lab-btn--primary' : 'lab-btn'} href="/reveal">{AGENT.live ? 'Reveal it' : 'Reveal it · Coming soon'}</Link>}
+                    {unrevealed && <Link className={PASS.live ? 'lab-btn lab-btn--primary' : 'lab-btn'} href="/reveal">{PASS.live ? 'Reveal it' : 'Reveal it · Coming soon'}</Link>}
                   </div>
                 )}
               {draft && <span className="tv-badge">{fromLink ? (fromEcho ? 'Echo · preview' : 'Shared look · preview') : 'New look · preview'}</span>}

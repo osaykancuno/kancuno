@@ -74,10 +74,10 @@ Set up by the artist in OpenSea Studio (Create a Drop, ERC-721). Price 0.0024 ET
 
   **Every pass is the same, and its number means nothing:** you choose the number of your K1N0. The pass is used up by the reveal. The K1N0 is yours to keep: its look changes whenever you like, and it opens the side of THE K.LAB that is for the people who hold one.
 
-  Every combination of colours exists once, and numbers and colours go to whoever reveals first. K1N0 is CC0.
+  The pass comes first; the reveal opens later, for everyone at the same moment (the date is on k1n0.art/reveal). A pass never expires. Every combination of colours exists once, and numbers and colours go to whoever reveals first. K1N0 is CC0.
 
-- **Phases:** the pass is sold in phases, not decided yet. When they are, write them here, in OpenSea Studio and in `src/lib/lab/launch.ts`: the site and llms.txt then say them by themselves.
-- **Creator earnings on the pass:** if they are enforced, OpenSea sets a transfer validator. With some of its settings a smart contract wallet (Safe, Coinbase Smart Wallet) cannot send its pass, so it cannot reveal. Check it on the real contract before the sale opens.
+- **Phases:** the pass is sold first, in phases not decided yet; the reveal opens later, for everyone at the same moment. When they are, write them here, in OpenSea Studio and in `src/lib/lab/launch.ts`: the site and llms.txt then say them by themselves.
+- **Creator earnings on the pass:** 5%, on resales only. If they are enforced, OpenSea sets a transfer validator. With some of its settings a smart contract wallet (Safe, Coinbase Smart Wallet) cannot send its pass, so it cannot reveal. Check it on the real contract before the sale opens.
 - **After the drop exists:** its contract address and the drop page go in `src/lib/lab/chain/config.ts` (PASS_DEPLOYED), and the redeem contract (KLabPassRedeem) is deployed with the pass address and the agent adapter, and approved as a KLab extension.
 
 ## To add when the reveal opens (agents)

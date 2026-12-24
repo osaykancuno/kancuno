@@ -15,7 +15,8 @@ async function main() {
   await buy(pass, tester, 3)
   const redeem = await (await ethers.getContractFactory('KLabPassRedeem')).deploy(KLAB, await pass.getAddress(), false, '0xde152afb7db5373f34876e1499fbd893a82dd336' /* the ERC-8217 adapter: every K1N0 is born an agent */)
   await redeem.waitForDeployment()
-  await (await klab.connect(os).setExtension(await redeem.getAddress(), true)).wait()
+  // SALE=1: the passes are out and the reveal is not open yet
+  if (!process.env.SALE) await (await klab.connect(os).setExtension(await redeem.getAddress(), true)).wait()
   console.log(JSON.stringify({ pass: (await pass.getAddress()).toLowerCase(), redeem: (await redeem.getAddress()).toLowerCase(), tester: tester.address, ext: await klab.isExtension(await redeem.getAddress()), mintOpen: await klab.mintOpen(), supply: String(await klab.totalSupply()) }))
 }
 main().catch(e => { console.error(e); process.exit(1) })

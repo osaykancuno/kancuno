@@ -9,6 +9,7 @@ import { MINT_PRICE_ETH } from '@/lib/lab/onchain'
 import { useSession } from '@/lib/lab/session'
 import DarkRoom from './DarkRoom'
 import { WalletList } from './LabLogin'
+import RevealWhen, { useReveal } from './RevealWhen'
 import { Zt } from './Zt'
 
 type Need = 'pass' | 'holder'
@@ -32,6 +33,7 @@ export default function Door({ need }: { need: Need }) {
   const { access, account, logout, recheck } = useSession()
   const path = (usePathname() || '').replace(/^\/klab(?=\/|$)/, '')
   const me = account ? short(account) : ''
+  const state = useReveal()
   const wake = need === 'holder' && access === 'pass' // the right key for another door
   return (
     <DarkRoom className="door" label={need === 'pass' ? 'Reveal your K1N0' : 'K1N0 · On-chain'} title={need === 'pass' ? 'K1N0 Pass' : 'Enter the creative lab of K1N0'}>
@@ -43,6 +45,7 @@ export default function Door({ need }: { need: Need }) {
             : wake ? <p><Zt>{`${me} holds a K1N0 Pass. Reveal your K1N0 with it, and this door opens.`}</Zt></p>
               : access === 'none' ? <p><Zt>{`No K1N0 and no K1N0 Pass in ${me}.`}</Zt> <button type="button" className="tv-linkbtn" onClick={() => void logout()}>Use another wallet</button></p>
                 : <p><Zt>{need === 'pass' ? 'Hold a pass, or a K1N0? Log in with its wallet.' : 'Hold one? Log in with its wallet.'}</Zt></p>}
+        {(need === 'pass' || wake) && <RevealWhen state={state} />}
       </div>
       {access === 'out' && <WalletList />}
       <div className="lab-row">

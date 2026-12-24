@@ -7,12 +7,14 @@ import { useEffect, useState } from 'react'
 import { Zt } from './Zt'
 import K1N0Asleep from './K1N0Asleep'
 import { MintPanel } from './MintDialog'
+import RevealWhen, { useReveal } from './RevealWhen'
 import { PASS, passesOf, short } from '@/lib/lab/chain'
 import { useSession } from '@/lib/lab/session'
 import { FIRST_REVEAL, MAX_SUPPLY, MINT_PRICE_ETH, PASS_SUPPLY } from '@/lib/lab/onchain'
 
 export default function RevealView() {
   const { account, access } = useSession()
+  const state = useReveal()
   const me = account ? short(account) : '' // behind the door (Door.tsx) there always is one
   const [passes, setPasses] = useState<number[] | null>(null)
   const [error, setError] = useState(false)
@@ -65,7 +67,7 @@ export default function RevealView() {
             </>
           ) : (
             <>
-              <p><Zt>{`${passes.length} K1N0 ${passes.length === 1 ? 'Pass' : 'Passes'} ready to reveal in ${me}. One is used for each reveal.`}</Zt></p>
+              <p><Zt>{`${passes.length} K1N0 ${passes.length === 1 ? 'Pass' : 'Passes'}${state === 'open' ? ' ready to reveal' : ''} in ${me}. ${state === 'open' ? 'One is used for each reveal.' : 'A pass never expires.'}`}</Zt></p>
               <ul className="rv-passes">
                 {passes.slice(0, 24).map((p, i) => <li key={`${p}-${i}`}><span className="lab-label">Pass</span>#{p}</li>)}
               </ul>
@@ -77,6 +79,7 @@ export default function RevealView() {
         <section className="rv-reveal lab-panel lab-section" aria-labelledby="rv-reveal">
           <h2 id="rv-reveal" className="rv-step"><span>2</span><span><Zt>Reveal your K1N0</Zt></span></h2>
           <p><Zt>The pass becomes the K1N0 you see here, your design from the Lab. Make it in any tool, no wallet needed.</Zt></p>
+          <RevealWhen state={state} />
           <p className="lab-note"><Zt>{`${PASS_SUPPLY.toLocaleString('en')} K1N0 to reveal, #${FIRST_REVEAL} to #${MAX_SUPPLY.toLocaleString('en')}, only from a pass. #0 and #1 are the genesis of K1N0, minted by the artist.`}</Zt></p>
           <div className="lab-row">
             <Link className={PASS.live ? 'lab-btn' : 'lab-btn lab-btn--primary'} href="/editor">Design it in the K Editor <span aria-hidden="true">→</span></Link>

@@ -3,8 +3,19 @@ import { PASS_SUPPLY, type Colours, type Look } from '../onchain'
 import { decUint, encDesign, SEL, word } from './codec'
 import { PASS } from './config'
 import { PASS_FINDER } from './pass-finder'
-import { callAt, rpc } from './rpc'
+import { call, callAt, rpc } from './rpc'
 import { send, type Eip1193 } from './tx'
+
+/** Where the reveal is: no pass yet, on its way, open, or paused (it was open: some passes have been redeemed).
+ *  It is open exactly while KLab lets the redeem contract mint: one signature of the artist, either way */
+export type RevealState = 'none' | 'soon' | 'open' | 'paused'
+export async function revealState(): Promise<RevealState> {
+  const cfg = PASS.config
+  if (!cfg) return 'none'
+  if (!cfg.redeem) return 'soon'
+  if (decUint(await call('0xf847ed48' + word(BigInt(cfg.redeem)))) === BigInt(1)) return 'open' // isExtension
+  return decUint(await callAt(cfg.redeem, '0xe231bff0')) > BigInt(0) ? 'paused' : 'soon'
+}
 
 /** How many passes `who` holds */
 export async function passBalance(who: string): Promise<number> {

@@ -10,9 +10,10 @@ export interface Phase {
   /** how many passes for each wallet */
   each?: number
 }
-export const LAUNCH: { reveal: string; phases: Phase[] } = {
+export const LAUNCH: { reveal: string; phases: Phase[]; open: boolean } = {
   reveal: '', // when the reveal opens: the same moment as `launch` in KLabRenderer4 (update 6)
-  phases: [], // the phases of the pass on OpenSea, in order
+  phases: [], // the phases of the pass on OpenSea, in order: the pass is sold before the reveal opens
+  open: false, // true with the first push after the reveal has opened: KULTURA opens, and the texts say so
 }
 
 /** '5 February 2027, 17:00 UTC' */
@@ -20,8 +21,7 @@ export const when = (iso: string) => {
   const d = new Date(iso)
   return `${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}, ${d.toISOString().slice(11, 16)} UTC`
 }
-/** The answer to "when", as far as it is decided */
-export const dates = (): string => {
-  const sale = LAUNCH.phases.map(p => `${p.name}, ${p.who}: ${p.to ? `from ${when(p.from)} to ${when(p.to)}` : `from ${when(p.from)}`}${p.each ? `, up to ${p.each} for each wallet` : ''}.`).join(' ')
-  return [sale, LAUNCH.reveal ? `The reveal opens on ${when(LAUNCH.reveal)}.` : ''].filter(Boolean).join(' ') || 'The date will be announced on X, by @OsayKancuno.'
-}
+const X = 'The date will be announced on X, by @OsayKancuno.'
+/** The answers to "when", as far as it is decided */
+export const saleWhen = () => LAUNCH.phases.map(p => `${p.name}, ${p.who}: ${p.to ? `from ${when(p.from)} to ${when(p.to)}` : `from ${when(p.from)}`}${p.each ? `, up to ${p.each} for each wallet` : ''}.`).join(' ') || X
+export const revealWhen = () => (LAUNCH.open ? 'Now: the reveal is open.' : LAUNCH.reveal ? `From ${when(LAUNCH.reveal)}.` : X)

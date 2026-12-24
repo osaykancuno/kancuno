@@ -24,7 +24,7 @@ import RevealStage from './RevealStage'
 import '@/app/klab/mint.css'
 import { unlockSfx } from '@/lib/sfx'
 import { WalletList } from './LabLogin'
-import { usePassLive } from './MintSoon'
+import RevealWhen, { useReveal } from './RevealWhen'
 import { SoonLine } from './ComingSoon'
 
 type Phase = 'check' | 'connecting' | 'signing' | 'pending' | 'done'
@@ -48,8 +48,9 @@ async function findFreeColours(c: Colours): Promise<Colours | null> {
 
 function MintButton({ className = 'lab-btn lab-btn--primary', onClose }: { className?: string; onClose?: () => void }) {
   const [open, setOpen] = useState(false)
-  // no pass yet: the button says so and opens nothing
-  if (!usePassLive()) return <button type="button" className={`${className} lab-btn--soon`} disabled><span>Reveal · Coming soon</span></button>
+  const state = useReveal()
+  // the reveal is not open: the button says so and opens nothing. A window already open stays
+  if (state !== 'open' && !open) return <button type="button" className={`${className} lab-btn--soon`} disabled><span>{{ none: 'Reveal · Coming soon', checking: 'One moment…', soon: 'The reveal opens soon', paused: 'The reveal is paused' }[state]}</span></button>
   return (
     <>
       <button type="button" className={className} onClick={() => setOpen(true)}><span><Zt>Reveal this K1N0</Zt></span></button>
@@ -77,7 +78,7 @@ function MintCheck({ note, onPassPage, onClose }: MintPanelProps) {
   const [finding, setFinding] = useState(false)
   const [findError, setFindError] = useState('')
   const key = check.colours.join('.')
-  const passLive = usePassLive()
+  const reveal = useReveal()
   const findFree = async () => {
     setFinding(true)
     setFindError('')
@@ -136,8 +137,8 @@ function MintCheck({ note, onPassPage, onClose }: MintPanelProps) {
       )}
       <div className="lab-row">
         <MintButton onClose={onClose} />
-        {passLive
-          ? <span className="lab-note">{note ?? `With a K1N0 Pass · gas only · ${design.look ? 'its look comes with it' : 'the 3D view comes with it'}`}<br />Next: choose your number ({FIRST_REVEAL}–{MAX_SUPPLY.toLocaleString('en')}) and a title.</span>
+        {reveal === 'soon' || reveal === 'paused' ? !onPassPage && <div className="lab-note"><RevealWhen state={reveal} /></div>
+          : reveal !== 'none' ? <span className="lab-note">{note ?? `With a K1N0 Pass · gas only · ${design.look ? 'its look comes with it' : 'the 3D view comes with it'}`}<br />Next: choose your number ({FIRST_REVEAL}–{MAX_SUPPLY.toLocaleString('en')}) and a title.</span>
           : !onPassPage && <span className="lab-note">The <Link href="/reveal"><Zt>K1N0 Pass</Zt></Link> is coming soon: a pass becomes the <Zt>K1N0</Zt> you design here.<br />Until then, create, remix and export: no wallet needed.</span>}
       </div>
     </div>
