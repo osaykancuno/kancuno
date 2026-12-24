@@ -16,9 +16,13 @@ for (const f of ['onchain', 'design', 'base', 'orbit', ...CHAIN]) {
   const js = ts.transpileModule(src, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText
   fs.writeFileSync(path.join(OUT, f + '.js'), js)
 }
+// a drop made on OpenSea and sold out, in the place of the K1N0 Pass: how passes are found must work on a real one
+const DROP = '0x0ed49f5a196dba3c6cecfe6a451c6a4f4663e4df'
+process.env.NEXT_PUBLIC_KLAB_PASS = `${DROP},${DROP}`
 const oc = require(path.join(OUT, 'onchain.js'))
 const ch = require(path.join(OUT, 'chain'))
 const de = require(path.join(OUT, 'design.js'))
+const { encDesign } = require(path.join(OUT, 'chain/codec.js'))
 
 let pass = 0, fail = 0
 const ok = (cond, name, extra = '') => { if (cond) pass++; else { fail++; console.log('FAIL', name, extra) } }
@@ -81,8 +85,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms))
   ok(oc.hasArtistName('K4NCUN0') && oc.hasArtistName('kancuno') && oc.hasArtistName('KANCUN0') && !oc.hasArtistName('K1N0'), 'artist name reserved')
 
   // ── B. live reads ──
-  const state = await ch.readMintState()
-  console.log('mint open:', state.open, 'price wei:', state.price.toString(), 'supply:', state.supply)
+  const supply = await ch.supply()
+  console.log('K1N0 so far:', supply)
+  ok(supply >= 2, 'the supply is read', String(supply))
   const taken0 = await ch.coloursTaken(oc.LOGO_COLOURS)
   ok(taken0 === 0, '#0 colours reported as taken by #0 (not free)', String(taken0))
   ok(await ch.canSetLook(0, OWNER), 'holder may set the look of #0')
@@ -90,7 +95,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms))
   const owned = await ch.ownedBy(OWNER)
   ok(owned.includes(0), 'ownedBy finds #0 for its holder', JSON.stringify(owned))
   const free = await ch.freeNumbers()
-  ok(free.length > 0 && !free.includes(0) && free.every(n => n >= 1 && n <= 8362), 'free numbers in 1..8362')
+  ok(free.length > 0 && !free.includes(0) && free.every(n => n >= 2 && n <= 8362), 'free numbers in 2..8362')
   for (const n of [0, ...owned]) ok(!free.includes(n), `minted #${n} is not offered as free`)
 
   // a free colour combination
@@ -101,64 +106,17 @@ const sleep = ms => new Promise(r => setTimeout(r, ms))
   }
   ok(!!colours, 'found a free colour combination')
 
-  // ── C. mint dry runs through the real send path ──
-  const id = free[Math.floor(Math.random() * free.length)]
-  const titles = ['', 'A', 'Neon K1N0', 'x'.repeat(32), "It's #1! a-b_c.d"]
-  for (const [i, title] of titles.entries()) {
-    const look = i % 2 ? edgeLooks[i % edgeLooks.length] : oc.LOOK_DEFAULT
-    const w = fakeWallet()
-    try {
-      await ch.ensureChain(w.provider)
-      await ch.sendMint(w.provider, RICH, colours, oc.cleanName(title), look, id, state.price)
-      ok(state.open, `mint dry run passes (title ${JSON.stringify(title)})`)
-      const tx = w.sent[0]
-      ok(tx && tx.to === ch.KLAB.address, 'mint tx goes to the K1N0 contract')
-      ok(tx && BigInt(tx.value) === state.price, 'mint tx value = live price')
-      ok(tx && tx.data.startsWith('0xc65f1d85'), 'mint tx calls mint()')
-      ok(tx && tx.from === RICH, 'mint tx from = connected account'); ok(tx && tx.chainId === '0x1', 'mint tx names mainnet')
-    } catch (e) {
-      const m = ch.explain(e)
-      ok(!state.open && /not open/.test(m), `mint dry run (title ${JSON.stringify(title)})`, m)
-      ok(w.sent.length === 0, 'nothing sent after a failed dry run')
-    }
-    await sleep(250)
+  // ── C. what a reveal writes: the design a pass becomes, read back word by word ──
+  for (const [i, title] of ['', 'A', 'Neon K1N0', 'x'.repeat(32), "It's #1! a-b_c.d"].entries()) {
+    const look = i % 2 ? edgeLooks[i % edgeLooks.length] : oc.LOOK_DEFAULT, id = free[Math.floor(Math.random() * free.length)]
+    const d = encDesign(colours, oc.cleanName(title), look, id), at = k => d.slice(k * 64, k * 64 + 64), len = parseInt(at(4), 16)
+    ok(d.length % 64 === 0 && at(0) === oc.coloursHex(colours).slice(2).padEnd(64, '0') && parseInt(at(1), 16) === 128 && at(2) === oc.encodeLook(look).slice(2).padEnd(64, '0') && parseInt(at(3), 16) === id
+      && Buffer.from(d.slice(5 * 64, 5 * 64 + len * 2), 'hex').toString() === oc.cleanName(title), `the design of a reveal (title ${JSON.stringify(title)})`, d)
   }
-  // the planned K1N0 #1: THE K.LAB's mark (cream, pink, lime, lime), its look, from the owner, at the live price
-  {
-    const mark = oc.coloursFromDesign(de.defaultDesign()).colours
-    ok(JSON.stringify(mark) === '[4,2,15,15]', 'the starting design is the mark (cream, pink, lime, lime)', JSON.stringify(mark))
-    const free1 = !(await ch.isMinted(1)), freeMark = (await ch.coloursTaken(mark)) === false
-    console.log('K1N0 #1 free:', free1, '· mark colours free:', freeMark)
-    if (free1 && freeMark) {
-      const w = fakeWallet()
-      try {
-        await ch.sendMint(w.provider, OWNER === RICH ? RICH : RICH, mark, oc.cleanName('THE K.LAB'), oc.lookFromDesign(de.defaultDesign()), 1, state.price)
-        const tx = w.sent[0]
-        ok(tx && tx.to === ch.KLAB.address && BigInt(tx.value) === state.price && state.price === 2400000000000000n, 'mint of #1 "THE K.LAB" passes at 0.0024 ETH')
-      } catch (e) { ok(false, 'mint of #1 dry run', ch.explain(e)) }
-    }
-  }
-  // must fail before anything reaches the wallet, with a clear reason
-  const bad = [
-    ['taken colours (#0)', () => [oc.LOGO_COLOURS, '', oc.LOOK_DEFAULT, id, state.price], /K1N0 #0|already|not open/],
-    ['wrong price', () => [colours, '', oc.LOOK_DEFAULT, id, state.price - 1n], /price|not open/i],
-    ['number 0', () => [colours, '', oc.LOOK_DEFAULT, 0, state.price], /2 to 8,362|not open/],
-    ['number 8363', () => [colours, '', oc.LOOK_DEFAULT, 8363, state.price], /2 to 8,362|not open/],
-    ['taken number', () => [colours, '', oc.LOOK_DEFAULT, owned.find(n => n > 0) ?? 0, state.price], /taken|2 to 8,362|not open/],
-    ['reserved title', () => [colours, 'K4NCUN0', oc.LOOK_DEFAULT, id, state.price], /title|reserved|not open/i],
-    ['black background', () => [[1, 2, 3, 4], '', oc.LOOK_DEFAULT, id, state.price], /black|not open/],
-  ]
-  for (const [name, args, re] of bad) {
-    const w = fakeWallet()
-    try {
-      await ch.sendMint(w.provider, RICH, ...args())
-      ok(false, `mint must fail: ${name}`)
-    } catch (e) {
-      const m = ch.explain(e)
-      ok(re.test(m), `mint fails with a clear reason: ${name}`, m)
-      ok(w.sent.length === 0, `nothing sent: ${name}`)
-    }
-    await sleep(250)
+  ok(JSON.stringify(oc.coloursFromDesign(de.defaultDesign()).colours) === '[4,2,15,15]', 'the starting design is the mark (cream, pink, lime, lime)')
+  { // a pass this wallet does not hold: refused before anything reaches the wallet
+    const w = fakeWallet(), why = await ch.sendReveal(w.provider, RICH, 7777, colours, '', oc.LOOK_DEFAULT, free[0]).then(() => '', ch.explain)
+    ok(why && !w.sent.length, 'a reveal that cannot work is never sent', why)
   }
 
   // ── D. setLook dry runs (holder of #0) ──
@@ -197,6 +155,18 @@ const sleep = ms => new Promise(r => setTimeout(r, ms))
     const liar = { async request({ method }) { if (method === 'eth_chainId') return '0xaa36a7'; return null } } // accepts the switch, stays
     try { await ch.ensureChain(liar); ok(false, 'a wallet that pretends to switch must stop') } catch { pass++ }
   }
+
+  // ── the passes a wallet holds, read as the site does, then from each public node by itself ──
+  const holder = '0x' + (await ch.rpc('eth_call', [{ to: DROP, data: '0x6352211e' + (7777).toString(16).padStart(64, '0') }, 'latest'])).slice(26), passes = await ch.passesOf(holder).catch(e => e.message)
+  ok(Array.isArray(passes) && passes.includes(7777), 'the holder of pass #7777 of a real drop finds it', String(passes))
+  ok((await ch.passesOf(NOBODY.replace('dead', 'beef'))).length === 0, 'a wallet with no pass finds none')
+  const { PASS_FINDER } = require(path.join(OUT, 'chain/pass-finder.js')), w64 = x => BigInt(x).toString(16).padStart(64, '0')
+  let nodes = 0
+  for (const url of ch.KLAB.chain.rpcs) {
+    const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_call', params: [{ data: PASS_FINDER + w64(DROP) + w64(holder) + w64(4500) + w64(8999) + w64(50) }, 'latest'] }), signal: AbortSignal.timeout(15000) }).then(x => x.json()).catch(() => null)
+    if (r?.result?.length > 2) nodes++; else console.log('  a public node did not list the passes:', url)
+  }
+  ok(nodes >= 2, 'at least two public nodes list the passes of a holder', `${nodes} did`)
 
   console.log(`\n${pass} passed, ${fail} failed`)
   process.exit(fail ? 1 : 0)

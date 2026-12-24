@@ -8,7 +8,7 @@ import { KLAB, rpc } from '@/lib/lab/chain'
 import { db } from './store'
 
 const HOURS = 2
-export const COOKIE = '__Host-kultura'
+const COOKIE = '__Host-kultura'
 const hex = (b: Uint8Array) => Buffer.from(b).toString('hex')
 export const hash = (t: string) => createHash('sha256').update(t).digest('hex')
 export const isAddress = (a: unknown): a is string => typeof a === 'string' && /^0x[0-9a-f]{40}$/.test(a)

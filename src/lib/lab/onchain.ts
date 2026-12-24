@@ -41,7 +41,7 @@ const hexRgb = (h: string): [number, number, number] => {
 }
 
 export const toHex = (b: Uint8Array) => '0x' + Array.from(b, v => v.toString(16).padStart(2, '0')).join('')
-export function fromHex(h: string): Uint8Array {
+function fromHex(h: string): Uint8Array {
   const s = h.startsWith('0x') ? h.slice(2) : h
   const out = new Uint8Array(s.length / 2)
   for (let i = 0; i < out.length; i++) out[i] = parseInt(s.slice(i * 2, i * 2 + 2), 16)
@@ -62,7 +62,7 @@ function toLab(h: string): [number, number, number] {
 const PALETTE_LAB = K1N0.map(toLab)
 
 /** The palette index nearest to any colour (perceived difference) */
-export function nearestIndex(c: string): number {
+function nearestIndex(c: string): number {
   const k = c.toLowerCase()
   const exact = K1N0.indexOf(k)
   if (exact >= 0) return exact
@@ -75,7 +75,7 @@ export function nearestIndex(c: string): number {
   })
   return best
 }
-export const inPalette = (c: string) => K1N0.includes(c.toLowerCase())
+const inPalette = (c: string) => K1N0.includes(c.toLowerCase())
 
 /** The contract's rule: background never black; the coloured blocks apart from the background */
 export function validColours(c: Colours): boolean {

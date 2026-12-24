@@ -28,8 +28,8 @@ export const IMAGE_DEFAULT: Omit<KImage, 'src' | 'w' | 'h'> = {
   target: 'all', mode: 'print', fit: 'cover', zoom: 1, x: 0, y: 0, rot: 0, bright: 0, contrast: 0, sat: 1, palette: 'off',
 }
 
-export const IMAGE_MAX_SIDE = 1024
-export const IMAGE_MAX_DATA = 2_200_000 // characters of data URL kept in a design
+const IMAGE_MAX_SIDE = 1024
+const IMAGE_MAX_DATA = 2_200_000 // characters of data URL kept in a design
 const DATA_URL = /^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/]+=*$/
 export const isImageSrc = (v: unknown): v is string => typeof v === 'string' && v.length <= IMAGE_MAX_DATA && DATA_URL.test(v)
 

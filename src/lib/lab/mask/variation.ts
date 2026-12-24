@@ -6,7 +6,7 @@ import { FINISHES, INK, K1N0, NAMES } from '../onchain'
 /** centre, front left, front right (numbers of the 16 colours) and the style */
 export interface Variation { c: [number, number, number]; fin: number }
 /** Clay, Neon, Deep, Pixel, Sketch, Stained glass, Engraving */
-export const STYLES = [0, 1, 3, 7, 11, 13, 15] as const
+const STYLES = [0, 1, 3, 7, 11, 13, 15] as const
 export const ORIGINAL: Variation = { c: [2, 15, 15], fin: 0 }
 export const colourOf = (i: number) => K1N0[i]
 

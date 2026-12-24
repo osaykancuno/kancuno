@@ -2,7 +2,7 @@
 // A painter's colour picker: saturation and value square, a hue strip, hex entry.
 import { useEffect, useRef, useState } from 'react'
 
-export function hexToHsv(hex: string): [number, number, number] {
+function hexToHsv(hex: string): [number, number, number] {
   const n = parseInt(hex.slice(1), 16)
   const r = ((n >> 16) & 255) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255
   const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min
@@ -11,7 +11,7 @@ export function hexToHsv(hex: string): [number, number, number] {
   return [((h * 60) + 360) % 360, max ? d / max : 0, max]
 }
 
-export function hsvToHex(h: number, s: number, v: number): string {
+function hsvToHex(h: number, s: number, v: number): string {
   const f = (n: number) => {
     const k = (n + h / 60) % 6
     return Math.round((v - v * s * Math.max(0, Math.min(k, 4 - k, 1))) * 255).toString(16).padStart(2, '0')

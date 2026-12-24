@@ -21,7 +21,7 @@ import { K1N0, MAX_SUPPLY } from './onchain'
 
 export const STATIONS = ['hero', 'manifesto', 'what', 'tools', 'framework', 'gallery', 'mint', 'how'] as const
 export type Station = (typeof STATIONS)[number]
-export const TRICKS = ['editor', 'pixel', 'animate', 'svg', 'mask', 'wrap', 'echo', 'aura', 'canvas', 'focus'] as const
+const TRICKS = ['editor', 'pixel', 'animate', 'svg', 'mask', 'wrap', 'echo', 'aura', 'canvas', 'focus'] as const
 export type Trick = (typeof TRICKS)[number]
 
 const INK = 1

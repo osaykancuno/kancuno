@@ -9,7 +9,7 @@ export interface OptimizeOptions {
   editorAttrs: boolean // data-part, inkscape:/sodipodi: attributes
 }
 
-export const DEFAULT_OPTIMIZE: OptimizeOptions = {
+const DEFAULT_OPTIMIZE: OptimizeOptions = {
   stripMeta: true, collapse: true, round: true, decimals: 2, emptyGroups: true, editorAttrs: true,
 }
 

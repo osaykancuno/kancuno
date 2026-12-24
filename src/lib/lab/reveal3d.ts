@@ -26,7 +26,7 @@ const ease = (v: number) => { const t = clamp01(v); return t * t * (3 - 2 * t) }
 const easeOut = (v: number) => 1 - Math.pow(1 - clamp01(v), 3)
 
 /** When each block switches on and when the light floods, in seconds from the ignition */
-export const IGNITE = { blocks: [0.7, 1.45, 2.2], flood: 2.9, done: 4.6 }
+const IGNITE = { blocks: [0.7, 1.45, 2.2], flood: 2.9, done: 4.6 }
 
 /** What the scene tells the page, for sound and touch */
 export interface RevealEvents { land?(part: number): void; ignite?(block: number): void; flood?(): void }

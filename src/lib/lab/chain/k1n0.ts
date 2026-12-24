@@ -1,60 +1,36 @@
-// The K1N0 contract: the mint's state, who holds what, a K1N0's data, its looks.
-import { coloursHex, encodeLook, toHex, type Colours, type Look } from '../onchain'
-import { decBytes, decString, decUint, encMint, encUint, left, SEL, TRANSFER, word } from './codec'
+// The K1N0 contract: how many there are, who holds what, a K1N0's data, its looks.
+import { coloursHex, encodeLook, FIRST_REVEAL, PASS_SUPPLY, toHex, type Colours, type Look } from '../onchain'
+import { decBytes, decString, decUint, encUint, left, SEL, TRANSFER, word } from './codec'
 import { KLAB } from './config'
 import { readMany } from './many'
 import { call } from './rpc'
 import { send, waitTx, type Eip1193 } from './tx'
 
-export interface MintState { price: bigint; supply: number; open: boolean }
-export async function readMintState(): Promise<MintState> {
-  const [p, s, o] = await Promise.all([call('0x' + SEL.price), call('0x' + SEL.totalSupply), call('0x' + SEL.mintOpen)])
-  return { price: decUint(p), supply: Number(decUint(s)), open: decUint(o) === BigInt(1) }
-}
+/** How many K1N0 there are, #0 included */
+export const supply = async (): Promise<number> => Number(decUint(await call('0x' + SEL.totalSupply)))
 /** false when these colours are free, else the number of the K1N0 that has them (#0 included) */
 export async function coloursTaken(c: Colours): Promise<number | false> {
   const h = await call('0x' + SEL.coloursTaken + left(coloursHex(c)))
   return decUint(h, 0) === BigInt(1) ? Number(decUint(h, 1)) : false
 }
-// usedMap() is a uint256[] of about 33 words (8,363 bits): never trust a bigger length from an RPC
-const usedWords = (h: string) => Math.min(Number(BigInt('0x' + h.slice(64, 128))), 40)
-
-// The numbers still free (1..8362), from the contract's map of used ones (one call)
+/** The numbers in use, #0 included, from the contract's map of them (one call) */
+async function usedNumbers(): Promise<Set<number>> {
+  const h = (await call('0x' + SEL.usedMap)).slice(2), used = new Set([0]) // #0 came with the contract
+  // a uint256[] of about 33 words (8,363 bits): never trust a bigger length from an RPC
+  const words = Math.min(Number(BigInt('0x' + h.slice(64, 128))), 40)
+  for (let i = 0; i < words; i++) {
+    const w = BigInt('0x' + h.slice(128 + i * 64, 192 + i * 64))
+    if (w) for (let b = 0; b < 256; b++) if ((w >> BigInt(b)) & BigInt(1)) used.add(i * 256 + b)
+  }
+  return used
+}
+/** The numbers a pass can still become */
 export async function freeNumbers(): Promise<number[]> {
-  const h = (await call('0x' + SEL.usedMap)).slice(2)
-  const n = usedWords(h)
-  const used = new Set<number>()
-  for (let i = 0; i < n; i++) {
-    const w = BigInt('0x' + h.slice(128 + i * 64, 192 + i * 64))
-    if (w === BigInt(0)) continue
-    for (let b = 0; b < 256; b++) if ((w >> BigInt(b)) & BigInt(1)) used.add(i * 256 + b)
-  }
-  const free: number[] = []
-  for (let id = 1; id <= 8362; id++) if (!used.has(id)) free.push(id)
-  return free
+  const used = await usedNumbers()
+  return Array.from({ length: PASS_SUPPLY }, (_, i) => FIRST_REVEAL + i).filter(id => !used.has(id))
 }
-
-/** Whether K1N0 #id was minted, from the map of used numbers (no revert data needed) */
-export async function isMinted(id: number): Promise<boolean> {
-  const h = (await call('0x' + SEL.usedMap)).slice(2)
-  const w = id >> 8
-  if (w >= usedWords(h)) return false
-  return ((BigInt('0x' + h.slice(128 + w * 64, 192 + w * 64)) >> BigInt(id & 255)) & BigInt(1)) === BigInt(1)
-}
-
-/** Every minted number, #0 included, from the contract's map of used ones (one call) */
-export async function mintedNumbers(): Promise<number[]> {
-  const h = (await call('0x' + SEL.usedMap)).slice(2)
-  const n = usedWords(h)
-  const ids: number[] = []
-  for (let i = 0; i < n; i++) {
-    const w = BigInt('0x' + h.slice(128 + i * 64, 192 + i * 64))
-    if (w === BigInt(0)) continue
-    for (let b = 0; b < 256; b++) if ((w >> BigInt(b)) & BigInt(1)) ids.push(i * 256 + b)
-  }
-  if (!ids.includes(0)) ids.unshift(0) // #0 is minted with the contract
-  return ids
-}
+/** Whether K1N0 #id exists (no revert data needed) */
+export const isMinted = async (id: number): Promise<boolean> => (await usedNumbers()).has(id)
 
 /** The K1N0 held by `who`: balanceOf says how many, then ownerOf over the minted numbers,
  *  hundreds in one call, stopping as soon as all of them are found. */
@@ -62,7 +38,7 @@ export async function ownedBy(who: string, onFound?: (ids: number[]) => void): P
   const me = who.toLowerCase()
   const total = Number(decUint(await call('0x' + SEL.balanceOf + word(BigInt(me)))))
   if (!total) return []
-  const ids = await mintedNumbers()
+  const ids = [...await usedNumbers()]
   const found: number[] = []
   let step = 300
   for (let i = 0; i < ids.length && found.length < total; i += step) {
@@ -93,7 +69,7 @@ export async function tokenMeta(id: number): Promise<{ name: string; description
   return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b64), c => c.charCodeAt(0))))
 }
 export interface LookEntry { n: number; look: string; by: string; time: number }
-export const HISTORY_SHOWN = 40
+const HISTORY_SHOWN = 40
 /** The latest looks of a K1N0 (up to HISTORY_SHOWN), oldest first: the look, who set it, when.
  * Read a few at a time so public RPCs are not flooded; `n` is the look's number in its whole story. */
 export async function lookHistory(id: number): Promise<LookEntry[]> {
@@ -122,8 +98,6 @@ export async function canSetLook(id: number, who: string): Promise<boolean> {
   return decUint(op) === BigInt(1)
 }
 
-export const sendMint = (w: Eip1193, from: string, c: Colours, title: string, look: Look, id: number, price: bigint) =>
-  send(w, { from, to: KLAB.address, data: encMint(c, title, look, id), value: '0x' + price.toString(16) })
 export const sendLook = (w: Eip1193, from: string, id: number, look: Look) =>
   send(w, { from, to: KLAB.address, data: '0x' + SEL.setLook + word(id) + left(encodeLook(look)) })
 

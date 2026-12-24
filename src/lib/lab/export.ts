@@ -20,7 +20,7 @@ export const downloadText = (text: string, filename: string, type: string) =>
   downloadBlob(new Blob([text], { type }), filename)
 
 // Rasterise an SVG string onto a canvas (size x size px)
-export async function svgToCanvas(svg: string, size: number, canvas?: HTMLCanvasElement): Promise<HTMLCanvasElement> {
+async function svgToCanvas(svg: string, size: number, canvas?: HTMLCanvasElement): Promise<HTMLCanvasElement> {
   const c = canvas ?? document.createElement('canvas')
   c.width = size
   c.height = size

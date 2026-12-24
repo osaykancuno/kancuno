@@ -21,7 +21,7 @@ const rnd = (a: number, b: number) => a + Math.floor(Math.random() * (b - a + 1)
 const L = (fx: Look['fx'], speed = 1, yaw = 0, pitch = 74, zoom = 100): Look => ({ fx, speed, yaw, pitch, zoom })
 
 /** Starting K1N0 (generic names: the Lab is about K1N0, not other communities) */
-export const K1N0_PRESETS: { name: string; colours: Colours; look: Look }[] = [
+const K1N0_PRESETS: { name: string; colours: Colours; look: Look }[] = [
   { name: 'Original K1N0', colours: [4, 2, 15, 15], look: ORIGINAL_LOOK },
   { name: 'Night', colours: [14, 13, 0, 6], look: L([3, 6, 1, 1], 1) },
   { name: 'Cream', colours: [4, 0, 9, 9], look: L([0, 0, 0, 0]) },

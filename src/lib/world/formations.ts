@@ -221,7 +221,7 @@ const LIT_FREN: Lit = new Map()
   }
 }
 
-export const COMMUNITY_FIELDS: Record<string, Lit> = { normies: LIT_100, jpegfrens: LIT_FREN }
+const COMMUNITY_FIELDS: Record<string, Lit> = { normies: LIT_100, jpegfrens: LIT_FREN }
 
 const GRID = 0.45
 function fieldVoxels(lit: Lit): Piece[] {

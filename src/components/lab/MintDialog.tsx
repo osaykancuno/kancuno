@@ -12,8 +12,8 @@ import {
   coloursFromDesign, cleanName, isDefaultName, dataHex, FIRST_REVEAL, hasArtistName, INK, K1N0, lookFromDesign, MAX_SUPPLY, mintCheck, mintReady, NAMES, PASS_SUPPLY, SLOTS, validColours, withColours, type Colours,
 } from '@/lib/lab/onchain'
 import {
-  coloursTaken, connect, contractUrl, ensureChain, explain, freeNumbers, KLAB, ONCHAIN, PASS, passesOf, readMintState, sendReveal,
-  short, tokenMarketUrl, txUrl, waitMinted, type MintState,
+  coloursTaken, connect, contractUrl, ensureChain, explain, freeNumbers, KLAB, ONCHAIN, PASS, passesOf, sendReveal,
+  short, supply, tokenMarketUrl, txUrl, waitMinted,
 } from '@/lib/lab/chain'
 import { useLab } from '@/lib/lab/store'
 import { headLine, numberLine, RARITY_LIVE } from '@/lib/lab/rarity'
@@ -46,7 +46,7 @@ async function findFreeColours(c: Colours): Promise<Colours | null> {
   return null
 }
 
-export function MintButton({ className = 'lab-btn lab-btn--primary', onClose }: { className?: string; onClose?: () => void }) {
+function MintButton({ className = 'lab-btn lab-btn--primary', onClose }: { className?: string; onClose?: () => void }) {
   const [open, setOpen] = useState(false)
   // no pass yet: the button says so and opens nothing
   if (!usePassLive()) return <button type="button" className={`${className} lab-btn--soon`} disabled><span>Reveal · Coming soon</span></button>
@@ -162,7 +162,7 @@ export default function MintDialog({ onClose }: { onClose: () => void }) {
   const look = useMemo(() => lookFromDesign(design), [design]) // the 3D view the design was framed in
   const data = useMemo(() => dataHex(colours, look, 1, title), [colours, look, title])
 
-  const [state, setState] = useState<MintState | null>(null)
+  const [revealed, setRevealed] = useState<number | null>(null) // how many so far
   const [taken, setTaken] = useState<number | false | null>(null) // false free, n = K1N0 #n, null = unknown
   const { account, wallet } = useSession()
   const [passes, setPasses] = useState<number[] | null>(null) // the passes the logged-in wallet holds
@@ -195,7 +195,7 @@ export default function MintDialog({ onClose }: { onClose: () => void }) {
   }, () => setNetError(true))
   const readChain = () => {
     setNetError(false)
-    readMintState().then(setState, () => setNetError(true))
+    supply().then(n => setRevealed(Math.max(0, n - FIRST_REVEAL)), () => setNetError(true))
     refreshFree(true)
   }
 
@@ -414,7 +414,7 @@ export default function MintDialog({ onClose }: { onClose: () => void }) {
                   ) : pass === null ? (
                     <span>No K1N0 Pass in {short(account)}. {PASS.dropUrl ? <a href={PASS.dropUrl} target="_blank" rel="noopener noreferrer">Get one on OpenSea ↗</a> : 'The pass is minted on OpenSea.'}</span>
                   ) : (
-                    <span>Pass #{pass} becomes this K1N0{passes.length > 1 ? ` (you hold ${passes.length} passes)` : ''}. Gas only: the pass was the price.{state ? ` ${Math.max(0, state.supply - FIRST_REVEAL).toLocaleString('en')} of ${PASS_SUPPLY.toLocaleString('en')} revealed so far.` : ''}</span>
+                    <span>Pass #{pass} becomes this K1N0{passes.length > 1 ? ` (you hold ${passes.length} passes)` : ''}. Gas only: the pass was the price.{revealed !== null ? ` ${revealed.toLocaleString('en')} of ${PASS_SUPPLY.toLocaleString('en')} revealed so far.` : ''}</span>
                   )}
                 </li>
               </ol>

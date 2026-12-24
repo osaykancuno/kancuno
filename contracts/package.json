@@ -4,8 +4,7 @@
   "description": "THE K.LAB · K1N0 contracts (Ethereum mainnet). Not part of the site build.",
   "scripts": {
     "build": "hardhat compile",
-    "test": "hardhat test",
-    "deploy-page": "node scripts/build-deploy-page.cjs"
+    "test": "hardhat test"
   },
   "devDependencies": {
     "@nomicfoundation/hardhat-chai-matchers": "^2.1.2",

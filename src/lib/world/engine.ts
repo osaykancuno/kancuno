@@ -14,7 +14,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { BAR_SIZE, CELL, CUBE_SIZE, POOL_SIZE, POOLS, VOXEL_SIDE, buildChapters, hash, type PoolKey, type PoolShape } from './formations'
 import { PALETTE } from './palette'
 
-export const CHAPTERS = 5 // keep in sync with buildChapters() and CHAPTER_LABELS
+const CHAPTERS = 5 // keep in sync with buildChapters() and CHAPTER_LABELS
 
 const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x)
 const easeInOut = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2)

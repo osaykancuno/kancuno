@@ -1,11 +1,9 @@
 // Human words for wallet and contract errors, addresses and amounts.
 
 const ERRORS: Record<string, string> = {
-  '0x589ed34b': 'The mint is not open yet.',
-  '0xf7760f25': 'The price changed. Try again.',
   '0x1f5439a9': 'Choose a number from 2 to 8,362.',
   '0x9ada7a4c': 'That number was just taken. Pick another one, or press Random.',
-  '0xe26a2851': 'These colours were just minted by someone else. Change one colour to make your own.',
+  '0xe26a2851': 'These colours were just revealed by someone else. Change one colour to make your own.',
   '0xf9103a88': 'These colours do not make a K1N0: the background cannot be black, and the head needs colours apart from it.',
   '0x32f207a2': 'This look is not valid.',
   '0xd4f81c0a': 'The title can use letters, digits, spaces and - _ . \' ! # (32 at most); some names are reserved.',
@@ -24,7 +22,7 @@ export function explain(e: unknown): string {
     return ERRORS[data.slice(0, 10)]
   }
   const m = err?.message ?? ''
-  if (/insufficient funds/i.test(m)) return 'Not enough ETH in this wallet for the price and the gas.'
+  if (/insufficient funds/i.test(m)) return 'Not enough ETH in this wallet, gas included.'
   if (/user rejected|denied/i.test(m)) return 'You cancelled in your wallet. Nothing changed.'
   if (/request reset|modal closed|proposal expired/i.test(m)) return 'The connection was closed before a wallet joined. Nothing changed: try again when you are ready.'
   return m ? m.replace(/^.*?:\s*/, '').slice(0, 160) : 'Something went wrong. Nothing changed.'

@@ -67,7 +67,7 @@ export function addressIn(text: string): string | null {
   return m ? m[0].toLowerCase() : null
 }
 
-export const isKLab = (a: string) => KLAB.live && clean(a) === KLAB.address
+const isKLab = (a: string) => KLAB.live && clean(a) === KLAB.address
 
 // ── Reading a wallet's collections: Blockscout's public API (no key, read only) ──────────────
 

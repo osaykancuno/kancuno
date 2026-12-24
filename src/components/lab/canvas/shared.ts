@@ -28,7 +28,7 @@ export const MODE_KEY = 'klab:canvas-mode'
 export const BG_KEY = 'klab:canvas-bg' // the free canvas's background (user, 2026-12-21: any colour, it is the free tool)
 /** The K1N0 whose colours K PAINT uses: the Lab's design, or one the visitor holds */
 export interface Source { label: string; colours: Colours; id: number | null }
-export const hexToRgb = (h: string) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]
+const hexToRgb = (h: string) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]
 /** The palette colour nearest to `hex` (K PAINT takes only its four) */
 export function nearest(hex: string, pal: string[]): string {
   const [r, g, b] = hexToRgb(hex)

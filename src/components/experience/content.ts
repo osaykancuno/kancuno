@@ -146,7 +146,7 @@ export const EXPERIMENTS: Experiment[] = [
 export const EXPERIMENT_SLOTS = 3
 
 // Work made for the communities Osay belongs to
-export const WORKS: Work[] = [
+const WORKS: Work[] = [
   {
     name: 'GRAND THEFT JPEG',
     type: 'Game',
@@ -193,7 +193,7 @@ export const ON_THE_WALL = {
   url: LINKS.nfcWall,
 }
 
-export const NORMIE_TOOLS: Work[] = [
+const NORMIE_TOOLS: Work[] = [
   { name: 'Normies University', type: 'Agent academy', url: 'https://normie-university.vercel.app/', cta: 'Open', desc: 'Enroll your Normie as a learning agent: buy skill modules in USDC and earn on-chain soulbound credentials that build a composable reputation other protocols can read.' },
   { name: 'Air Normies', type: 'Gesture suite', url: 'https://air-normies.netlify.app/', cta: 'Open', desc: 'Touchless app suite: point and pinch with your fingers to control Normies tools — no keyboard, no mouse.' },
   { name: 'The Normies City', type: '3D cityscape', url: 'https://the-normies-city.vercel.app/', cta: 'Open', desc: 'Every Normie is a building in a 3D city — orbit from above, fly through, or drop into street view and walk.' },

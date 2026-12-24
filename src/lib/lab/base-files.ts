@@ -3,7 +3,7 @@ import { BRAND } from './base'
 import { defaultDesign, makeDesign, presetGrid, type KDesign } from './design'
 import { renderSvg } from './render'
 
-export const wireframeDesign = (): KDesign =>
+const wireframeDesign = (): KDesign =>
   makeDesign({
     name: 'K1N0 wireframe',
     bg: { visible: false },

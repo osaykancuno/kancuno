@@ -118,8 +118,6 @@ html[data-kl-nogl] .kl-hero { background: url(/klab/k1n0-mark.png) no-repeat rig
 @media (prefers-reduced-motion: reduce) { .kl-stage { transition: none; } }
 
 /* ── Sections ── */
-.kl-sec { padding-top: clamp(56px, 9vh, 110px); padding-bottom: 8px; }
-.kl-sec + .kl-sec { border-top: 1px solid var(--lab-line); margin-top: clamp(40px, 7vh, 80px); }
 .kl-sec__head { display: flex; flex-direction: column; gap: 12px; margin-bottom: 32px; }
 .kl-sec__head .lab-label { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .kl-h2 {

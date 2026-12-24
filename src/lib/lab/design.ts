@@ -53,11 +53,11 @@ export interface KDesign {
 }
 
 export interface KArtFx { bg: number; fx: number[]; motion: number; finish: number }
-export const ART_NONE: KArtFx = { bg: 0, fx: [0, 0, 0, 0, 0, 0, 0, 0], motion: 0, finish: 0 }
+const ART_NONE: KArtFx = { bg: 0, fx: [0, 0, 0, 0, 0, 0, 0, 0], motion: 0, finish: 0 }
 /** The on-chain speeds as Lab loop periods (seconds), Slow to Fast, as the NFT plays them */
 export const SPEED_PERIODS = [4.8, 3.2, 2.4, 1.6]
 /** A K1N0's look as the NFT's effects (centre, front left, front right = head squares 3, 5, 6) */
-export function artFromLook(l: Look): KArtFx {
+function artFromLook(l: Look): KArtFx {
   return { bg: l.fx[0], fx: [0, 0, 0, l.fx[1], 0, l.fx[2], l.fx[3], 0], motion: l.motion ?? 0, finish: l.finish ?? 0 }
 }
 /** The NFT's effects a design shows in every tool: its own (Open remix) or its K1N0 look (K1N0 mode) */
@@ -73,7 +73,7 @@ export function withArt(d: KDesign, fn: (a: KArtFx) => void): KDesign {
   return { ...d, art: a }
 }
 /** Does anything of the NFT's effects move (so the preview must animate)? */
-export const artMoves = (a: KArtFx | undefined) => !!a && (a.motion > 0 || [2, 5, 12].includes(a.bg) || a.fx.some(v => [2, 3, 4, 5, 7, 8].includes(v)))
+const artMoves = (a: KArtFx | undefined) => !!a && (a.motion > 0 || [2, 5, 12].includes(a.bg) || a.fx.some(v => [2, 3, 4, 5, 7, 8].includes(v)))
 /** Does the design move at all (the Lab's loops or the NFT's effects)? */
 export const moves = (d: KDesign) => d.anim.loops.length > 0 || artMoves(artOf(d))
 
