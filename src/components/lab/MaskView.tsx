@@ -65,7 +65,8 @@ export default function MaskView() {
     try {
       if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error(), { name: 'NotFoundError' })
       // 4:3 is the whole of a phone's sensor: the widest view, with room for the mask around the head
-      const s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: back ? 'environment' : 'user', width: { ideal: 1280 }, height: { ideal: 960 }, frameRate: { ideal: 30 } } })
+      const want: MediaTrackConstraints = { facingMode: back ? 'environment' : 'user', width: { ideal: 1280 }, height: { ideal: 960 }, frameRate: { ideal: 30 } }
+      const s = await navigator.mediaDevices.getUserMedia({ audio: false, video: want })
       const el = video.current
       if (gone.current || mine !== asked.current || !el) { s.getTracks().forEach(t => t.stop()); return }
       if (document.hidden) { s.getTracks().forEach(t => t.stop()); asleep.current = { back }; return } // the visitor left meanwhile: on again when they come back
@@ -76,6 +77,10 @@ export default function MaskView() {
       const facing = s.getVideoTracks()[0]?.getSettings().facingMode
       stage.current?.setSource({ el, w: el.videoWidth || 1280, h: el.videoHeight || 720, mirror: facing ? facing !== 'environment' : !back })
       s.getVideoTracks()[0]?.addEventListener('ended', () => { if (stream.current === s) { stop(); stage.current?.setSource(null); setMode('idle'); setError('The camera was turned off.') } })
+      if (!back) { // some phones open the front camera already enlarged: back to all it can see
+        const t = s.getVideoTracks()[0], least = (t?.getCapabilities?.() as { zoom?: { min?: number } } | undefined)?.zoom?.min, now = (t?.getSettings() as { zoom?: number } | undefined)?.zoom
+        if (least && now && now > least) t.applyConstraints({ ...want, advanced: [{ zoom: least } as MediaTrackConstraintSet] }).catch(() => undefined)
+      }
       setRear(back); setMode('live')
       navigator.mediaDevices.enumerateDevices().then(d => setCams(d.filter(x => x.kind === 'videoinput').length), () => undefined)
     } catch (e) {
@@ -85,7 +90,8 @@ export default function MaskView() {
   }, [stop, getFinder])
   const off = () => { stop(); stage.current?.setSource(null); setMode('idle'); setHint(''); setTimeout(() => main.current?.focus(), 0) }
   // the button just pressed gives its place to another one: the keyboard goes with it
-  useEffect(() => { if (mode === 'live' && document.activeElement === document.body) main.current?.focus({ preventScroll: true }) }, [mode])
+  const pressed = useRef(false) // not when the camera opened by itself
+  useEffect(() => { if (mode === 'live' && pressed.current && document.activeElement === document.body) main.current?.focus({ preventScroll: true }) }, [mode])
 
   // ── drawing ──
   useEffect(() => {
@@ -209,7 +215,7 @@ export default function MaskView() {
       if (!parts.length) throw new Error()
       const blob = new Blob(parts, { type: how.mime.split(';')[0] })
       setNote(''); setShot({ blob, url: URL.createObjectURL(blob), kind: 'clip', ext: how.ext })
-    } catch { if (!gone.current) setError('The clip could not be recorded. Try a photo.') } finally { s.recording = false; media.getTracks().forEach(t => t.stop()); if (!gone.current) setLeft(0) }
+    } catch { if (!gone.current) setError('The clip could not be recorded. Try a photo.') } finally { s.endClip(); media.getTracks().forEach(t => t.stop()); if (!gone.current) setLeft(0) }
   }
   const again = () => { sheet.current?.close(); setShot(null); if (asleep.current) void start(asleep.current.back) }
   const [note, setNote] = useState('')
@@ -231,8 +237,8 @@ export default function MaskView() {
     <section className="mk" data-mode={mode} aria-labelledby="mk-title">
       {/* no recording of the page may include what the camera shows */}
       <div className="mk-stage" data-clarity-mask="true">
-        <canvas ref={under} className="mk-under" aria-hidden="true" />
         <video ref={video} className="mk-video" playsInline muted aria-hidden="true" tabIndex={-1} />
+        <canvas ref={under} className="mk-under" aria-hidden="true" />
         <canvas ref={canvas} className="mk-canvas" data-ready={ready || undefined} role="img" tabIndex={mode === 'idle' ? 0 : -1} onKeyDown={key} aria-label={on ? `You, wearing the K1N0 mask. ${words(v)}` : `The K1N0 mask in 3D. ${words(v)}. Arrow keys turn it.`}
           onPointerDown={e => { if (mode === 'idle') { hand.current = { x: e.clientX, y: e.clientY }; e.currentTarget.setPointerCapture(e.pointerId) } }} onPointerMove={move} onPointerUp={() => { hand.current = null }} onPointerCancel={() => { hand.current = null }} />
         {failed && <div className="mk-fail" role="alert"><p>The 3D stopped, or this browser has none.</p><button type="button" className="lab-btn" onClick={() => location.reload()}>Reload</button></div>}
@@ -245,14 +251,14 @@ export default function MaskView() {
         <h1 id="mk-title" className="mk-title">K MASK</h1>
         {!on && <p className="mk-lede"><Zt>Turn on the camera and see yourself in K1N0.</Zt></p>}
       </header>
-      {on && <button type="button" className="mk-off" onClick={off}>{mode === 'live' ? 'Turn off the camera' : 'Close the photo'}</button>}
+      {on && <button type="button" className="mk-off" onClick={off} aria-label={mode === 'live' ? 'Turn off the camera' : 'Close the photo'}>{mode === 'live' ? 'Turn off' : 'Close'}</button>}
 
       <div ref={dock} className="mk-dock">
         {error && <p className="mk-error" role="alert">{error}</p>}
         <p className="mk-now" aria-hidden="true"><span>{v.c.map((c, i) => <i key={i} style={{ background: colourOf(c) }} />)}</span>{FINISHES[v.fin]}</p>
         {!on ? (
           <>
-            <button ref={main} type="button" className="lab-btn lab-btn--primary mk-go" disabled={failed || !ready || mode === 'asking'} onClick={() => void start()}>{mode === 'asking' ? 'Allow the camera…' : 'Turn on the camera'}</button>
+            <button ref={main} type="button" className="lab-btn lab-btn--primary mk-go" disabled={failed || !ready || mode === 'asking'} onClick={() => { pressed.current = true; void start() }}>{mode === 'asking' ? 'Allow the camera…' : 'Turn on the camera'}</button>
             <div className="mk-row">
               <button type="button" className="lab-btn" disabled={failed || !ready} onClick={() => wear(randomVariation(v))}>Random</button>
               <button type="button" className="lab-btn" disabled={failed || !ready} onClick={() => file.current?.click()}>Use a photo</button>

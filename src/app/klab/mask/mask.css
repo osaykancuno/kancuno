@@ -5,7 +5,7 @@
 .mk-canvas { position: relative; display: block; width: 100%; height: 100%; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; opacity: 0; transition: opacity 0.5s; }
 .mk-canvas[data-ready] { opacity: 1; }
 .mk[data-mode='idle'] .mk-canvas { cursor: grab; }
-/* from below: a photo, or the sides the camera does not reach; the camera itself; the mask on an empty canvas.
+/* from below: the camera itself; a photo, or the sides the camera does not reach; the mask on an empty canvas.
    mask3d.ts gives the video its place, so that face and mask meet */
 .mk-under { position: absolute; inset: 0; width: 100%; height: 100%; }
 .mk-video { position: absolute; left: 0; top: 0; width: 100%; height: 100%; max-width: none; object-fit: fill; opacity: 0; pointer-events: none; }

@@ -13,9 +13,13 @@ import { BAR_ANGLE, CUBE_SIZE, HEAD_POS, LEVEL } from '@/lib/world/figure'
 import { ART_FRAG, ART_FRAG_HEAD, ART_VERT, ART_VERT_HEAD, ART_VERT_WP } from '../art-shader'
 import { colourOf, ORIGINAL, type Variation } from './variation'
 
-const CM = 6.7 // one K1N0 block, in centimetres: large enough for the whole head, hair included, not only the face
-const DOWN = -7.2, OUT = 3.5 // the mask's place on the face model: its zero is between the eyes, the nose points to +z
+const CM = 7.5 // one K1N0 block, in centimetres: large enough for the whole head, hair included, not only the face
+const DOWN = -10, OUT = 3.5 // the mask's place on the face model: its zero is between the eyes, the nose points to +z
 const FOV = 63 // the camera the face model measures with
+const EYE = 70 // centimetres: from nearer than this the mask is drawn as if seen from here. A phone held in the hand
+// would swell the blocks that stand out, as a lens swells a nose
+const LEAD = 0.05 // seconds: while a face is being found in one picture the camera already shows the next
+const FRAME = 0.55 // how far the picture may step back to keep the whole mask in it
 const INK = '#0f0d0a'
 const TIP = { x: 1.5, y: 0.99, t: 0.31 } // the point of the X: half its width, where it starts, half its thickness
 const TIP_Y = TIP.y - TIP.x * Math.tan(BAR_ANGLE)
@@ -44,6 +48,7 @@ export class MaskStage {
   private room: { x: number; y: number; w: number; h: number } | null = null
   private stamp: HTMLCanvasElement | null = null
   private cut = { fw: 1, fh: 1 } // the whole of the source, in pixels of the canvas
+  private zoom = 1; private goal = 1 // the picture steps back when the face is near: 1 = it fills the canvas
   private junk: { dispose(): void }[] = []
   private source: Source | null = null
   private w = 1; private h = 1
@@ -57,6 +62,8 @@ export class MaskStage {
   private pop = 0
   /** A clip is being recorded: `under` gets everything, picture by picture */
   recording = false
+  /** The clip is over: `under` lets the camera through again */
+  endClip() { this.recording = false; this.under.getContext('2d')!.clearRect(0, 0, this.w, this.h); this.below() }
 
   constructor(private canvas: HTMLCanvasElement, private still: boolean, private under: HTMLCanvasElement) {
     const r = (this.r = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' }))
@@ -99,7 +106,7 @@ export class MaskStage {
     this.body.add(x)
     // closed behind: between one block and the next there is ink, never the face. A thin sheet, smaller than the
     // blocks that hide it: from no side may a form show that K1N0 does not have
-    const sheet = new Shape([[-1.6, 1.4], [-1.6, 2.44], [-1.0, 2.44], [-1.0, 3.24], [1.0, 3.24], [1.0, 2.44], [1.6, 2.44], [1.6, 1.4]].map(([a, b]) => new Vector2(a, b)))
+    const sheet = new Shape([[-1.34, 1.4], [-1.34, 1.6], [-1.6, 1.6], [-1.6, 2.44], [-1.0, 2.44], [-1.0, 3.24], [1.0, 3.24], [1.0, 2.44], [1.6, 2.44], [1.6, 1.6], [1.34, 1.6], [1.34, 1.4]].map(([a, b]) => new Vector2(a, b)))
     const plate = this.block(this.keep(new ExtrudeGeometry(sheet, { depth: 0.12, bevelEnabled: false })), [99, 99, 99], 7)
     plate.position.z = 0.12
     ;(plate.material as MeshStandardMaterial).envMapIntensity = 0 // the gaps stay dark
@@ -142,12 +149,13 @@ export class MaskStage {
 
   // ── what is behind ──
   // The visitor and the room are never drawn in 3D: a phone's camera may come out black there. The camera is the
-  // page's own <video>, under this canvas, which is empty but for the mask. A photo is drawn on `under`, a plain
-  // canvas below both; there the video and the mask also come together for the photos and the clips.
+  // page's own <video>, under this canvas, which is empty but for the mask. Between the two is `under`, a plain
+  // canvas: over the camera it has only the sides the picture does not reach; a photo is drawn on it whole, and
+  // there the video and the mask also come together for the photos and the clips.
   setSource(s: Source | null) {
     if (this.source?.el instanceof HTMLVideoElement) this.source.el.removeAttribute('style')
     this.source = s; this.under.width = this.w; this.under.height = this.h // nothing stays of the one before
-    this.met = false; this.seen = 9; this.held = false
+    this.met = false; this.seen = 9; this.held = false; this.zoom = this.goal = 1
     this.fit()
   }
   resize(w: number, h: number) {
@@ -161,15 +169,15 @@ export class MaskStage {
   /** The part of the canvas nothing is written on, in parts of its sides: without a camera the whole mask stays in it */
   within(x: number, y: number, w: number, h: number) { this.room = { x, y, w: Math.max(0.1, w), h: Math.max(0.1, h) } }
   /** The source covers the canvas, cut the same on both sides, but never enlarged so much that the visitor is lost:
-   *  at least four fifths of each side stay in. The 3D camera sees the same cut */
+   *  at least four fifths of each side stay in. With the face near it steps back (zoom). The 3D camera sees the same */
   private fit() {
     const s = this.source
     if (!s) { this.cam.fov = 26; this.cam.aspect = this.w / this.h; this.cam.clearViewOffset(); this.cam.updateProjectionMatrix(); return }
-    const a = this.w / s.w, b = this.h / s.h, k = Math.min(Math.max(a, b), Math.min(a, b) * 1.25), fw = s.w * k, fh = s.h * k, cw = this.w / fw, ch = this.h / fh
+    const a = this.w / s.w, b = this.h / s.h, k = Math.min(Math.max(a, b), Math.min(a, b) * 1.25) * this.zoom, fw = s.w * k, fh = s.h * k
     this.cut = { fw, fh }
-    if (s.el instanceof HTMLVideoElement) Object.assign(s.el.style, { width: `${100 / cw}%`, height: `${100 / ch}%`, left: `${(50 * (this.w - fw)) / this.w}%`, top: `${(50 * (this.h - fh)) / this.h}%`, transform: s.mirror ? 'scaleX(-1)' : 'none' })
-    if (this.under.width > 1) this.behind(this.under.getContext('2d')!)
-    this.cam.fov = FOV; this.cam.aspect = s.w / s.h
+    if (s.el instanceof HTMLVideoElement) s.el.style.transform = `scale(${((s.mirror ? -1 : 1) * fw) / this.w}, ${fh / this.h})` // from its middle
+    this.below()
+    this.cam.aspect = s.w / s.h // its lens: draw(), with every picture
     this.cam.setViewOffset(fw, fh, (fw - this.w) / 2, (fh - this.h) / 2, this.w, this.h)
     this.cam.updateProjectionMatrix()
   }
@@ -178,23 +186,30 @@ export class MaskStage {
     const s = this.source
     if (!s) return
     if (s.w !== w || s.h !== h) { s.w = w; s.h = h; this.fit() } // the phone was turned
-    if (!this.recording && (this.cut.fw < this.w - 1 || this.cut.fh < this.h - 1) && this.t - this.filled > 0.25) { this.filled = this.t; this.behind(this.under.getContext('2d')!) } // its sides
+    if (!hold && (this.cut.fw < this.w - 1 || this.cut.fh < this.h - 1) && this.t - this.filled > 0.1) this.below() // its sides
     if (!face) return
-    const m = new Matrix4().fromArray(face), p = new Vector3(), q = new Quaternion(), k = new Vector3()
+    const m = new Matrix4().fromArray(face), p = new Vector3(), q = new Quaternion(), k = new Vector3(), way = new Vector3()
     if (s.mirror) { const e = m.elements; for (const i of [1, 2, 4, 8, 12]) e[i] = -e[i] } // the same head in a mirror
     m.decompose(p, q, k)
     if (![p.x, p.y, p.z, q.w, k.x].every(Number.isFinite) || p.z > -8) return
     // it tilts with the head, but turns a little less than it: it goes on covering the head and showing its face
     const e = new Euler().setFromQuaternion(q, 'ZYX')
     e.x *= 0.7; e.y *= 0.7
-    this.toP.copy(p); this.toQ.setFromEuler(e); this.toS = k.x
+    // a head that moves fast is met where it is by now, or the chin would come out from under the mask
+    const now = performance.now(), gap = (now - this.saw) / 1000
+    if (hold || gap > 0.3) this.speed.set(0, 0, 0)
+    else this.speed.lerp(way.copy(p).sub(this.last).divideScalar(Math.max(0.016, gap)), 0.5)
+    this.saw = now; this.last.copy(p)
+    this.toP.copy(p).add(way.copy(this.speed).multiplyScalar(LEAD * MathUtils.smoothstep(this.speed.length(), 6, 20)).setZ(0).clampLength(0, 3))
+    this.toQ.setFromEuler(e); this.toS = k.x
     this.seen = 0; this.held = hold
   }
   private filled = 0
+  private saw = 0; private last = new Vector3(); private speed = new Vector3() // when, where, and how fast the face was going
   private held = false // a photo: the face stays where it was found
   get found() { return this.seen < 0.6 }
   /** The face is so close that the mask fills the picture (its blocks stand out: they look larger than its middle) */
-  get close() { return !this.held && this.found && this.met && this.wide > this.w * 0.85 }
+  get close() { return !this.held && this.found && this.met && this.wide > this.w * 0.9 }
   private wide = 0
   /** Turned by hand, while there is no face */
   turn(dx: number, dy: number) { this.spin.y += dx * 0.008; this.spin.x = MathUtils.clamp(this.spin.x + dy * 0.008, -0.8, 0.8) }
@@ -233,20 +248,24 @@ export class MaskStage {
     }
     this.pop = Math.max(0, this.pop - dt * 3.4)
     const pop = 1 + Math.sin(this.pop * Math.PI) * 0.09
-    this.mask.position.copy(this.pos); this.mask.quaternion.copy(this.quat); this.mask.scale.setScalar(this.scale * pop)
+    // seen from no nearer than EYE, as large as it was: a narrower lens from further away
+    const near = on ? Math.min(1, -this.pos.z / EYE) : 1, at3 = this.mask.position.set(this.pos.x, this.pos.y, this.pos.z / near)
+    if (on) { this.cam.fov = MathUtils.radToDeg(2 * Math.atan(Math.tan(MathUtils.degToRad(FOV / 2)) * near)); this.cam.updateProjectionMatrix() }
+    this.mask.quaternion.copy(this.quat); this.mask.scale.setScalar(this.scale * pop)
     // the light goes with the mask, almost all the way: whichever way a head turns, the black blocks stay as clear
     // from one another as on the original K1N0
     const lit = new Quaternion().slerp(this.quat, 0.88), from = new Vector3(-7, 4.9, 18).applyQuaternion(lit)
-    this.key.target.position.copy(this.pos); this.key.position.copy(this.pos).addScaledVector(from, 2.2)
+    this.key.target.position.copy(at3); this.key.position.copy(at3).addScaledVector(from, 2.2)
     this.art.uLd.value.copy(from).normalize()
     this.scene.environmentRotation.setFromQuaternion(lit.invert())
     // how large one block is on the screen: the styles' patterns grow with it
     const full = this.cam.view?.enabled ? this.cam.view.fullHeight : this.h
-    const px = (CM * this.scale * full) / (2 * Math.tan(MathUtils.degToRad(this.cam.fov / 2)) * Math.max(8, -this.pos.z))
+    const px = (CM * this.scale * full) / (2 * Math.tan(MathUtils.degToRad(this.cam.fov / 2)) * Math.max(8, -at3.z))
     this.wide = (px * this.size.x) / CM
     this.art.uPx.value = Math.max(0.8, px / 11.5)
-    const at = this.pos.clone().project(this.cam)
+    const at = at3.clone().project(this.cam)
     this.art.uAt.value.set((at.x * 0.5 + 0.5) * this.w, (at.y * 0.5 + 0.5) * this.h)
+    if (on && this.found && this.met) this.frame(dt, px / CM)
 
     const r = this.r
     if (this.fin === 7) { // Pixel: the mask alone, drawn small and shown large
@@ -259,6 +278,19 @@ export class MaskStage {
     r.clearDepth()
     if (this.fin === 7) r.render(this.front, this.flat); else r.render(this.scene, this.cam)
   }
+  /** Keeps the whole mask in the picture, with some of the room around it, however near the phone is held: the
+   *  picture steps back, gently, and only when it is worth it. px: the canvas's pixels in a centimetre */
+  private frame(dt: number, px: number) {
+    const c = this.mid.clone().multiplyScalar(this.scale).applyQuaternion(this.quat).add(this.mask.position).project(this.cam)
+    const wide = (px * this.size.x) / this.w, high = (px * this.size.y) / this.h
+    const need = Math.max(wide / 0.58, high / 0.62, (Math.abs(c.x) + wide) / 0.96, (Math.abs(c.y) + high) / 0.96) / this.zoom
+    const to = MathUtils.clamp(1 / need, FRAME, 1)
+    if (Math.abs(to - this.goal) > 0.05 || (to === 1 && this.goal > 0.95)) this.goal = to
+    if (this.zoom === this.goal) return
+    this.zoom += (this.goal - this.zoom) * (this.held || this.still ? 1 : 1 - Math.exp(-dt * (this.goal < this.zoom ? 7 : 2.5))) // back at once, near again without hurry
+    if (Math.abs(this.goal - this.zoom) < 0.002) this.zoom = this.goal
+    this.fit()
+  }
   /** What the visitor sees, in one picture: what is behind, the mask, the signature */
   private compose(c: HTMLCanvasElement, sign: boolean) {
     const g = c.getContext('2d')!
@@ -266,22 +298,54 @@ export class MaskStage {
     g.drawImage(this.canvas, 0, 0)
     if (sign) this.mark(g)
   }
+  /** `under`, while no clip is being recorded: a photo whole, or only the sides of the camera's picture */
+  private below() {
+    const g = this.under.getContext('2d')!, s = this.source
+    if (this.recording || !s || this.under.width < 2) return
+    this.filled = this.t
+    if (!(s.el instanceof HTMLVideoElement)) { this.behind(g); return }
+    g.clearRect(0, 0, this.w, this.h)
+    this.sides(g, s)
+  }
   private behind(g: CanvasRenderingContext2D) {
     const s = this.source, { fw, fh } = this.cut, { w, h } = this
     if (!s) return
-    const x = (w - fw) / 2, y = (h - fh) / 2
-    if (x > 0.5 || y > 0.5) { // where the picture does not reach: itself again, soft and dark
-      const t = (this.tiny ??= Object.assign(document.createElement('canvas'), { width: 24, height: 24 })), k = Math.max(w, h)
-      t.getContext('2d')!.drawImage(s.el, 0, 0, 24, 24)
-      g.imageSmoothingEnabled = true; g.drawImage(t, (w - k) / 2, (h - k) / 2, k, k)
-      g.fillStyle = 'rgba(15,13,10,.5)'; g.fillRect(0, 0, w, h)
-    }
+    g.fillStyle = INK; g.fillRect(0, 0, w, h)
     g.save()
     if (s.mirror) { g.translate(w, 0); g.scale(-1, 1) }
-    g.drawImage(s.el, x, y, fw, fh)
+    g.drawImage(s.el, (w - fw) / 2, (h - fh) / 2, fw, fh)
     g.restore()
+    this.sides(g, s)
   }
-  private tiny: HTMLCanvasElement | null = null
+  /** Where the picture does not reach, the room goes on out of focus: the picture itself, very small, turned over
+   *  at each of its edges. Its middle is open, with soft borders, and lets the sharp picture through */
+  private sides(g: CanvasRenderingContext2D, s: Source) {
+    const { w, h } = this, { fw, fh } = this.cut, x = (w - fw) / 2, y = (h - fh) / 2
+    if (x < 0.5 && y < 0.5) return
+    const [mid, dot, all, hole] = (this.tiny ??= [0, 1, 2, 3].map(() => document.createElement('canvas').getContext('2d')!))
+    const size = (c: CanvasRenderingContext2D, side: number, a: number, b: number) => { const k = side / Math.max(a, b), W = Math.max(1, Math.round(a * k)), H = Math.max(1, Math.round(b * k)); if (c.canvas.width !== W || c.canvas.height !== H) { c.canvas.width = W; c.canvas.height = H } c.imageSmoothingQuality = 'high'; return [W, H] }
+    const [mw, mh] = size(mid, 120, fw, fh), [dw, dh] = size(dot, 18, fw, fh), [W, H] = size(all, 160, w, h); size(hole, 160, w, h)
+    mid.drawImage(s.el, 0, 0, mw, mh)
+    dot.drawImage(mid.canvas, 0, 0, dw, dh)
+    const k = W / w, pw = fw * k, ph = fh * k
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+      const flip = (i !== 0) !== s.mirror, sw = i ? pw * 2.5 : pw, sh = j ? ph * 2.5 : ph // drawn long: only what is by the edge, never the face again
+      all.setTransform(flip ? -sw : sw, 0, 0, j ? -sh : sh, W / 2 + i * (pw / 2 + sw / 2) + (flip ? sw : -sw) / 2, H / 2 + j * (ph / 2 + sh / 2) + (j ? sh : -sh) / 2)
+      all.drawImage(dot.canvas, 0, 0, 1, 1)
+    }
+    all.setTransform(1, 0, 0, 1, 0, 0)
+    const soft = 0.09 * Math.min(pw, ph), fade = (a: number, b: number, side: number, gap: boolean) => {
+      const f = a ? hole.createLinearGradient(W / 2 - side / 2, 0, W / 2 + side / 2, 0) : hole.createLinearGradient(0, H / 2 - side / 2, 0, H / 2 + side / 2), e = gap ? Math.min(0.5, b / side) : 0
+      f.addColorStop(0, gap ? 'rgba(0,0,0,0)' : '#000'); f.addColorStop(e, '#000'); f.addColorStop(1 - e, '#000'); f.addColorStop(1, gap ? 'rgba(0,0,0,0)' : '#000')
+      return f
+    }
+    hole.globalCompositeOperation = 'copy'; hole.fillStyle = fade(1, soft, pw, x >= 0.5); hole.fillRect(0, 0, W, H)
+    hole.globalCompositeOperation = 'destination-in'; hole.fillStyle = fade(0, soft, ph, y >= 0.5); hole.fillRect(0, 0, W, H)
+    all.globalCompositeOperation = 'destination-out'; all.drawImage(hole.canvas, 0, 0); all.globalCompositeOperation = 'source-over'
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'
+    g.drawImage(all.canvas, 0, 0, w, h)
+  }
+  private tiny: CanvasRenderingContext2D[] | null = null
   /** The signature on photos and clips: whoever sees one knows where to get the mask */
   private mark(to: CanvasRenderingContext2D) {
     const w = 590, h = 112
