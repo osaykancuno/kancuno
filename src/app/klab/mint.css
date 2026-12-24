@@ -1,6 +1,6 @@
 /* "Reveal this K1N0" (MintDialog.tsx): the dialog, the check next to every design, the colour slots */
-/* Mint this K: one dialog, one button that moves forward */
 .mint {
+  margin: auto; /* in the middle: the page's reset takes the browser's own away */
   width: min(860px, calc(100vw - 32px));
   max-height: calc(100dvh - 32px);
   padding: 0;

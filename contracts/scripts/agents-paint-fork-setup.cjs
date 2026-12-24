@@ -17,7 +17,6 @@ async function main() {
   await network.provider.request({ method: 'hardhat_impersonateAccount', params: [os] })
   await network.provider.request({ method: 'hardhat_setBalance', params: [os, '0x1000000000000000000'] })
   const owner = await ethers.getSigner(os)
-  const block = await ethers.provider.getBlockNumber() + 1
   const pass = await dep('MockPass721')
   const redeem = await dep('KLabPassRedeem', KLAB, await at(pass), false, ADAPTER)
   const art = await dep('KLabPaintArt')
@@ -51,6 +50,6 @@ async function main() {
   const edition = await publish('Night Garden', stripes(2, 4, 23), ETH('0.01'), 50)
   await (await paint.connect(holder).applySkin(4334, edition, ETH('0.002'), { value: ETH('0.012') })).wait()
   console.log(`# holder ${holder.address} · artist ${artist.address} · buyer ${buyer.address}`)
-  console.log(`NEXT_PUBLIC_KLAB_CHAIN_ID=31337\nNEXT_PUBLIC_KLAB_ADDRESS=${KLAB}\nNEXT_PUBLIC_KLAB_PAINT=${await at(paint)}\nNEXT_PUBLIC_KLAB_PASS=${await at(pass)},${await at(redeem)},${block}`)
+  console.log(`NEXT_PUBLIC_KLAB_CHAIN_ID=31337\nNEXT_PUBLIC_KLAB_ADDRESS=${KLAB}\nNEXT_PUBLIC_KLAB_PAINT=${await at(paint)}\nNEXT_PUBLIC_KLAB_PASS=${await at(pass)},${await at(redeem)}`)
 }
 main().catch(e => { console.error(e); process.exit(1) })

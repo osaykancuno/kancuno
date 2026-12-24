@@ -19,33 +19,23 @@ const CHAINS: Record<number, { name: string; hex: string; explorer: string; open
     opensea: 'http://127.0.0.1:8545',
     rpcs: ['http://127.0.0.1:8545'],
   },
-  11155111: {
-    name: 'Sepolia (test)',
-    hex: '0xaa36a7',
-    explorer: 'https://sepolia.etherscan.io',
-    opensea: 'https://testnets.opensea.io/assets/sepolia',
-    rpcs: ['https://ethereum-sepolia-rpc.publicnode.com', 'https://rpc.sepolia.org'],
-  },
 }
 
-// The KLab contract. Empty until it is deployed: the Lab then shows "Mint opens soon".
-// After the deploy, put its address here (or in NEXT_PUBLIC_KLAB_ADDRESS).
+// The KLab contract (NEXT_PUBLIC_KLAB_ADDRESS: another one, for tests)
 const DEPLOYED: Record<number, string> = {
   1: '0x25c8518e54b7cbb6cfe16d11bda5d543fb9e397f', // THE K.LAB (K1N0), deployed 2026-11-18; v1 (0x7d4bcc60eea0d7162dd127fcafcf4cc3795c4dc3) is closed and retired
-  11155111: '0x0e8ae80b24eb212fc9e7232f53fb726af561dfd9', // test deployment of v2 with extensions (2026-11-18, before the K1N0 rename), owner: a throwaway test wallet
 }
 
 // The K1N0 Pass: minted on an OpenSea drop, revealed here into a K1N0 of the holder's design by
 // KLabPassRedeem (a KLab extension). Empty until the drop and the redeem contract exist: the Lab
-// then says the pass is coming soon. `fromBlock` = the block the pass contract was deployed in
-// (where the search for a holder's passes starts); `drop` = the OpenSea drop page.
-interface PassConfig { pass: string; redeem: string; is1155: boolean; passId1155?: number; fromBlock: number; drop: string }
+// then says the pass is coming soon. `drop` = the OpenSea drop page.
+interface PassConfig { pass: string; redeem: string; is1155: boolean; passId1155?: number; drop: string }
 const PASS_DEPLOYED: Record<number, PassConfig> = {}
 const PASS_ENV: PassConfig | null = (() => {
-  // a local or test setup: NEXT_PUBLIC_KLAB_PASS="pass,redeem,fromBlock"
-  const [pass, redeem, from] = (process.env.NEXT_PUBLIC_KLAB_PASS || '').toLowerCase().split(',')
+  // a local or test setup: NEXT_PUBLIC_KLAB_PASS="pass,redeem"
+  const [pass, redeem] = (process.env.NEXT_PUBLIC_KLAB_PASS || '').toLowerCase().split(',')
   return /^0x[0-9a-f]{40}$/.test(pass ?? '') && /^0x[0-9a-f]{40}$/.test(redeem ?? '')
-    ? { pass, redeem, is1155: false, fromBlock: Number(from) || 0, drop: '' } : null
+    ? { pass, redeem, is1155: false, drop: '' } : null
 })()
 
 export const KLAB = {
