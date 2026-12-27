@@ -627,17 +627,6 @@ a:hover .k-arrow { transform: translate(2px, -2px); }
   letter-spacing: -0.02em;
 }
 .k-exp-desc { font-size: 15px; line-height: 1.5; color: var(--k-cream-70); }
-/* Mint window of the featured experiment: filled in the browser, worded for "now" */
-.k-exp-mint,
-.k-dmint {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--k-pink);
-}
-.k-dmint { font-size: 12px; margin: -2px 0 14px; }
 .k-exp-cta {
   align-self: flex-start;
   margin-top: 4px;
@@ -991,6 +980,7 @@ a:hover .k-arrow { transform: translate(2px, -2px); }
   transition: color 0.3s;
 }
 .k-dlink:hover { color: var(--k-pink); }
+.k-dlink:has(+ .k-dlink) { margin-right: 22px; }
 .k-dfeature {
   display: flex;
   flex-direction: column;
@@ -1225,7 +1215,7 @@ a:hover .k-arrow { transform: translate(2px, -2px); }
   .k-brand { padding: 7px; margin: -7px; }
   .k-pill, .k-handle, .k-tab { min-height: 44px; }
   .k-bar-arrows button { min-width: 44px; min-height: 44px; }
-  .k-dlink { padding-block: 10px; }
+  .k-dlink { padding-block: 11px; }
 }
 
 /* an address that leads nowhere (not-found.tsx) */

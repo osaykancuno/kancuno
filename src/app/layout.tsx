@@ -106,9 +106,9 @@ const JSON_LD = {
       alternateName: 'Side quest 002',
       url: 'https://notfungibleavatars.party/',
       description:
-        'Nobody is fungible. A pixel-art party game with its own collection on Ethereum: run through six places in first person, ' +
-        'pick the one who pulled the rug out of a crowd of look-alikes and mint them. Up to 10,000 Avatars, one per run on THE WALL ARCADE by SuperRare; ' +
-        'traits, picture and live show are entirely on-chain. Mint window: 27 November to 24 December 2026, midnight Lisbon time. Made for THE WALL ARCADE at NFC Summit 2027, a tribute to NFC Lisbon. ' +
+        'Nobody is fungible. A pixel-art party game with its own collection on Ethereum: run through six places in first person ' +
+        'and pick the one who pulled the rug out of a crowd of look-alikes. One Avatar per run, earned by playing on THE WALL ARCADE by SuperRare from 27 November to 24 December 2026; ' +
+        'traits, picture and live show are entirely on-chain. Made for THE WALL ARCADE at NFC Summit 2027, a tribute to NFC Lisbon. ' +
         'A side quest by Osay Kancuno, from a series of on-chain and off-chain experiments.',
       genre: ['Party game', 'Pixel art'],
       gamePlatform: 'Web browser',

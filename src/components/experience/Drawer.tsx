@@ -10,7 +10,6 @@ import { LAB_NEXT, LAB_TOOLS } from '@/lib/lab/tools'
 import { ONCHAIN, PASS } from '@/lib/lab/chain/config'
 import type { DrawerKey } from './Chapters'
 import Sentences from './Sentences'
-import MintWindow from './MintWindow'
 
 const TITLES: Record<Exclude<DrawerKey, 'works'>, string> = {
   klab: 'THE K.LAB',
@@ -101,7 +100,6 @@ function Body({ k, community }: { k: DrawerKey; community: Community }) {
             </a>
             <p className="k-dmono">{e.code} · {e.kind} · {e.status}</p>
             <h3 className="k-dexp-name">{e.name}</h3>
-            {e.mint && <p className="k-dmint"><MintWindow mint={e.mint} /></p>}
             <p className="k-dtext"><Sentences text={`${e.tagline} ${e.desc}`} /></p>
             <ul className="k-dfeatures">
               {e.features.map(f => <li key={f}>{f}</li>)}

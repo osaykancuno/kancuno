@@ -82,8 +82,6 @@ export interface Experiment {
   // focus = CSS object-position of the 6:1 banner crop on the card
   image: { src: string; width: number; height: number; alt: string; focus?: string }
   extra?: { label: string; url: string }[] // further links shown in the drawer
-  // A mint with an opening and a closing time (ISO, UTC): MintWindow picks the label for "now"
-  mint?: { opens: string; closes: string; label: Record<'soon' | 'open' | 'closed', string> }
 }
 
 // The card features EXPERIMENTS[0] (JAMVERSE leads); the series track lists every one in order
@@ -113,32 +111,21 @@ export const EXPERIMENTS: Experiment[] = [
     kind: 'On-chain',
     status: 'Live',
     tagline: 'Nobody is fungible.',
-    desc: 'A pixel-art party game with its own collection on Ethereum. Somebody pulled the rug at the party: run through six places in first person, pick them out of a crowd of look-alikes and mint the one you caught.',
+    desc: 'A pixel-art party game with its own collection on Ethereum. Somebody pulled the rug at the party: run through six places in first person and pick them out of a crowd of look-alikes.',
     features: [
       'Six places and 16 roles: bump into the wrong people and they end up on the Wall of Shame.',
-      'The rooftop chase at the end is the person you mint, with its role, look, moment, expression, item and tier.',
-      'Four tiers, from Common to Legendary: Legendary needs all six levels with a full phone bar.',
+      'Every Avatar is the person a player caught in the last rooftop chase, with its role, look, moment, expression, item and tier.',
+      'Four tiers, from Common to Legendary: Legendary took all six levels with a full phone bar.',
       'Traits, picture and live show are entirely on-chain, with no server and no IPFS behind them.',
-      'Up to 10,000 Avatars, one per run on THE WALL ARCADE by SuperRare, after a 30-second trial run.',
+      'One Avatar per run, earned by playing on THE WALL ARCADE by SuperRare from 27 November to 24 December 2026.',
       'Made for THE WALL ARCADE at NFC Summit 2027, a tribute to NFC Lisbon.',
     ],
     url: LINKS.notFungibleAvatars,
     cta: 'Join the party',
     image: { src: '/experiments/notfungibleavatars.png', width: 1200, height: 630, alt: 'Not Fungible Avatars: pixel people at a party in Lisbon, each one different', focus: '50% 18%' },
     extra: [
-      { label: 'How to mint', url: 'https://notfungibleavatars.party/mint/' },
       { label: 'Contract on Etherscan', url: 'https://etherscan.io/address/0xf658cfa510d8daa57179347770f3b7901af1199d' },
     ],
-    // Opens Friday 27 November, 4 pm in Lisbon (WET = UTC in winter); closes at the end of 24 December, Lisbon time
-    mint: {
-      opens: '2026-11-27T16:00:00Z',
-      closes: '2026-12-25T00:00:00Z',
-      label: {
-        soon: 'Mint opens Fri 27 Nov · 4 pm Lisbon · until 24 Dec',
-        open: 'Mint open · closes 24 Dec',
-        closed: 'Mint closed on 24 Dec',
-      },
-    },
   },
 ]
 

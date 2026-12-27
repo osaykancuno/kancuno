@@ -1,6 +1,5 @@
 import BuildTeaser from '../BuildTeaser'
 import Sentences from './Sentences'
-import MintWindow from './MintWindow'
 import { useRef, useState } from 'react'
 import Image from 'next/image'
 import {
@@ -109,7 +108,6 @@ export function ExperimentsChapter({ onOpen }: ChapterProps) {
         </span>
         <span className="k-exp-name">{exp.name}</span>
         <span className="k-exp-desc">{exp.tagline} <span className="k-hide-sm">{exp.desc.split('. ')[0]}.</span></span>
-        {exp.mint && <MintWindow mint={exp.mint} className="k-exp-mint" />}
         <span className="k-exp-cta">{exp.cta} <Arrow /></span>
       </a>
       <div className="k-actions k-exp-foot">

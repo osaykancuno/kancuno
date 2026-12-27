@@ -38,9 +38,8 @@ export default function Home() {
         </p>
         <p>
           Side quest 002, on-chain, live: <a href="https://notfungibleavatars.party/">Not Fungible Avatars</a>, a pixel-art party game with its own collection on Ethereum.
-          Somebody pulled the rug at the party: run through six places in first person, pick them out of a crowd of look-alikes and mint the one you caught.
-          Up to 10,000 Avatars, one per run on THE WALL ARCADE by SuperRare; traits, picture and live show are entirely on-chain. Nobody is fungible.
-          Mint window: 27 November to 24 December 2026, midnight Lisbon time.
+          Somebody pulled the rug at the party: run through six places in first person and pick them out of a crowd of look-alikes.
+          One Avatar per run, earned by playing on THE WALL ARCADE by SuperRare from 27 November to 24 December 2026; traits, picture and live show are entirely on-chain. Nobody is fungible.
         </p>
         <h2>Community work</h2>
         <p>
