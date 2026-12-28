@@ -1,4 +1,4 @@
-// K Canvas in 3D: the clay K1N0 of the Lab (same blocks, light and shadow), its black base turned
+// Kanvas in 3D: the clay K1N0 of the Lab (same blocks, light and shadow), its black base turned
 // white and dressed in the drawing's texture (atlas.ts). The artist turns it, zooms on a part and
 // paints right on it: a pointer ray finds the surface, the brush becomes dabs on every face it
 // reaches. Browser-only: import it dynamically (it pulls in three.js).

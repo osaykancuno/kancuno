@@ -1,4 +1,4 @@
-// K Canvas: the skin of K1N0's black base, laid flat. Every face of the X and of the four black head
+// Kanvas: the skin of K1N0's black base, laid flat. Every face of the X and of the four black head
 // blocks that can be seen (all but the bottoms) gets its own rectangle in one texture, at the same
 // pixel density, so a brush keeps its size on every face. The 3D view paints into it (k3paint.ts).
 // Plain numbers only (no three.js), so the 2D engine can use it.

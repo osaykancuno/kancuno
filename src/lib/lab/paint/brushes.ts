@@ -1,4 +1,4 @@
-// K Canvas brushes: stamp-based, like the drawing apps of tablets. A stroke lays dabs into a
+// Kanvas brushes: stamp-based, like the drawing apps of tablets. A stroke lays dabs into a
 // stroke buffer (flow builds up inside it), then the buffer joins the layer at the brush opacity,
 // so a marker never darkens where it crosses itself, while an airbrush builds up by flow.
 

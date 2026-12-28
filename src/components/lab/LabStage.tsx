@@ -5,8 +5,12 @@
 // move K1N0 from sketch to chain. The page stays fully readable without it (no WebGL, reduced motion).
 import { useEffect, useRef, useState } from 'react'
 import type { LabStage as Stage, Trick } from '@/lib/lab/stage'
+import { TITLE_MS } from './BlockTitle'
 
 const MOTION_KEY = 'klab:motion'
+// the words first: starting the 3D world takes a phone a second or more, and meanwhile nothing else is drawn. It waits for
+// the page to be on screen and for its title to build itself (at once with reduced motion)
+const wordsFirst = (still: boolean) => new Promise<void>(ok => requestAnimationFrame(() => setTimeout(ok, still ? 0 : TITLE_MS + 50)))
 
 export default function LabStage() {
   const ref = useRef<HTMLCanvasElement>(null)
@@ -34,7 +38,7 @@ export default function LabStage() {
       offs.push(() => t.removeEventListener(type, fn as EventListener, opts))
     }
 
-    import('@/lib/lab/stage').then(({ createStage, STATIONS }) => {
+    wordsFirst(mq.matches).then(() => import('@/lib/lab/stage')).then(({ createStage, STATIONS }) => {
       if (!alive) return
       const mobile = window.matchMedia('(max-width: 900px), (pointer: coarse)').matches
       stage = createStage(canvas, { mobile, reduced: mq.matches && saved !== 'on' })

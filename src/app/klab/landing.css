@@ -61,6 +61,10 @@
 }
 .kl-hero__title span { display: block; }
 .kl-hero__title span + span { color: var(--k-yellow); }
+/* a word of the title while it builds itself (BlockTitle): the word holds the place, its glyphs are drawn over it */
+.bt { position: relative; display: inline-block; font-style: normal; }
+.bt[data-glyphs] { -webkit-text-fill-color: transparent; text-shadow: none; }
+.bt[data-glyphs]::before { content: attr(data-glyphs); position: absolute; left: 0; top: 0; white-space: pre; -webkit-text-fill-color: currentColor; text-shadow: 0 6px 40px rgba(15, 13, 10, 0.8); }
 .kl-lead {
   margin-top: 24px;
   max-width: 34em;

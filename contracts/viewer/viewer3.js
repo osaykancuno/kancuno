@@ -12,7 +12,7 @@
 // preview of what its holder can do: a look (any effect, motion, finish, speed and view, by the same rule
 // as the Lab), and often K PAINT, the X and the black blocks painted with the three block colours in a new
 // combination. Nothing is saved. "Keep" opens the token's page on k1n0.art in a new tab, where only the
-// holder keeps a look (gas only) and paints it in K Canvas; where the frame allows no new tab (OpenSea's
+// holder keeps a look (gas only) and paints it in Kanvas; where the frame allows no new tab (OpenSea's
 // sandbox="allow-scripts"), it copies that link instead.
 // Without a token id (the site's own previews) there is no mark: the piece is as before.
 (() => {
@@ -78,7 +78,7 @@
   // ── geometry: position, normal, local (-1..1), colour, slot (-1 the X, -.5 black block, 1 centre, 2/3 front, -2 floor, -3 rain), rain phase
   const V = [], L = 16
   const F = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]
-  // a clay block: rounded edges of radius rd, as the site's tools (K Canvas: 0.1 the X, 0.085 the head);
+  // a clay block: rounded edges of radius rd, as the site's tools (Kanvas: 0.1 the X, 0.085 the head);
   // every face is a grid, each point pulled onto the rounded box, with a smooth normal
   function box(cx, cy, cz, sx, sy, sz, ry, c, slot, rain, rd, part = -1) {
     const cs = Math.cos(ry), sn = Math.sin(ry), rot = (x, z) => [x * cs + z * sn, -x * sn + z * cs]
@@ -103,7 +103,7 @@
   }
   const FC = 0.56, A = 47.5 * Math.PI / 180, STEP = 1.24, R = 0.82, Fr = 1.22, LV = [0.4, 0.5, 0.62]
   // the two bars cross at the same height: the first sits a hair lower, so where they overlap the second one's
-  // top (and its paint) always shows, as in the image (it draws the second bar last) and in K Canvas: no flicker
+  // top (and its paint) always shows, as in the image (it draws the second bar last) and in Kanvas: no flicker
   ;[A, -A].forEach((a, i) => box(0, i ? 0.35 : 0.346, FC, 3.62, 0.62, 1, a, INK, -1, 0, .1, i))
   let bp = 2 // the black head blocks are base parts 2-5
   ;[[-STEP / 2, Fr + R * 2, 0, -1], [STEP / 2, Fr + R * 2, 0, -1], [-STEP, Fr + R, 1, -1], [0, Fr + R, 1, 1], [STEP, Fr + R, 1, -1], [-STEP / 2, Fr, 2, 2], [STEP / 2, Fr, 2, 3]]
@@ -120,7 +120,7 @@
 
   // ── shaders: fx = effects of background, centre, front left, front right; mf = motion, finish of the
   // whole K1N0; k1-k3 its own colours (the finishes light the X and the black blocks with them only; with K
-  // PAINT the base is the painting: finishes 5 and 6 never recolour it, its ink stays ink, as K Canvas shows it) ──
+  // PAINT the base is the painting: finishes 5 and 6 never recolour it, its ink stays ink, as Kanvas shows it) ──
   const vs = `attribute vec3 p,n,l,c;attribute float s,r;attribute vec2 uv;varying vec2 vu;uniform mat4 vp;uniform vec4 fx;uniform vec2 mf,rs;uniform float t,sh,gh,px;uniform vec3 ld;
 varying vec3 vn,vl,vc,vw;varying float vs;
 float ef(float s){return s<0.?0.:s<1.5?fx.y:s<2.5?fx.z:fx.w;}
@@ -260,7 +260,7 @@ float f=smoothstep(fog.x,fog.y,distance(vw,eye));gl_FragColor=vec4(mix(k,fb,f),1
       const pn = s => NAME[b[s]], paint = CP[0] && CP[1] ? (CP[0] === CP[1] ? `painted ${pn(CP[0])}` : `X ${pn(CP[0])}, blocks ${pn(CP[1])}`) : CP[0] ? `X ${pn(CP[0])}` : CP[1] ? `blocks ${pn(CP[1])}` : ''
       p.querySelector('.d').textContent = [BGFX[FX[0]], FIN[FI], MOT[MO], paint && `K PAINT: ${paint}`].filter(Boolean).join(' · ')
       p.querySelector('.u').value = url; p.querySelector('.u').hidden = true
-      p.querySelector('.n').textContent = CP[0] || CP[1] ? 'A preview. Only the holder can keep the look and paint the base (K Canvas) on-chain.' : 'A preview. Only the holder can keep it on-chain.'
+      p.querySelector('.n').textContent = CP[0] || CP[1] ? 'A preview. Only the holder can keep the look and paint the base (Kanvas) on-chain.' : 'A preview. Only the holder can keep it on-chain.'
     }
   }
   function wake() { document.body.classList.remove('i'); clearTimeout(idle); idle = setTimeout(() => K.contains(document.activeElement) || document.body.classList.add('i'), K.querySelector('.p').hidden ? 2600 : 7000) }

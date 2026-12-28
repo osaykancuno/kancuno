@@ -1,4 +1,4 @@
-// K Canvas: the names, settings and small colour helpers its parts share.
+// Kanvas: the names, settings and small colour helpers its parts share.
 import type { KDesign } from '@/lib/lab/design'
 import type { Brush } from '@/lib/lab/paint/brushes'
 import type { Colours } from '@/lib/lab/onchain'

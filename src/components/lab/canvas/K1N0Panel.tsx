@@ -1,5 +1,5 @@
 'use client'
-// K Canvas: which K1N0 is painted (K PAINT), or the background and block colours (the free canvas).
+// Kanvas: which K1N0 is painted (K PAINT), or the background and block colours (the free canvas).
 import Link from 'next/link'
 import { Zt } from '../Zt'
 import { Section } from '../controls'

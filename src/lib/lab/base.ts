@@ -9,7 +9,7 @@ export const CENTER = 50
 // Head squares, back row first (draw order). Colour roles map to the default palette.
 export const HEAD_W = 11
 export const HEAD_H = 10
-// Soft corners of the head blocks: the clay K1N0 is shaped, never sharp-cornered (as K Canvas and the 3D)
+// Soft corners of the head blocks: the clay K1N0 is shaped, never sharp-cornered (as Kanvas and the 3D)
 export const HEAD_R = 1.6
 export const HEAD = [
   { x: 38.5, y: 23, row: 0 },

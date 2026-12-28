@@ -52,10 +52,10 @@ const FACES = [
   [[2, 6, 7, 3], [0, 1, 0]], [[0, 1, 5, 4], [0, -1, 0]],
   [[1, 3, 7, 5], [0, 0, 1]], [[0, 4, 6, 2], [0, 0, -1]],
 ]
-// clay blocks (rounded edges like the site's tools, K Canvas: rd 0.1 the X, 0.085 the head): every
+// clay blocks (rounded edges like the site's tools, Kanvas: rd 0.1 the X, 0.085 the head): every
 // visible face is drawn inset by about half rd, with soft corners (see STROKE), over an underlay (the block's outline, rounded)
 // in the shade of the rounded edge, so the edges read as a bevel at any size
-// K PAINT (update 6): the frame of each face of the black base, as in K Canvas (src/lib/lab/paint/atlas.ts
+// K PAINT (update 6): the frame of each face of the black base, as in Kanvas (src/lib/lab/paint/atlas.ts
 // FRAMES): its local normal → [frame index, u, v]; the bottom is never painted
 const PFRAMES = [[[0, 1, 0], 0, [1, 0, 0], [0, 0, -1]], [[0, 0, 1], 1, [1, 0, 0], [0, 1, 0]], [[0, 0, -1], 2, [-1, 0, 0], [0, 1, 0]],
   [[1, 0, 0], 3, [0, 0, -1], [0, 1, 0]], [[-1, 0, 0], 4, [0, 0, 1], [0, 1, 0]]]

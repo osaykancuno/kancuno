@@ -166,7 +166,7 @@ function KinSide({ kin, gallery, mine, works, go, onSkins }: Side<{ kin: Kin }>)
         {own ? (
           <>
             {KPAINT.live && !!gallery.skins?.length && <button type="button" className="lab-btn lab-btn--primary ku-work__go" onClick={() => { mine.choose(kin.id); onSkins() }}>Give it a skin</button>}
-            <div className="lab-row"><Link className="lab-btn" href={`/token?id=${kin.id}`}>Change its look</Link>{KPAINT.live && <Link className="lab-btn" href="/canvas">Paint it</Link>}</div>
+            <div className="lab-row"><Link className="lab-btn" href={`/token?id=${kin.id}`}>Change its look</Link>{KPAINT.live && <Link className="lab-btn" href="/kanvas">Paint it</Link>}</div>
           </>
         ) : (
           <>

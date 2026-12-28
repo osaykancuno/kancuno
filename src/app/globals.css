@@ -2,6 +2,15 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ── Before the fonts arrive ─────────────────────────────────────────────────
+   next/font gives Archivo a fallback as wide as its normal width. The titles use its wide cuts, up to 46%
+   wider: they had one line less until Archivo came, then the page jumped. These are as wide as those cuts
+   (measured on the titles), and the labels' fallback has the same step as JetBrains Mono. */
+@font-face { font-family: 'Archivo Fallback'; src: local('Arial'), local('Roboto'), local('Roboto-Regular'); font-stretch: 108% 113%; size-adjust: 123%; ascent-override: 71.4%; descent-override: 17.1%; line-gap-override: 0%; }
+@font-face { font-family: 'Archivo Fallback'; src: local('Arial'), local('Roboto'), local('Roboto-Regular'); font-stretch: 114% 120%; size-adjust: 134%; ascent-override: 65.5%; descent-override: 15.7%; line-gap-override: 0%; }
+@font-face { font-family: 'Archivo Fallback'; src: local('Arial'), local('Roboto'), local('Roboto-Regular'); font-stretch: 121% 125%; size-adjust: 144%; ascent-override: 61%; descent-override: 14.6%; line-gap-override: 0%; }
+@font-face { font-family: 'Mono Fallback'; src: local('Menlo'), local('Menlo-Regular'), local('Courier New'), local('CourierNewPSMT'), local('Roboto Mono'); ascent-override: 102%; descent-override: 30%; line-gap-override: 0%; }
+
 /* ── Brand tokens ────────────────────────────────────────────────────────────
    Sampled from the K4NCUN0 logo: studio yellow, ink black, pink + purple.
    The 3D world reads the same values from src/lib/world/palette.ts.        */
@@ -19,7 +28,7 @@
   --k-cream-15: rgba(255, 246, 220, 0.14);
 
   --font-display: var(--font-archivo), 'Helvetica Neue', Arial, sans-serif;
-  --font-mono: var(--font-jbmono), ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  --font-mono: var(--font-jbmono), 'Mono Fallback', ui-monospace, 'SFMono-Regular', Menlo, monospace;
 
   --pad: clamp(16px, 3vw, 44px);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);

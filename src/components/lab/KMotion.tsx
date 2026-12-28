@@ -5,7 +5,7 @@ import dynamic from 'next/dynamic'
 import { useEffect, useState } from 'react'
 import { AnimationBench } from './AnimationBench'
 
-const TouchField = dynamic(() => import('./TouchField'), { loading: () => <div className="lab-tool__stagewrap"><div className="lab-stage" /></div> })
+const TouchField = dynamic(() => import('./TouchField'), { loading: () => <><div className="lab-tool__stagewrap"><div className="lab-stage" /></div><div className="lab-controls" style={{ minHeight: '100svh' }} /></> }) // as tall as what comes: the footer does not jump
 type Mode = 'loop' | 'touch'
 
 export default function KMotion() {

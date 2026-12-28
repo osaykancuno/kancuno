@@ -1,5 +1,5 @@
 'use client'
-// K Canvas: the small pictures in its panels.
+// Kanvas: the small pictures in its panels.
 import { useEffect, useRef } from 'react'
 import { drawDab, stampOf, type Brush } from '@/lib/lab/paint/brushes'
 import type { PaintDoc } from '@/lib/lab/paint/engine'

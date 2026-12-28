@@ -146,7 +146,7 @@ export default function ArtistView() {
               )}
               {skins.length > 0 && <>
                 <p className="lab-note"><Zt>A skin belongs to the K1N0 that wears it, never to a wallet, and it is never resold: only the K1N0 changes hands, with everything it wears.</Zt></p>
-                {access === 'holder' ? <Link className="lab-btn lab-btn--primary" href="/canvas">Wear one in K Canvas</Link>
+                {access === 'holder' ? <Link className="lab-btn lab-btn--primary" href="/kanvas">Wear one in Kanvas</Link>
                   : access !== 'checking' && <><p className="lab-note"><Zt>Everyone can look. A K1N0 can wear them.</Zt></p><Link className="lab-btn" href="/reveal"><span>What opens it</span> <span aria-hidden="true">→</span></Link></>}
               </>}
             </section>

@@ -103,7 +103,7 @@ export function LabProvider({ children }: { children: ReactNode }) {
   // Ctrl/Cmd+Z, Shift+Ctrl/Cmd+Z, Ctrl+Y (text fields keep their own undo)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.defaultPrevented) return // K Canvas has an undo of its own
+      if (e.defaultPrevented) return // Kanvas has an undo of its own
       const el = e.target as HTMLElement | null
       if (el && (el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && (el as HTMLInputElement).type === 'text'))) return
       if (!(e.ctrlKey || e.metaKey)) return

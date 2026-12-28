@@ -134,7 +134,7 @@ export default function FocusView() {
           {left > 0 && <span className="fo-left" aria-label="Time left">{clock(left)}</span>}
         </div>
         {mute && <p className="lab-error" role="alert">This browser cannot make sound here. Try another one.</p>}
-        <p className="lab-note fo-note"><Zt>Every frequency is made live in your browser, never the same twice. It keeps playing while you work: </Zt><Link href="/canvas">K Canvas</Link>, <Link href="/editor">K Editor</Link>, <Link href="/pixel">Pixel Forge</Link>.</p>
+        <p className="lab-note fo-note"><Zt>Every frequency is made live in your browser, never the same twice. It keeps playing while you work: </Zt><Link href="/kanvas">Kanvas</Link>, <Link href="/editor">K Editor</Link>, <Link href="/pixel">Pixel Forge</Link>.</p>
       </div>
     </div>
   )

@@ -1,4 +1,4 @@
-// Putting a skin on a K1N0, the same in K Canvas and in KULTURA: an open skin for the gas only, an edition by paying
+// Putting a skin on a K1N0, the same in Kanvas and in KULTURA: an open skin for the gas only, an edition by paying
 // its price once, after which that K1N0 wears it again for the gas only.
 import { editionOf, ensureChain, sendApplySkin, skinSale, waitTx, type Eip1193 } from './chain'
 

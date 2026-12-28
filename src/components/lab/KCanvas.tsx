@@ -1,5 +1,5 @@
 'use client'
-// T.09 K Canvas: a drawing studio on K1N0 in 3D. Turn it, zoom on the part to work on, paint right on
+// T.09 Kanvas: a drawing studio on K1N0 in 3D. Turn it, zoom on the part to work on, paint right on
 // the clay: pressure-sensitive brushes, layers with blend modes, symmetry, fill, eyedropper, history,
 // gestures for tablets. Two modes, each with its own saved artwork:
 // - Free canvas: the black base (the X and the four black head blocks) turns white and takes any colour.
@@ -96,6 +96,7 @@ export default function KCanvas() {
   const [mode, setMode] = useState<Mode>('free')
   const modeRef = useRef<Mode>('free')
   modeRef.current = mode
+  const coloursRef = useRef<string[]>([]) // of the coloured blocks, for the first frame
   const { account, wallet, access } = useSession()
   const chain = access === 'holder' // painting on a K1N0 is for who holds one; the others have the free canvas
   const { designSource, held, src, setSource, palette, backdrop } = useSources(d, mode, account)
@@ -139,11 +140,12 @@ export default function KCanvas() {
       try {
         v = new KPaintView(viewRef.current!, doc)
       } catch (err) {
-        console.error('K Canvas: 3D could not start', err)
+        console.error('Kanvas: 3D could not start', err)
         setGlError('This browser could not start 3D (WebGL). Try another browser or turn on hardware acceleration.')
         return
       }
       view3.current = v
+      v.setColours(coloursRef.current) // before the first frame: its blocks are never of another colour
       const box = boxRef.current!
       let fitted = false
       const size = () => {
@@ -174,15 +176,15 @@ export default function KCanvas() {
           restored.current = true
           setStatus('Your last artwork is back. It is kept in this browser only.')
         } catch (err) { // out of memory, an older or a damaged save: it stays saved until something new is painted
-          console.error('K Canvas: the last artwork could not be opened', err)
+          console.error('Kanvas: the last artwork could not be opened', err)
           saver.current.hold = true
           if (alive) setSaveError(NOT_OPENED)
         }
       }
       if (alive) setReady(true)
     }).catch(err => {
-      console.error('K Canvas: could not start', err)
-      if (alive) setGlError('K Canvas could not load. Check the connection and reload the page.')
+      console.error('Kanvas: could not start', err)
+      if (alive) setGlError('Kanvas could not load. Check the connection and reload the page.')
     })
     return () => {
       alive = false
@@ -199,6 +201,7 @@ export default function KCanvas() {
     const c = [INK, INK, INK, palette[1], INK, palette[2], palette[3]] // the head, in HEAD order
     return c
   }, [mode, d, palette])
+  coloursRef.current = colours
   useEffect(() => { view3.current?.setColours(colours) }, [colours.join(), ready]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // K PAINT: the clay shows only the on-chain bake, also while painting (user, 2026-12-21: no effect the
@@ -394,7 +397,7 @@ export default function KCanvas() {
     <div ref={rootRef} className="kc" data-full={full || undefined}>
       <header className="kc-head">
         <span className="lab-label">T.09</span>
-        <h1 className="lab-tool__title">K Canvas</h1>
+        <h1 className="lab-tool__title">Kanvas</h1>
         <p className="lab-note"><Zt>{about}</Zt></p>
         {chain && <div className="lab-seg kc-mode" role="group" aria-label="Canvas">
           <button type="button" aria-pressed={mode === 'free'} onClick={() => switchMode('free')} disabled={!ready || busy}>Free canvas</button>

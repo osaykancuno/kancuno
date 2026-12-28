@@ -1,4 +1,4 @@
-// K PAINT, the on-chain form of a K Canvas artwork on a K1N0: the Lab bakes it, shows exactly what
+// K PAINT, the on-chain form of a Kanvas artwork on a K1N0: the Lab bakes it, shows exactly what
 // is stored, and its holder saves it with KLabPaint (a KLab extension of update 6).
 //
 // The rules (user decisions, 2026-12-17): paint only on the black base (the X and the four black

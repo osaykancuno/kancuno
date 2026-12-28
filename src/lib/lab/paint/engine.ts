@@ -1,4 +1,4 @@
-// K Canvas engine: layers, strokes, fill, picking and history on K1N0's skin (the atlas of the
+// Kanvas engine: layers, strokes, fill, picking and history on K1N0's skin (the atlas of the
 // black base's faces, atlas.ts), on plain 2D canvases. The 3D view (k3paint.ts) turns pointer
 // positions into dabs here and shows `comp` as the texture of the clay K.
 import { drawDab, stampOf, type Brush } from './brushes'
@@ -526,7 +526,7 @@ export class PaintDoc {
   }
 
   async load(s: SavedDoc) {
-    if (s.v !== 2 || s.w !== W || s.h !== H || !Array.isArray(s.layers) || !s.layers.length) throw new Error('This is not a K Canvas project for this K1N0.')
+    if (s.v !== 2 || s.w !== W || s.h !== H || !Array.isArray(s.layers) || !s.layers.length) throw new Error('This is not a Kanvas project for this K1N0.')
     const layers: Layer[] = []
     for (const sl of s.layers.slice(0, MAX_LAYERS)) {
       const c = makeCanvas()

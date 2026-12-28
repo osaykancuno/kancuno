@@ -1,5 +1,5 @@
 'use client'
-// K Canvas: the colours. The free canvas takes any; K PAINT only ink and the K1N0's three block colours.
+// Kanvas: the colours. The free canvas takes any; K PAINT only ink and the K1N0's three block colours.
 import { Zt } from '../Zt'
 import { Section } from '../controls'
 import ColorWheel from '../ColorWheel'

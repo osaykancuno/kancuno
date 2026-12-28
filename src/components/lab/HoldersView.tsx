@@ -164,7 +164,7 @@ export default function HoldersView() {
                   {NEXT.map(c => <div key={c.name}><dt>{c.name}</dt><dd><Zt>{c.text}</Zt></dd></div>)}
                 </dl>
                 <p className="lab-note"><Zt>The rest is still in the dark, on purpose. If you make things, the canvas is already open.</Zt></p>
-                <Link className="lab-btn lab-btn--sm" href="/canvas">Start in K Canvas <span aria-hidden="true">→</span></Link>
+                <Link className="lab-btn lab-btn--sm" href="/kanvas">Start in Kanvas <span aria-hidden="true">→</span></Link>
               </div>
             </section>
             <form className="lab-row" onSubmit={e => { e.preventDefault(); const n = Math.floor(Number(goto)); if (goto !== '' && n >= 0 && n <= MAX_SUPPLY) router.push(`/token?id=${n}`) }}>

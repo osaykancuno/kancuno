@@ -115,7 +115,7 @@ export default function YoursDialog({ gallery, mine, onGo, onSkins, onClose, onS
                   ))}
                 </ul>
               )}
-              <div className="lab-row"><Link className="lab-btn lab-btn--sm" href="/canvas">Draw a new skin</Link>{ONCHAIN.open && account && skins.length > 0 && <Link className="lab-btn lab-btn--sm" href={`/artist?a=${account}`}>What they earned</Link>}</div>
+              <div className="lab-row"><Link className="lab-btn lab-btn--sm" href="/kanvas">Draw a new skin</Link>{ONCHAIN.open && account && skins.length > 0 && <Link className="lab-btn lab-btn--sm" href={`/artist?a=${account}`}>What they earned</Link>}</div>
             </section>
           )}
         </div>

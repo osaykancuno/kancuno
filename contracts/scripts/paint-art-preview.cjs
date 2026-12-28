@@ -1,5 +1,5 @@
 // K PAINT in the image, rehearsed on Hardhat's in-process network: renders test/fixtures/paint-sample.json
-// (a K Canvas paint: density then runs) with KLabArt3D2, through its image (the rows of KLabPaintArt.imageFor
+// (a Kanvas paint: density then runs) with KLabArt3D2, through its image (the rows of KLabPaintArt.imageFor
 // compressed into the PNG IDAT chunk KLabPaint keeps), plus a fine-detail paint (one-pixel stripes: the BMP's absolute mode), and checks that
 // without paint the image is KLabArt3D's, byte for byte.
 //   npx hardhat run scripts/paint-art-preview.cjs   → out/paint/*.svg, out/paint/index.html

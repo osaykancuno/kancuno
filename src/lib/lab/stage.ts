@@ -559,7 +559,7 @@ export class LabStage {
       this.mats.ink.needsUpdate = true
     }
     if (wrapped) this.stripeTex.offset.x = live ? -t * 0.25 : 0
-    // K Canvas: the black base turns white, ready to paint
+    // Kanvas: the black base turns white, ready to paint
     else this.mats.ink.color.set(K1N0[INK]).lerp(this._c.set(0xf6efe0), tr.canvas)
 
     if (live && (cur.cycle > 0.5 || tr.editor > 0.5) && t - this.cycleAt > (tr.editor > 0.5 ? 0.7 : 1.5)) {

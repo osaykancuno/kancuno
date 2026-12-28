@@ -237,7 +237,7 @@ export default function TouchField() {
           )}
         </div>
         <p id="tf-help" className="lab-note" style={{ textAlign: 'center' }}>
-          <Zt>{'Drag pushes the blocks. Turn K1N0 with Turn, right-drag, Shift+drag or two fingers; scroll to zoom.'}</Zt>
+          <Zt>{'Drag pushes the blocks. Turn K1N0 with Turn, right-drag, Shift+drag or two fingers; scroll to zoom.'}</Zt>{' '}
           Keyboard: arrows move, Shift+arrows turn, Esc lets go.
         </p>
       </div>

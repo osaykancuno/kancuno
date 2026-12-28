@@ -1,5 +1,5 @@
 'use client'
-// K Canvas: the brush, the eraser and the fill.
+// Kanvas: the brush, the eraser and the fill.
 import { Zt } from '../Zt'
 import { Range, Section } from '../controls'
 import type { Brush } from '@/lib/lab/paint/brushes'

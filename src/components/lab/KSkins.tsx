@@ -1,5 +1,5 @@
 'use client'
-// K PAINT skins in K Canvas (once KLabPaint is deployed): any holder previews the skins of THE K.LAB's
+// K PAINT skins in Kanvas (once KLabPaint is deployed): any holder previews the skins of THE K.LAB's
 // approved artists on their K1N0 and wears one: an open skin for the gas only (a tip to the artist if they
 // like), an edition skin by paying its price once, after which that K1N0 wears it again for the gas only,
 // also with its next holders. An approved artist publishes the artwork on the canvas as a skin (open or in

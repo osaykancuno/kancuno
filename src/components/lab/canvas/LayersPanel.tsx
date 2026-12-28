@@ -1,5 +1,5 @@
 'use client'
-// K Canvas: the layers, top first, and the settings of the one in use.
+// Kanvas: the layers, top first, and the settings of the one in use.
 import { Range, Section } from '../controls'
 import { BLENDS, MAX_LAYERS, type Blend, type PaintDoc } from '@/lib/lab/paint/engine'
 import { LayerThumb } from './previews'

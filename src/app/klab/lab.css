@@ -724,7 +724,7 @@ html[data-lab-sheet], html[data-lab-sheet] body { overflow: hidden; }
   text-shadow: 0 6px 40px rgba(15, 13, 10, 0.8);
 }
 .lab-tool__head > .lab-note { flex-basis: 100%; font-size: 14px; color: var(--lab-dim); }
-.kc-head > .lab-note { font-size: 14px; } /* K Canvas keeps its lede beside the title: the canvas needs the height */
+.kc-head > .lab-note { font-size: 14px; } /* Kanvas keeps its lede beside the title: the canvas needs the height */
 
 /* glass panels, like the top bar */
 .lab-panel {
@@ -776,6 +776,7 @@ html[data-lab-sheet], html[data-lab-sheet] body { overflow: hidden; }
   .lab .lab-btn, .lab .lab-btn--sm, .lab .lab-seg button, .lab select { min-height: 44px; }
   .lab .lab-seg button, .lab .lab-btn { min-width: 44px; }
   .lab .pf-tools .lab-btn { min-height: 44px; }
+  .lab .pf-tools kbd { display: none; } /* no keys to press here, and at 320 px they pushed the names out */
   .lab input:not([type='range']):not([type='checkbox']):not([type='radio']):not([type='file']), .lab .tv-tab { min-height: 44px; }
   .lab .lab-brand, .lab .lab-login__btn, .lab .lab-head__go { min-height: 44px; }
   .lab .lab-head__burger { width: 44px; height: 44px; }

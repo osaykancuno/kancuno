@@ -23,7 +23,7 @@ const CARDS = {
   wrap: ['T.06', ['Image Wrap'], 'Dress K1N0 in your own picture.', 'k1n0.art/wrap'],
   echo: ['T.07', ['Echo'], 'The collections you carry light its head.', 'k1n0.art/echo'],
   aura: ['T.08', ['Aura'], 'Keep your PFP. K1N0 stands next to it.', 'k1n0.art/aura'],
-  canvas: ['T.09', ['K Canvas'], 'Paint right on K1N0, in 3D.', 'k1n0.art/canvas'],
+  kanvas: ['T.09', ['Kanvas'], 'Paint right on K1N0, in 3D.', 'k1n0.art/kanvas'],
   focus: ['T.10', ['Focus'], 'A quiet, dark room to make things in.', 'k1n0.art/focus'],
   kultura: ['Coming soon', ['KULTURA'], 'The art of the people who hold a K1N0.', 'k1n0.art/kultura'],
   soon: ['On-chain', ['Coming soon'], 'Every K1N0 sleeps until someone switches on a light.', 'k1n0.art'],
@@ -180,7 +180,7 @@ async function draw(name) {
       ;[[1.5, 0.15, '#fbc500'], [1.74, 0.07, '#fc98ca']].forEach(([a, w, c]) => { ring(a, w, c, 1, 2.15, 1.75, 0.34).material.blending = T.NormalBlending })
       shot([1.6, 12.6, 8.2], [0.35, 0, 0.62])
     },
-    canvas() {
+    kanvas() {
       settle('tools', 'canvas'); turn(0); mats.centre.color.set(K1N0[2]); mats.f1.color.set(K1N0[15]); mats.f2.color.set(K1N0[15])
       across(picture(1024, (g, n) => {
         g.fillStyle = '#f6efe0'; g.fillRect(0, 0, n, n)

@@ -13,7 +13,7 @@ const SHARE = {
   wrap: 'Image Wrap: K1N0 dressed in a picture of a sunset',
   echo: 'Echo: three blocks of K1N0 lit, each sending out rings of its colour',
   aura: 'Aura: K1N0 in a ring, on the corner of a profile picture',
-  canvas: 'K Canvas: a white K1N0 covered in brush strokes',
+  kanvas: 'Kanvas: a white K1N0 covered in brush strokes',
   focus: 'Focus: K1N0 in a dark room, only its coloured blocks lit',
   kultura: 'KULTURA: K1N0 in the dark, its blocks lit one by one by pictures of every colour',
   soon: 'K1N0 on-chain, coming soon: K1N0 asleep in the dark',

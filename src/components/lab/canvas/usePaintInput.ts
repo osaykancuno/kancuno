@@ -1,5 +1,5 @@
 'use client'
-// K Canvas input: pen, mouse, touch, gestures and keys, straight to the document and the 3D view. The
+// Kanvas input: pen, mouse, touch, gestures and keys, straight to the document and the 3D view. The
 // handlers read the latest settings from `live`, so changing a brush never re-binds them.
 import { useEffect, type Dispatch, type MutableRefObject, type RefObject, type SetStateAction } from 'react'
 import { DENSITY } from '@/lib/lab/paint/atlas'
