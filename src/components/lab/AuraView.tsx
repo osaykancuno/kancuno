@@ -116,6 +116,7 @@ export default function AuraView() {
   const [busy, setBusy] = useState('')
   const [status, setStatus] = useState('')
   const [error, setError] = useState('')
+  const [onStage, setOnStage] = useState(true) // a picture answers next to the stage, an export next to its buttons
   const view = useRef<HTMLCanvasElement>(null)
   const file = useRef<HTMLInputElement>(null)
   const field = /^#[0-9a-f]{6}$/i.test(fieldColour(d)) ? fieldColour(d) : K1N0[0]
@@ -141,6 +142,8 @@ export default function AuraView() {
 
   const take = async (blob: Blob | null | undefined) => {
     if (!blob) return
+    setOnStage(true)
+    setStatus('')
     setError('')
     setBusy('Reading your picture…')
     try {
@@ -171,6 +174,8 @@ export default function AuraView() {
 
   const exportPng = async (withPfp: boolean, label: string, suffix: string) => {
     if (busy) return
+    setOnStage(false)
+    setStatus('')
     setError('')
     setBusy(`${label}…`)
     try {
@@ -190,6 +195,8 @@ export default function AuraView() {
   }
 
   const exportSvg = () => {
+    setOnStage(false)
+    setError('')
     // the flat mark, background off: a vector badge for any size
     downloadText(renderSvg({ ...badgeOf(d), view: 'flat' }, { size: 1024, t: 0, uid: 'aura' }), `${slug(d.name)}-badge.svg`, 'image/svg+xml')
     setStatus('SVG badge saved: the flat K1N0, transparent background.')
@@ -223,6 +230,8 @@ export default function AuraView() {
         <p className="lab-note" style={{ textAlign: 'center' }}>
           The K1N0 here is the one in the Lab. Change it in the <Link href="/editor">K Editor</Link> or give it an <Link href="/echo">Echo</Link>.
         </p>
+        <p className="lab-status" role="status" aria-live="polite" style={{ textAlign: 'center' }}>{onStage ? busy || status : ''}</p>
+        {onStage && error && <p className="lab-error" role="alert" style={{ textAlign: 'center' }}>{error}</p>}
         <input ref={file} type="file" accept={IMAGE_ACCEPT} hidden onChange={e => { take(e.target.files?.[0]); e.target.value = '' }} />
       </div>
 
@@ -269,8 +278,8 @@ export default function AuraView() {
             <button type="button" className="lab-btn" onClick={exportSvg} disabled={!!busy}>Badge SVG</button>
           </div>
           <p className="lab-note">Overlay is the ring and the badge on a transparent field, to lay over your picture anywhere. All files are 2048 px with a transparent background.</p>
-          <p className="lab-status" role="status" aria-live="polite">{busy || status}</p>
-          {error && <p className="lab-error" role="alert">{error}</p>}
+          <p className="lab-status" role="status" aria-live="polite">{onStage ? '' : busy || status}</p>
+          {!onStage && error && <p className="lab-error" role="alert">{error}</p>}
         </Section>
       </div>
     </div>

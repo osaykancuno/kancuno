@@ -36,20 +36,20 @@ export async function saveLocal(doc: SavedDoc & { extra?: unknown }, key: SaveSl
   }
 }
 
+/** null: nothing saved here. It throws when the browser does not answer: that is not an empty canvas, a drawing may be there */
 export async function loadLocal(key: SaveSlot = 'current'): Promise<(SavedDoc & { extra?: unknown }) | null> {
+  const db = await open()
   try {
-    const db = await open()
     const v = await new Promise<unknown>((ok, no) => {
       const r = db.transaction(STORE, 'readonly').objectStore(STORE).get(key)
       r.onsuccess = () => ok(r.result)
       r.onerror = () => no(r.error)
     })
-    db.close()
     const saved = v as SavedDoc | undefined
     if (!Array.isArray(saved?.layers)) return saved ?? null // damaged: the studio says so, and keeps it
     return { ...saved, layers: saved.layers.map(l => ((l.png as unknown) instanceof ArrayBuffer ? { ...l, png: new Blob([l.png], { type: 'image/png' }) } : l)) }
-  } catch {
-    return null
+  } finally {
+    db.close()
   }
 }
 

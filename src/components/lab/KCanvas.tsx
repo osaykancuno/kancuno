@@ -48,6 +48,7 @@ const keepStorage = () => {
 }
 
 const NOT_OPENED = 'Your last artwork could not be opened. It is still saved: reload the page to try again. Painting here replaces it.'
+const NOT_READ = 'This browser did not open its storage. If you left a drawing here, reload the page before you paint: painting replaces it.'
 
 export default function KCanvas() {
   const { design: d, set } = useLab()
@@ -165,7 +166,12 @@ export default function KCanvas() {
       raf = requestAnimationFrame(loop)
       const m = modeRef.current
       if (m === 'kpaint') doc.setPaper(INK)
-      const saved = await loadLocal(m === 'kpaint' ? 'kpaint' : 'current')
+      const saved = await loadLocal(m === 'kpaint' ? 'kpaint' : 'current').catch(err => { // not the same as nothing saved
+        console.error('Kanvas: the storage of this browser did not open', err)
+        saver.current.hold = true
+        if (alive) setSaveError(NOT_READ)
+        return null
+      })
       if (saved && alive) {
         try {
           await doc.load(saved)
@@ -259,9 +265,10 @@ export default function KCanvas() {
       const kept = unopened || await saveLocal({ ...(await doc.serialize()), extra: { colour, second, recent } }, mode === 'kpaint' ? 'kpaint' : 'current').then(() => true, () => false)
       // nothing painted is thrown away without asking
       if (!kept && since && !window.confirm('This browser could not save your drawing. Switch all the same, and lose it?')) { s.since = since; return }
+      setSaveError('') // it was about the canvas being left
       doc.reset()
       doc.setPaper(next === 'kpaint' ? INK : '#ffffff')
-      const saved = await loadLocal(next === 'kpaint' ? 'kpaint' : 'current')
+      const saved = await loadLocal(next === 'kpaint' ? 'kpaint' : 'current').catch(() => { lost = true; setSaveError(NOT_READ); return null })
       if (saved) await doc.load(saved).catch(() => { lost = true; setSaveError(NOT_OPENED) })
       try { localStorage.setItem(MODE_KEY, next) } catch { /* private mode */ }
       setMode(next)
@@ -312,7 +319,7 @@ export default function KCanvas() {
     const now = [rev, colour, second, recent.join()].join('#')
     if (!s.seen) { s.seen = now; s.drawn = rev; return } // what was just opened is already saved
     // the last artwork could not be opened: only painting replaces it, not a colour or a panel
-    if (s.hold) { if (busy || rev === s.drawn) return; s.hold = false }
+    if (s.hold) { if (busy || rev === s.drawn || !doc.layers.some(l => l.rev > 0)) return; s.hold = false } // nor a new or a renamed layer
     if (s.seen !== now) { s.seen = now; s.since ||= performance.now() }
     if (!s.since) return
     let t = 0
@@ -328,6 +335,14 @@ export default function KCanvas() {
     document.addEventListener('visibilitychange', hide)
     return () => { document.removeEventListener('visibilitychange', hide); void saveArt() }
   }, [saveArt])
+
+  // the browser could not keep the drawing: leaving the page asks first (an iPhone does not ask: the message by the canvas does)
+  useEffect(() => {
+    if (!saveError) return
+    const ask = (e: BeforeUnloadEvent) => { if (saver.current.since) e.preventDefault() }
+    window.addEventListener('beforeunload', ask)
+    return () => window.removeEventListener('beforeunload', ask)
+  }, [saveError])
 
   usePaintInput({ doc, ready, viewRef, ringRef, view3, colours, live, modeRef, sideView, remember, setTool, setColour, setSecond, setSymmetry, setFaceLock, setTweaks })
 
@@ -386,6 +401,8 @@ export default function KCanvas() {
   const openProject = (f: File | undefined) => f && guard('Opening the project', async () => {
     if (!doc) return
     await doc.load(await fromProjectFile(f))
+    saver.current.hold = false
+    saver.current.since ||= performance.now() // it is the artwork now: saved like one just painted
     setStatus('Project open.')
   })
 
@@ -452,6 +469,7 @@ export default function KCanvas() {
             {!ready && !glError && <p className="kc-loading">Shaping K1N0…</p>}
             {glError && <p className="kc-loading lab-error" role="alert">{glError}</p>}
           </div>
+          {saveError && <p className="lab-error" role="alert">{saveError}</p>}
           <p className="lab-note kc-hint">
             <span className="kc-hint__about"><Zt>{about}</Zt> </span>{/* phones: here, so the canvas starts higher */}
             Paint with the left button, a pen or a finger. Turn: right-drag, Space-drag, one finger with a pen in use, or the Turn tool (H). Zoom: wheel or pinch, towards the point under the pointer. Pan: middle button or Shift + right-drag. Pen pressure sets size and flow.
@@ -515,7 +533,7 @@ export default function KCanvas() {
             <p className="lab-note">PNG pictures K1N0 as you turned it, on a transparent background. GLB is the painted 3D model. A project (.k1n0art) keeps every layer to keep working later. Your artwork stays in this browser{device.safari ? ', and Safari forgets it after a week without a visit: Save project keeps it for good' : ''}. Nothing is uploaded{mode === 'kpaint' && KPAINT.live ? ', and nothing goes on-chain unless you save it there' : ', nothing goes on-chain'}.{mode === 'kpaint' ? ' "New canvas" takes it back to the clay.' : ''}</p>
             <p className="lab-status" role="status">{status}</p>
             {error && <p className="lab-error" role="alert">{error}</p>}
-            {saveError && <p className="lab-error" role="alert">{saveError}</p>}
+            {saveError && <p className="lab-error">{saveError}</p>}
           </Section>
         </div>
       </div>

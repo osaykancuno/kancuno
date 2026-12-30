@@ -8,7 +8,7 @@ import type { MaskStage } from '@/lib/lab/mask/mask3d'
 import { findFace, isBlack, loadTracker } from '@/lib/lab/mask/track'
 import { codeOf, colourOf, fromCode, ORIGINAL, randomVariation, words, type Variation } from '@/lib/lab/mask/variation'
 import { FINISHES } from '@/lib/lab/onchain'
-import { videoSupport } from '@/lib/lab/video'
+import { HIDDEN, videoSupport } from '@/lib/lab/video'
 import { useReducedMotion } from './KArt'
 import { Zt } from './Zt'
 
@@ -18,6 +18,8 @@ interface Shot { blob: Blob; url: string; kind: 'photo' | 'clip'; ext: string }
 const CLIP = 5 // seconds
 const LINK = 'https://k1n0.art/mask'
 const TEXT = 'I put on K1N0. Your turn:'
+
+const NO_FINDER = 'The part that finds faces did not arrive.'
 
 const why = (e: unknown): string => {
   const n = e instanceof Error ? e.name : ''
@@ -53,7 +55,7 @@ export default function MaskView() {
   /** The part that finds faces: about 7 MB once, asked for as soon as the page opens */
   const getFinder = useCallback(async () => {
     if (finder.current) return
-    try { const tracker = await loadTracker(); finder.current = { find: findFace, tracker } } catch { if (!gone.current) setError('The part that finds faces did not arrive. Check your connection, then turn the camera on again.') }
+    try { const tracker = await loadTracker(); finder.current = { find: findFace, tracker } } catch { if (!gone.current) setError(`${NO_FINDER} Check your connection, then turn the camera on again.`) }
   }, [])
   const start = useCallback(async (back = false) => {
     setError('')
@@ -173,7 +175,7 @@ export default function MaskView() {
       const pic = await createImageBitmap(f), k = Math.min(1, 1600 / Math.max(pic.width, pic.height)), c = document.createElement('canvas')
       c.width = Math.max(1, Math.round(pic.width * k)); c.height = Math.max(1, Math.round(pic.height * k))
       c.getContext('2d')!.drawImage(pic, 0, 0, c.width, c.height); pic.close()
-      const tr = await loadTracker()
+      const tr = await loadTracker().catch(() => { throw new Error(NO_FINDER) })
       if (gone.current || !stage.current || mine !== asked.current) return
       stop()
       stage.current.setSource({ el: c, w: c.width, h: c.height, mirror: false })
@@ -182,7 +184,7 @@ export default function MaskView() {
       stage.current.update(face, c.width, c.height, true)
       setMode('photo')
       setHint(face ? '' : 'No face found in this photo. Try one where it looks at the camera.')
-    } catch { if (!gone.current && mine === asked.current) { setHint(''); if (live.current.mode === 'asking') setMode('idle'); setError('This photo could not be read. Try another one.') } }
+    } catch (e) { if (!gone.current && mine === asked.current) { setHint(''); if (live.current.mode === 'asking') setMode('idle'); setError(e instanceof Error && e.message === NO_FINDER ? `${NO_FINDER} Check your connection, then choose the photo again.` : 'This photo could not be read. Try another one.') } }
   }
 
   // ── variations ──
@@ -195,12 +197,17 @@ export default function MaskView() {
   // the browser's own dialog: what is behind it cannot be reached, and Escape closes it
   useEffect(() => { const d = sheet.current; if (shot && d && !d.open) d.showModal(); return () => { if (shot) URL.revokeObjectURL(shot.url) } }, [shot])
   const photo = async () => {
+    setError('')
     try { const blob = await stage.current!.photo(); setNote(''); setShot({ blob, url: URL.createObjectURL(blob), kind: 'photo', ext: 'jpg' }) } catch { setError('The photo could not be taken. Try again.') }
   }
   const clip = async () => {
     const el = under.current, s = stage.current, how = videoSupport()
     if (!el || !s || !how || left) return
     const media = el.captureStream(30), parts: Blob[] = [], mine = asked.current
+    let cut = false
+    setError('')
+    const hid = () => { if (document.hidden) cut = true }
+    document.addEventListener('visibilitychange', hid)
     setSaid(`Recording ${CLIP} seconds`)
     try {
       const rec = new MediaRecorder(media, { mimeType: how.mime, videoBitsPerSecond: 8_000_000 })
@@ -211,11 +218,17 @@ export default function MaskView() {
       for (let i = CLIP; i > 0 && !gone.current && mine === asked.current; i--) { setLeft(i); await new Promise(ok => setTimeout(ok, 1000)) }
       if (rec.state !== 'inactive') rec.stop()
       await done
+      if (cut && !gone.current) { // the page was left: said when the visitor is back, after the camera has cleared the old message
+        if (document.hidden) await new Promise<void>(ok => document.addEventListener('visibilitychange', () => ok(), { once: true }))
+        await new Promise(ok => setTimeout(ok, 0))
+        if (!gone.current) setError(HIDDEN)
+        return
+      }
       if (gone.current || mine !== asked.current) return // the camera was turned off: the clip goes with it
       if (!parts.length) throw new Error()
       const blob = new Blob(parts, { type: how.mime.split(';')[0] })
       setNote(''); setShot({ blob, url: URL.createObjectURL(blob), kind: 'clip', ext: how.ext })
-    } catch { if (!gone.current) setError('The clip could not be recorded. Try a photo.') } finally { s.endClip(); media.getTracks().forEach(t => t.stop()); if (!gone.current) setLeft(0) }
+    } catch { if (!gone.current) setError('The clip could not be recorded. Try a photo.') } finally { document.removeEventListener('visibilitychange', hid); s.endClip(); media.getTracks().forEach(t => t.stop()); if (!gone.current) setLeft(0) }
   }
   const again = () => { sheet.current?.close(); setShot(null); if (asleep.current) void start(asleep.current.back) }
   const [note, setNote] = useState('')

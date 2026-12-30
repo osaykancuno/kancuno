@@ -290,7 +290,7 @@ export default function PixelForge() {
         s.raf = requestAnimationFrame(() => { s.raf = 0; flush(s) })
       }
       redraw()
-    } else if (!s && (prev?.[0] !== hoverRef.current?.[0] || prev?.[1] !== hoverRef.current?.[1])) {
+    } else if ((!s || s.ended) && (prev?.[0] !== hoverRef.current?.[0] || prev?.[1] !== hoverRef.current?.[1])) {
       redraw()
     }
   }

@@ -25,6 +25,9 @@ export interface VideoOptions {
   signal?: AbortSignal
 }
 
+/** a page out of sight stops its clock and its drawing: what is recorded there is frozen or cut */
+export const HIDDEN = 'The recording stopped because the page was hidden. Keep it open until the file is saved, and try again.'
+
 const wait = (ms: number) => new Promise<void>(r => setTimeout(r, ms))
 
 function abortError() {
@@ -46,6 +49,7 @@ export async function exportVideo(design: KDesign, o: VideoOptions = {}): Promis
   const bitmaps: ImageBitmap[] = []
   let stream: MediaStream | undefined
   let rec: MediaRecorder | undefined
+  let hidden: (() => void) | undefined
 
   try {
     // 1. Pre-render every frame so playback timing is not limited by rasterising
@@ -87,8 +91,11 @@ export async function exportVideo(design: KDesign, o: VideoOptions = {}): Promis
     const startAt = performance.now()
     let shown = -1
     await new Promise<void>((resolve, reject) => {
+      hidden = () => { if (document.hidden) reject(new Error(HIDDEN)) } // also a page hidden and back between two ticks
+      document.addEventListener('visibilitychange', hidden)
       const tick = () => {
         if (o.signal?.aborted) { reject(abortError()); return }
+        if (document.hidden) { reject(new Error(HIDDEN)); return }
         const idx = Math.floor(((performance.now() - startAt) / 1000) * fps)
         if (idx >= total) { resolve(); return }
         if (idx !== shown) {
@@ -108,6 +115,7 @@ export async function exportVideo(design: KDesign, o: VideoOptions = {}): Promis
     report(1)
     return { blob: new Blob(parts, { type: support.mime.split(';')[0] }), ext: support.ext }
   } finally {
+    if (hidden) document.removeEventListener('visibilitychange', hidden)
     if (rec && rec.state !== 'inactive') rec.stop()
     stream?.getTracks().forEach(t => t.stop())
     bitmaps.forEach(b => b.close())

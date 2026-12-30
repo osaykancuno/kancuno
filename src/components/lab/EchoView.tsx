@@ -17,6 +17,7 @@ import { Section } from './controls'
 import { Zt } from './Zt'
 
 const ORIGINAL: Colours = [4, 2, 15, 15] // the Original K1N0 (THE K.LAB mark)
+type Place = 'echo' | 'wallet' | 'hand' | 'use'
 type Target = { kind: 'lab' } | { kind: 'token'; id: number; colours: Colours; title: string }
 
 const parseTitle = (h: string) => {
@@ -47,6 +48,7 @@ export default function EchoView() {
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
   const [status, setStatus] = useState('')
+  const [place, setPlace] = useState<Place>('echo') // the section that asked: its answer is said there, not at the end of the page
   const linked = useRef(false)
 
   // logged in from the bar: read that wallet (read only), unless another address was asked for
@@ -54,7 +56,7 @@ export default function EchoView() {
 
   // the bar shows a login that failed only once it has a login: here it is said on the page
   const oldError = useRef(loginError) // one from before this page was opened is not news
-  useEffect(() => { if (loginError && loginError !== oldError.current) setError(loginError); oldError.current = '' }, [loginError])
+  useEffect(() => { if (loginError && loginError !== oldError.current) { setPlace('wallet'); setStatus(''); setError(loginError) } oldError.current = '' }, [loginError])
 
   // an echo shared as a link (?c=0x…,0x…): read the names from the contracts themselves
   useEffect(() => {
@@ -64,6 +66,7 @@ export default function EchoView() {
     if (!raw) return
     const addrs = [...new Set(raw.split(',').map(addressIn).filter((a): a is string => !!a))].slice(0, ECHO_MAX)
     if (!addrs.length) return
+    setPlace('echo')
     setBusy('Reading the shared echo…')
     Promise.all(addrs.map(a => readCollection(a).catch(() => ({ address: a, name: short(a) }))))
       .then(rows => setPicked(rows), () => undefined)
@@ -78,6 +81,8 @@ export default function EchoView() {
     setNext(null)
     setError('')
     setFilter('')
+    setPlace('wallet')
+    setStatus('')
     setBusy('Reading the wallet… a wallet with many collections can take half a minute.')
     walletCollections(who, null, ctl.signal).then(r => {
       if (ctl.signal.aborted) return
@@ -104,6 +109,8 @@ export default function EchoView() {
 
   const readMore = async () => {
     if (!who || !next || busy) return
+    setPlace('wallet')
+    setStatus('')
     setError('')
     setBusy('Reading more collections…')
     try {
@@ -122,6 +129,8 @@ export default function EchoView() {
 
   // the K1N0 the echo is shown on: one you hold (its colours from the contract) or the Lab's
   const pickToken = async (id: number) => {
+    setPlace('use')
+    setStatus('')
     setError('')
     setBusy(`Reading K1N0 #${id}…`)
     try {
@@ -144,6 +153,7 @@ export default function EchoView() {
   const parts = useMemo(() => echoParts(picked), [picked])
 
   const toggle = (s: EchoSource) => {
+    if (!busy) { setPlace('wallet'); setError('') }
     setStatus('')
     if (picked.some(x => x.address === s.address)) { setPicked(p => p.filter(x => x.address !== s.address)); return }
     if (picked.length >= ECHO_MAX) { setStatus('Three at most: one for each coloured block. Remove one first.'); return }
@@ -158,6 +168,8 @@ export default function EchoView() {
   })
 
   const connectWallet = async () => {
+    setPlace('wallet')
+    setStatus('')
     const w = wallets.find(x => x.id === walletId) ?? wallets[0]
     if (!w) { setError('No wallet found. Paste an address instead, or add collections by hand.'); return }
     setError('')
@@ -173,12 +185,17 @@ export default function EchoView() {
   }
   const readTyped = (e: FormEvent) => {
     e.preventDefault()
+    setPlace('wallet')
+    setStatus('')
     const a = addressIn(typedWho)
     if (!a) { setError('Paste a wallet address (0x…).'); return }
     readWallet(a)
   }
   const addByHand = async (e: FormEvent) => {
     e.preventDefault()
+    setPlace('hand')
+    setStatus('')
+    setError('')
     const a = addressIn(typed)
     if (!a) { setError('Paste a contract address, or a link that has one (OpenSea, Etherscan).'); return }
     if (picked.some(p => p.address === a)) { setStatus('Already in your echo.'); return }
@@ -198,6 +215,8 @@ export default function EchoView() {
 
   const echoUrl = () => `https://k1n0.art/echo?c=${picked.map(p => p.address).join(',')}`
   const copy = async (text: string, done: string) => {
+    setPlace('use')
+    setError('')
     try { await navigator.clipboard.writeText(text); setStatus(done) } catch { setStatus('Copy failed: select the address bar instead.') }
   }
   const useInEditor = () => {
@@ -207,6 +226,13 @@ export default function EchoView() {
   }
 
   const shownList = (list ?? []).filter(s => !filter || `${s.name} ${s.symbol ?? ''}`.toLowerCase().includes(filter.toLowerCase()))
+
+  const said = (at: Place) => (
+    <>
+      <p className="lab-status" role="status" aria-live="polite">{place === at ? busy || status : ''}</p>
+      {place === at && error && <p className="lab-error" role="alert">{error}</p>}
+    </>
+  )
 
   return (
     <div className="lab-tool">
@@ -252,6 +278,7 @@ export default function EchoView() {
             </ol>
           )}
           <p className="lab-note">The same collections always give the same echo. No collection counts more than another, and the colours of a <Zt>K1N0</Zt> never change: an echo is a look.</p>
+          {said('echo')}
         </Section>
 
         <Section title="From a wallet">
@@ -272,6 +299,7 @@ export default function EchoView() {
                 <input id="ec-who" className="lab-input ec-input" value={typedWho} onChange={e => setTypedWho(e.target.value)} placeholder="or paste any address 0x…" spellCheck={false} autoComplete="off" />
                 <button type="submit" className="lab-btn lab-btn--sm" disabled={!!busy}>Read</button>
               </form>
+              {said('wallet')}
               <p className="lab-note">Nothing to sign, nothing stored. The address is looked up through Blockscout’s public explorer; what you pick stays in this browser.</p>
               {who && list && (
                 <>
@@ -302,6 +330,7 @@ export default function EchoView() {
             <input id="ec-add" className="lab-input ec-input" value={typed} onChange={e => setTyped(e.target.value)} placeholder="Contract 0x… or an OpenSea / Etherscan link" spellCheck={false} autoComplete="off" />
             <button type="submit" className="lab-btn lab-btn--sm" disabled={!!busy || picked.length >= ECHO_MAX}>Add</button>
           </form>
+          {said('hand')}
           <p className="lab-note">Any ERC-721 collection on Ethereum, held or simply loved. Its name is read from the contract.</p>
         </Section>
 
@@ -312,7 +341,7 @@ export default function EchoView() {
               <div className="lab-seg" role="group" aria-label="Show the echo on">
                 <button type="button" aria-pressed={target.kind === 'lab'} onClick={() => setTarget({ kind: 'lab' })}>The Lab</button>
                 {mine.slice(0, 12).map(id => (
-                  <button key={id} type="button" aria-pressed={target.kind === 'token' && target.id === id} onClick={() => pickToken(id)}><Zt>{`#${id}`}</Zt></button>
+                  <button key={id} type="button" aria-pressed={target.kind === 'token' && target.id === id} onClick={() => pickToken(id)} disabled={!!busy}><Zt>{`#${id}`}</Zt></button>
                 ))}
               </div>
             </div>
@@ -334,11 +363,10 @@ export default function EchoView() {
             </>
           )}
           <div className="lab-row">
-            <button type="button" className="lab-btn lab-btn--sm" onClick={() => copy(echoUrl(), 'Echo link copied.')} disabled={!look}>Copy the echo link</button>
+            <button type="button" className="lab-btn lab-btn--sm" onClick={() => copy(echoUrl(), 'Echo link copied.')} disabled={!!busy || !look}>Copy the echo link</button>
             <Link className="lab-btn lab-btn--sm lab-btn--ghost" href="/aura">Wear it next to your PFP · Aura</Link>
           </div>
-          <p className="lab-status" role="status" aria-live="polite">{busy || status}</p>
-          {error && <p className="lab-error" role="alert">{error}</p>}
+          {said('use')}
         </Section>
       </div>
     </div>

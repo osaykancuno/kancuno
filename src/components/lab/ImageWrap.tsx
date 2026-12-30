@@ -41,6 +41,7 @@ export default function ImageWrap() {
   const [busy, setBusy] = useState(false)
   const [status, setStatus] = useState('')
   const [error, setError] = useState('')
+  const [onStage, setOnStage] = useState(false) // a picture answers next to K1N0, an export next to its buttons
   const [over, setOver] = useState(false)
 
   const patch = (o: Partial<KImage>, key?: string) =>
@@ -48,6 +49,7 @@ export default function ImageWrap() {
 
   const take = async (blob: Blob | null | undefined, name = 'image') => {
     if (!blob) return
+    setOnStage(true)
     setError('')
     setBusy(true)
     setStatus(`Reading ${name}…`)
@@ -82,6 +84,7 @@ export default function ImageWrap() {
 
   const guard = async (label: string, run: () => Promise<void>) => {
     if (busy) return
+    setOnStage(false)
     setBusy(true)
     setError('')
     setStatus(`${label}…`)
@@ -122,6 +125,8 @@ export default function ImageWrap() {
         <p className="lab-note" style={{ textAlign: 'center' }}>
           <Zt>{'Drop, paste or choose an image. Drag K1N0 to turn it, scroll to zoom.'}</Zt>
         </p>
+        {img && <p className="lab-status" role="status" style={{ textAlign: 'center' }}>{onStage ? status : ''}</p>}
+        {img && onStage && error && <p className="lab-error" role="alert" style={{ textAlign: 'center' }}>{error}</p>}
         <input
           ref={file}
           type="file"
@@ -188,8 +193,8 @@ export default function ImageWrap() {
               </div>
               <MintPanel note="The picture stays yours, off-chain" />
               <p className="lab-note">The design JSON carries the picture, so it opens the same in any tool. The flat SVG keeps the colours of the figure.</p>
-              <p className="lab-status" role="status">{status}</p>
-              {error && <p className="lab-error" role="alert">{error}</p>}
+              <p className="lab-status" role="status">{onStage ? '' : status}</p>
+              {!onStage && error && <p className="lab-error" role="alert">{error}</p>}
             </Section>
           </>
         )}

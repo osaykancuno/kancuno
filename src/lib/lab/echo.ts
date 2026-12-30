@@ -117,7 +117,7 @@ export async function walletCollections(who: string, next: WalletCursor = null, 
     if (t?.reputation && t.reputation !== 'ok') continue // flagged as spam by the explorer
     const name = (t?.name ?? '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 48)
     if (!name) continue // unnamed contracts are almost always airdropped spam
-    if (/[\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/.test(t?.name ?? '')) continue // hidden characters: a lookalike of a known name
+    if (HIDDEN_CHARS.test(t?.name ?? '')) continue
     list.push({ address: a, name, symbol: (t?.symbol ?? '').trim().slice(0, 16) || undefined, holders: Number(t?.holders_count) || 0 })
   }
   return { list, next: page.next_page_params ?? null }
@@ -125,6 +125,9 @@ export async function walletCollections(who: string, next: WalletCursor = null, 
 
 /** The best-known first: only to find yours faster, every collection echoes the same way */
 export const sortSources = (l: EchoSource[]) => [...l].sort((a, b) => (b.holders ?? 0) - (a.holders ?? 0) || a.name.localeCompare(b.name))
+
+/** hidden characters in a name: a lookalike of a known one */
+const HIDDEN_CHARS = /[\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/
 
 // ── A collection added by hand: its name read from the contract itself ──────────────────────
 
@@ -158,6 +161,6 @@ export async function readCollection(address: string): Promise<EchoSource> {
   })
   if (!is721) throw new Error('This contract is not an ERC-721 collection.')
   const name = await rpc<string>('eth_call', [{ to: a, data: '0x06fdde03' }, 'latest']).then(decodeName, () => '')
-  const safe = name.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 48)
+  const safe = HIDDEN_CHARS.test(name) ? '' : name.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 48)
   return { address: a, name: safe || `${a.slice(0, 6)}…${a.slice(-4)}` }
 }

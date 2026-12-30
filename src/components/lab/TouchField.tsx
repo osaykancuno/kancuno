@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useLab } from '@/lib/lab/store'
 import { moves } from '@/lib/lab/design'
 import { downloadBlob, slug } from '@/lib/lab/export'
-import { videoSupport } from '@/lib/lab/video'
+import { HIDDEN, videoSupport } from '@/lib/lab/video'
 import type { KRenderer, TouchMode, TouchOptions } from '@/lib/lab/k3d'
 import { attachOrbit, CAM_DEFAULT, camEq, isDefaultCam, keyCam, type Cam, type Orbit } from '@/lib/lab/orbit'
 import { Range, Section, Seg } from './controls'
@@ -184,16 +184,21 @@ export default function TouchField() {
     const parts: Blob[] = []
     rec.ondataavailable = e => { if (e.data.size) parts.push(e.data) }
     const done = new Promise<void>(res => { rec.onstop = () => res(); rec.onerror = () => res() })
+    let cut = document.hidden
+    const hid = () => { if (document.hidden) cut = true } // out of sight nothing is drawn: the clip would be frozen
+    document.addEventListener('visibilitychange', hid)
     rec.start(250)
     live.current.rec = true // keep drawing every frame so the clip runs smoothly
     setStatus('Recording 6 seconds. Move over K1N0.')
-    for (let s = 6; s > 0 && !gone.current; s--) { setRecording(s); await new Promise(res => setTimeout(res, 1000)) }
-    rec.stop()
+    for (let s = 6; s > 0 && !gone.current && !cut; s--) { setRecording(s); await new Promise(res => setTimeout(res, 1000)) }
+    document.removeEventListener('visibilitychange', hid)
+    if (rec.state !== 'inactive') rec.stop()
     live.current.rec = false
     stream.getTracks().forEach(t => t.stop())
     await done
     if (gone.current) return // another page was opened: no file arrives there
     setRecording(0)
+    if (cut) { setStatus(HIDDEN); return }
     if (!parts.length) { setStatus('Nothing was recorded.'); return }
     downloadBlob(new Blob(parts, { type: video.mime.split(';')[0] }), `${slug(design.name)}-touch.${video.ext}`)
     setStatus('Clip saved.')
