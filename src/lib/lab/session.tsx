@@ -12,7 +12,7 @@ import { connect, discoverWallets, explain, ONCHAIN, type WalletInfo } from './c
 
 const KEY = 'klab:wallet:v1'
 interface Saved { id: string; account: string }
-/** Only while the bar has a login (and so a way out of it): until then a wallet read in Echo is forgotten with the page */
+/** Only while the bar has a login (and so a way out of it): until then a wallet read in Ekho is forgotten with the page */
 const keep = (s: Saved) => { if (ONCHAIN.open) try { localStorage.setItem(KEY, JSON.stringify(s)) } catch { /* private mode */ } }
 const read = (): Saved | null => {
   try {

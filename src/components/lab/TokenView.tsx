@@ -70,7 +70,7 @@ export default function TokenView() {
   const has = raw !== null && /^\d{1,6}$/.test(raw) // #0 is a real K1N0 too
   const id = has ? Number(raw) : -1
   const shared = params.get('look')
-  const fromEcho = params.get('from') === 'echo' // the look was made in T.07 Echo
+  const fromEcho = params.get('from') === 'echo' // the look was made in T.07 Ekho
   const [data, setData] = useState<Loaded | null>(null)
   const [error, setError] = useState('')
   const [paint, setPaint] = useState<{ b64: string; by: string; worn: Worn | null } | null>(null) // its K PAINT
@@ -280,7 +280,7 @@ export default function TokenView() {
                     {unrevealed && <Link className={PASS.live ? 'lab-btn lab-btn--primary' : 'lab-btn'} href="/reveal">{PASS.live ? 'Reveal it' : 'Reveal it · Coming soon'}</Link>}
                   </div>
                 )}
-              {draft && <span className="tv-badge">{fromLink ? (fromEcho ? 'Echo · preview' : 'Shared look · preview') : 'New look · preview'}</span>}
+              {draft && <span className="tv-badge">{fromLink ? (fromEcho ? 'Ekho · preview' : 'Shared look · preview') : 'New look · preview'}</span>}
             </div>
             {data && (
               <>
@@ -374,7 +374,7 @@ export default function TokenView() {
                   <div className="lab-row">
                     <button type="button" className="lab-btn lab-btn--sm" onClick={() => { setDraft(surprise()); setFromLink(false) }}>Surprise me</button>
                     <button type="button" className="lab-btn lab-btn--sm" onClick={() => edit({ yaw: 0, pitch: 74, zoom: 100 })}>Front view</button>
-                    <Link className="lab-btn lab-btn--sm" href="/echo">Echo</Link>
+                    <Link className="lab-btn lab-btn--sm" href="/ekho">Ekho</Link>
                     {draft && <button type="button" className="lab-btn lab-btn--sm lab-btn--ghost" onClick={() => { setDraft(null); setFromLink(false) }} disabled={!!saving}>Back to the saved look</button>}
                   </div>
 

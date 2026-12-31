@@ -21,10 +21,10 @@ const CARDS = {
   svg: ['T.04', ['SVG Suite'], 'K1N0 in clean lines, plus the base files.', 'k1n0.art/svg'],
   mask: ['T.05', ['K MASK'], 'Open your camera. Put on K1N0.', 'k1n0.art/mask'],
   wrap: ['T.06', ['Image Wrap'], 'Dress K1N0 in your own picture.', 'k1n0.art/wrap'],
-  echo: ['T.07', ['Echo'], 'The collections you carry light its head.', 'k1n0.art/echo'],
+  ekho: ['T.07', ['Ekho'], 'The collections you carry light its head.', 'k1n0.art/ekho'],
   aura: ['T.08', ['Aura'], 'Keep your PFP. K1N0 stands next to it.', 'k1n0.art/aura'],
   kanvas: ['T.09', ['Kanvas'], 'Paint right on K1N0, in 3D.', 'k1n0.art/kanvas'],
-  focus: ['T.10', ['Focus'], 'A quiet, dark room to make things in.', 'k1n0.art/focus'],
+  fokus: ['T.10', ['Fokus'], 'A quiet, dark room to make things in.', 'k1n0.art/fokus'],
   kultura: ['Coming soon', ['KULTURA'], 'The art of the people who hold a K1N0.', 'k1n0.art/kultura'],
   soon: ['On-chain', ['Coming soon'], 'Every K1N0 sleeps until someone switches on a light.', 'k1n0.art'],
   reveal: ['Two steps', ['K1N0 Pass'], 'Get it, then reveal the K1N0 you design.', 'k1n0.art/reveal'],
@@ -151,7 +151,7 @@ async function draw(name) {
       }))
       shot(NEAR, AT)
     },
-    echo() {
+    ekho() {
       settle('tools', 'editor'); turn(0)
       S.uniforms.uDim.value = 0.92; S.pool.material.opacity = 0.3
       const at = i => parts.find(q => q.part.kind === 'cube' && q.part.i === i).part.pos
@@ -191,7 +191,7 @@ async function draw(name) {
       }), base)
       shot(NEAR, AT)
     },
-    focus() {
+    fokus() {
       settle('tools', 'editor'); turn(0)
       S.uniforms.uDim.value = 0.985; S.pool.material.opacity = 0.34; S.key.intensity = 0.8; scene.environmentIntensity = 0.24
       ;[[mats.centre, 2], [mats.f1, 15], [mats.f2, 15]].forEach(([m, c]) => { m.color.set(K1N0[c]); m.emissive.set(K1N0[c]).multiplyScalar(0.55) })

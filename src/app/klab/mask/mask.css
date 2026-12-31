@@ -67,5 +67,5 @@
   .lab .mk-go { min-height: 46px; } .lab .mk-row .lab-btn { min-height: 44px; }
   .mk-sheet { grid-template-columns: 1fr 1fr; grid-template-rows: minmax(0, 1fr); align-items: center; }
 }
-/* Focus, playing meanwhile, stays out of the way of the buttons */
+/* Fokus, playing meanwhile, stays out of the way of the buttons */
 .lab:has(.mk) .fo-pill { bottom: auto; left: auto; right: max(16px, env(safe-area-inset-right, 0px)); top: 210px; }

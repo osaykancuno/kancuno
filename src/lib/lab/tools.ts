@@ -9,10 +9,10 @@ export const LAB_TOOLS = [
   { href: '/svg', code: 'T.04', name: 'SVG Suite', trick: 'svg', desc: 'The flat K1N0 as clean SVG, plus the base files.' },
   { href: '/mask', code: 'T.05', name: 'K Mask', trick: 'mask', desc: 'Open your front camera and wear K1N0. One tap for another one.' },
   { href: '/wrap', code: 'T.06', name: 'Image Wrap', trick: 'wrap', desc: 'Dress the whole K1N0 in your picture, in 3D.' },
-  { href: '/echo', code: 'T.07', name: 'Echo', trick: 'echo', desc: 'Up to three collections you carry light its head.' },
+  { href: '/ekho', code: 'T.07', name: 'Ekho', trick: 'echo', desc: 'Up to three collections you carry light its head.' },
   { href: '/aura', code: 'T.08', name: 'Aura', trick: 'aura', desc: 'K1N0 next to your PFP: badge, ring or halo.' },
   { href: '/kanvas', code: 'T.09', name: 'Kanvas', trick: 'canvas', desc: 'Paint right on K1N0 in 3D: its black base turns into a white canvas.' },
-  { href: '/focus', code: 'T.10', name: 'Focus', trick: 'focus', desc: 'A quiet, dark room: fourteen frequencies to keep you company while you create.' },
+  { href: '/fokus', code: 'T.10', name: 'Fokus', trick: 'focus', desc: 'A quiet, dark room: fourteen frequencies to keep you company while you create.' },
 ] as const
 
 /** What comes next, with no names and no dates: only what exists is named (user, 2026-12-24) */

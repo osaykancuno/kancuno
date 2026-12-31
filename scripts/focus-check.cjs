@@ -1,4 +1,4 @@
-// Measures every frequency of Focus (src/lib/lab/focus/frequencies.ts): plays each one through the same guard as
+// Measures every frequency of Fokus (src/lib/lab/focus/frequencies.ts): plays each one through the same guard as
 // the player, faster than real time, and says how loud it is to the ear (LUFS), its highest peak and how much of
 // one processor it takes. Fails when one is far from the others, clips, falls silent or grows heavier with time.
 // The processor's share doubles when the computer is busy: run it alone to compare.

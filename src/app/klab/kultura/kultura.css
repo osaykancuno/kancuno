@@ -224,5 +224,5 @@ button.ku-places__pic { padding: 0; border: 0; cursor: pointer; }
   .ku-work__side { padding: 18px 60px 18px 16px; }
   .ku-work .ku-step { position: sticky; grid-column: 2; bottom: 6px; justify-content: flex-end; }
 }
-/* Focus, playing meanwhile: its button moves above the dock */
+/* Fokus, playing meanwhile: its button moves above the dock */
 .lab:has(.ku:not(.ku--soon)) .fo-pill { bottom: max(144px, calc(env(safe-area-inset-bottom) + 144px)); }

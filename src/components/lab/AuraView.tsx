@@ -228,7 +228,7 @@ export default function AuraView() {
           )}
         </div>
         <p className="lab-note" style={{ textAlign: 'center' }}>
-          The K1N0 here is the one in the Lab. Change it in the <Link href="/editor">K Editor</Link> or give it an <Link href="/echo">Echo</Link>.
+          The K1N0 here is the one in the Lab. Change it in the <Link href="/editor">K Editor</Link> or give it an <Link href="/ekho">Ekho</Link>.
         </p>
         <p className="lab-status" role="status" aria-live="polite" style={{ textAlign: 'center' }}>{onStage ? busy || status : ''}</p>
         {onStage && error && <p className="lab-error" role="alert" style={{ textAlign: 'center' }}>{error}</p>}

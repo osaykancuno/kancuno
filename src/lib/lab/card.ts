@@ -40,7 +40,7 @@ ${words('K1N0', 'display', X, 120, 150)}
 ${words(`#${id}`, 'display', X, 250, 150)}
 ${name ? words(name, 'display', X, 404, 52, ROOM, 'dim') : ''}
 ${colours.map((c, i) => `<rect x="${X + i * 62}" y="478" width="48" height="48" rx="9" fill="${K1N0[c]}" stroke="#fff6dc" stroke-opacity=".28" stroke-width="2"/>`).join('')}
-${words('STAY CREATIVE.', 'display', X, 548, 46, ROOM, 'yellow')}
+${words('STAY KREATIVE.', 'display', X, 548, 46, ROOM, 'yellow')}
 </svg>`
   return sharp(Buffer.from(svg)).composite([{ input: art, left: 0, top: 0 }]).png({ compressionLevel: 9 }).toBuffer()
 }

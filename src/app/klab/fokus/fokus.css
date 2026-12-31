@@ -1,4 +1,4 @@
-/* T.10 Focus: the room. The face fills the window, the words and the dial sit under it in the dark. */
+/* T.10 Fokus: the room. The face fills the window, the words and the dial sit under it in the dark. */
 .fo { position: relative; display: flex; flex-direction: column; min-height: calc(100svh - 84px); margin-top: -84px; background: var(--lab-bg); overflow: hidden; }
 .fo::before { content: ''; position: absolute; inset: -20% -10% 0; background: radial-gradient(60% 55% at 50% 38%, color-mix(in srgb, var(--fo-room) 26%, transparent), transparent 70%); opacity: 0; transition: opacity 2.4s ease, background 1.2s ease; pointer-events: none; }
 .fo[data-playing]::before { opacity: 1; }

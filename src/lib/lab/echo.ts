@@ -1,4 +1,4 @@
-// T.07 Echo: K1N0 echoes the collections someone carries. Up to three collections, in the order
+// T.07 Ekho: K1N0 echoes the collections someone carries. Up to three collections, in the order
 // chosen: each one lights a block of the head (centre, front left, front right); the three together
 // set the background effect, the speed and the view. It only ever makes a look: the colours of a
 // K1N0 never change, and no collection counts more than another (no score, no list of partners).

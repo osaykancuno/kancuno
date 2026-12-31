@@ -580,7 +580,7 @@ export class LabStage {
     // echo: the three coloured blocks light one after another
     ;[this.mats.centre, this.mats.f1, this.mats.f2].forEach((m, i) => {
       const beat = Math.max(0, Math.sin(t * 3 - i * 1.6))
-      m.emissive.copy(m.color).multiplyScalar(tr.echo * (0.25 + beat * 0.9) + tr.focus * (0.35 + 0.35 * Math.sin(t * 1.1))) // Focus: all three breathe together
+      m.emissive.copy(m.color).multiplyScalar(tr.echo * (0.25 + beat * 0.9) + tr.focus * (0.35 + 0.35 * Math.sin(t * 1.1))) // Fokus: all three breathe together
     })
 
     // the bridge scan, the aura rings, the tool pads, the blueprint grid

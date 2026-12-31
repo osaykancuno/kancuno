@@ -1,4 +1,4 @@
-// The frequencies of Focus: music and sounds made live in the browser with Web Audio, note by note.
+// The frequencies of Fokus: music and sounds made live in the browser with Web Audio, note by note.
 // No files, no streams, no licences: each one is a small score that never plays the same way twice.
 // A frequency schedules its notes ahead of time (tick) into its own bus; works on an OfflineAudioContext
 // too, which is how their levels are set: `node scripts/focus-check.cjs` measures every one, as loud as the

@@ -1,4 +1,4 @@
-// The face of K1N0, close up and in the dark: the stage of Focus. Its centre block carries the name of the
+// The face of K1N0, close up and in the dark: the stage of Fokus. Its centre block carries the name of the
 // frequency, the two in front are the controls (play or pause, next). The three light up when a frequency
 // plays; the four black ones move with it, each to its own band, low to high. Same clay, figure and colours
 // as everywhere in the Lab: light and movement only, the form never changes.

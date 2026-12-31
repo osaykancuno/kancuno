@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 // every old address (kancuno.com/klab/…, kancuno.com/lab/… written by the first renderer, the
 // /klab/… form on k1n0.art itself) redirects for good to the short one. The query string carries over.
 const LAB = 'https://k1n0.art'
-const SLUGS = 'editor|pixel|animate|svg|touch|wrap|echo|aura|canvas|kanvas|manifesto|mine|reveal|token|artist|focus|kultura|mask'
+const SLUGS = 'editor|pixel|animate|svg|touch|wrap|echo|ekho|aura|canvas|kanvas|manifesto|mine|reveal|token|artist|focus|fokus|kultura|mask'
 const onLab = [{ type: 'host', value: String.raw`(?:www\.)?k1n0\.art` }]
 const onKancuno = [{ type: 'host', value: String.raw`(?:www\.)?kancuno\.com` }]
 
@@ -67,6 +67,12 @@ const nextConfig = {
       { source: '/canvas', destination: '/kanvas', permanent: true },
       { source: '/klab/canvas', destination: '/kanvas', permanent: true },
       { source: '/klab/og/canvas.jpg', destination: '/klab/og/kanvas.jpg', permanent: true },
+      // Echo and Focus are Ekho and Fokus since 2026-12-31; an echo shared as a link keeps its collections
+      ...[['echo', 'ekho'], ['focus', 'fokus']].flatMap(([was, now]) => [
+        { source: `/${was}`, destination: `/${now}`, permanent: true },
+        { source: `/klab/${was}`, destination: `/${now}`, permanent: true },
+        { source: `/klab/og/${was}.jpg`, destination: `/klab/og/${now}.jpg`, permanent: true },
+      ]),
       // links shared before 2026-12-22 show this picture
       { source: '/klab/og-lab.png', destination: '/klab/og/lab.jpg', permanent: true },
     ]

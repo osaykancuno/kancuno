@@ -141,7 +141,7 @@ export default function RevealStage({ colours, look, id, title, hash, confirmed,
               <ShareX id={id} text={shareText} warm />
               <a className="lab-btn lab-btn--ghost" href={tokenMarketUrl(id)} target="_blank" rel="noopener noreferrer">OpenSea</a>
             </div>
-            {motto && <p className="rvs__motto">STAY CREATIVE.</p>}
+            {motto && <p className="rvs__motto">STAY KREATIVE.</p>}
           </>
         )}
       </div>

@@ -1,5 +1,5 @@
 'use client'
-// T.07 Echo: K1N0 echoes the collections you carry. Pick up to three (from a wallet, read only,
+// T.07 Ekho: K1N0 echoes the collections you carry. Pick up to three (from a wallet, read only,
 // or by hand, no wallet at all): each lights a block of the head, the three together set the
 // background, the speed and the view. The echo is a look: it goes on any K1N0 you hold (saved in
 // its Look studio, gas only) or on the K1N0 you are making in the Lab. The colours never change.
@@ -67,7 +67,7 @@ export default function EchoView() {
     const addrs = [...new Set(raw.split(',').map(addressIn).filter((a): a is string => !!a))].slice(0, ECHO_MAX)
     if (!addrs.length) return
     setPlace('echo')
-    setBusy('Reading the shared echo…')
+    setBusy('Reading the shared Ekho…')
     Promise.all(addrs.map(a => readCollection(a).catch(() => ({ address: a, name: short(a) }))))
       .then(rows => setPicked(rows), () => undefined)
       .finally(() => setBusy(''))
@@ -198,7 +198,7 @@ export default function EchoView() {
     setError('')
     const a = addressIn(typed)
     if (!a) { setError('Paste a contract address, or a link that has one (OpenSea, Etherscan).'); return }
-    if (picked.some(p => p.address === a)) { setStatus('Already in your echo.'); return }
+    if (picked.some(p => p.address === a)) { setStatus('Already in your Ekho.'); return }
     if (picked.length >= ECHO_MAX) { setStatus('Three at most: remove one first.'); return }
     setError('')
     setBusy('Reading the collection…')
@@ -213,7 +213,7 @@ export default function EchoView() {
     }
   }
 
-  const echoUrl = () => `https://k1n0.art/echo?c=${picked.map(p => p.address).join(',')}`
+  const echoUrl = () => `https://k1n0.art/ekho?c=${picked.map(p => p.address).join(',')}`
   const copy = async (text: string, done: string) => {
     setPlace('use')
     setError('')
@@ -238,14 +238,14 @@ export default function EchoView() {
     <div className="lab-tool">
       <header className="lab-tool__head">
         <span className="lab-label">T.07</span>
-        <h1 className="lab-tool__title">Echo</h1>
+        <h1 className="lab-tool__title">Ekho</h1>
         <p className="lab-note"><Zt>K1N0 echoes the collections you carry.</Zt></p>
       </header>
 
       <div className="lab-tool__stagewrap">
         <div className="lab-stage ec-stage">
-          {live && <K1N0Piece data={data} label={look ? 'K1N0 with your echo, in 3D: drag to turn it' : 'K1N0 in 3D: pick collections to hear its echo'} />}
-          {look && <span className="tv-badge">Echo · preview</span>}
+          {live && <K1N0Piece data={data} label={look ? 'K1N0 with your Ekho, in 3D: drag to turn it' : 'K1N0 in 3D: pick collections to hear its Ekho'} />}
+          {look && <span className="tv-badge">Ekho · preview</span>}
         </div>
         <p className="lab-note ec-on">
           On {target.kind === 'token' ? <Zt>{`K1N0 #${target.id}`}</Zt> : <Zt>{own ? 'your K1N0 in the Lab' : 'the Original K1N0'}</Zt>}
@@ -259,7 +259,7 @@ export default function EchoView() {
       </div>
 
       <div className="lab-controls">
-        <Section title={`Your echo · ${picked.length}/${ECHO_MAX}`} aside={picked.length > 0 ? <button type="button" className="lab-btn lab-btn--sm lab-btn--ghost" onClick={() => setPicked([])}>Clear</button> : undefined}>
+        <Section title={`Your Ekho · ${picked.length}/${ECHO_MAX}`} aside={picked.length > 0 ? <button type="button" className="lab-btn lab-btn--sm lab-btn--ghost" onClick={() => setPicked([])}>Clear</button> : undefined}>
           {picked.length === 0 ? (
             <p className="lab-note">Pick up to three collections. The first lights the {SLOTS[1].toLowerCase()} block, the second the {SLOTS[2].toLowerCase()}, the third the {SLOTS[3].toLowerCase()}. Together they set the background, the speed and the view.</p>
           ) : (
@@ -277,7 +277,7 @@ export default function EchoView() {
               ))}
             </ol>
           )}
-          <p className="lab-note">The same collections always give the same echo. No collection counts more than another, and the colours of a <Zt>K1N0</Zt> never change: an echo is a look.</p>
+          <p className="lab-note">The same collections always give the same Ekho. No collection counts more than another, and the colours of a <Zt>K1N0</Zt> never change: an Ekho is a look.</p>
           {said('echo')}
         </Section>
 
@@ -338,7 +338,7 @@ export default function EchoView() {
           {mine.length > 0 && (
             <div className="lab-row">
               <span className="lab-label">Show on</span>
-              <div className="lab-seg" role="group" aria-label="Show the echo on">
+              <div className="lab-seg" role="group" aria-label="Show the Ekho on">
                 <button type="button" aria-pressed={target.kind === 'lab'} onClick={() => setTarget({ kind: 'lab' })}>The Lab</button>
                 {mine.slice(0, 12).map(id => (
                   <button key={id} type="button" aria-pressed={target.kind === 'token' && target.id === id} onClick={() => pickToken(id)} disabled={!!busy}><Zt>{`#${id}`}</Zt></button>
@@ -351,19 +351,19 @@ export default function EchoView() {
               {look
                 ? <Link className="lab-btn lab-btn--primary" href={`/token?id=${target.id}&look=${encodeLook(look)}&from=echo`}><Zt>{`Save it on K1N0 #${target.id}`}</Zt></Link>
                 : <button type="button" className="lab-btn lab-btn--primary" disabled><Zt>{`Save it on K1N0 #${target.id}`}</Zt></button>}
-              <p className="lab-note">Opens its Look studio with the echo ready: you confirm and save it on-chain, for the gas only. It joins its story of looks.</p>
+              <p className="lab-note">Opens its Look studio with the Ekho ready: you confirm and save it on-chain, for the gas only. It joins its story of looks.</p>
             </>
           ) : (
             <>
               <button type="button" className="lab-btn lab-btn--primary" onClick={useInEditor} disabled={!look}>Use it in the K Editor</button>
               <p className="lab-note">
-                The echo becomes the look of your <Zt>K1N0</Zt> in the Lab, {d.look ? 'its colours kept.' : own ? 'its field and its three front blocks kept, in the nearest K1N0 colours; the rest is black. Undo brings your design back.' : 'in the colours of the Original K1N0. Undo brings your design back.'}
-                {chain ? <> Read your wallet above to save the echo on your <Zt>K1N0</Zt>.</> : ONCHAIN.open && <> Hold a <Zt>K1N0</Zt>? Log in from the bar at the top to save the echo on it.</>}
+                The Ekho becomes the look of your <Zt>K1N0</Zt> in the Lab, {d.look ? 'its colours kept.' : own ? 'its field and its three front blocks kept, in the nearest K1N0 colours; the rest is black. Undo brings your design back.' : 'in the colours of the Original K1N0. Undo brings your design back.'}
+                {chain ? <> Read your wallet above to save the Ekho on your <Zt>K1N0</Zt>.</> : ONCHAIN.open && <> Hold a <Zt>K1N0</Zt>? Log in from the bar at the top to save the Ekho on it.</>}
               </p>
             </>
           )}
           <div className="lab-row">
-            <button type="button" className="lab-btn lab-btn--sm" onClick={() => copy(echoUrl(), 'Echo link copied.')} disabled={!!busy || !look}>Copy the echo link</button>
+            <button type="button" className="lab-btn lab-btn--sm" onClick={() => copy(echoUrl(), 'Ekho link copied.')} disabled={!!busy || !look}>Copy the Ekho link</button>
             <Link className="lab-btn lab-btn--sm lab-btn--ghost" href="/aura">Wear it next to your PFP · Aura</Link>
           </div>
           {said('use')}

@@ -1,4 +1,4 @@
-// The words of Focus, in the voice of the manifesto: short, said quietly, one at a time.
+// The words of Fokus, in the voice of the manifesto: short, said quietly, one at a time.
 export const PHRASES = [
   'The light was never in the form. It is in whoever is looking.',
   'Every K1N0 starts in the dark. So does every idea.',
@@ -15,6 +15,6 @@ export const PHRASES = [
   'Nobody else can make this one.',
   'Breathe. The canvas waits.',
   'Culture belongs to the people who create it.',
-  'Stay creative.',
+  'Stay kreative.',
 ]
 export const DONE = 'Time is up. Look at what you made.'

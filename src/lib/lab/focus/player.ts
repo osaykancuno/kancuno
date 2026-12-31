@@ -1,4 +1,4 @@
-// The player of Focus: one for the whole Lab, so a frequency goes on while the visitor moves from tool to
+// The player of Fokus: one for the whole Lab, so a frequency goes on while the visitor moves from tool to
 // tool. Nothing sounds before a click on Play (browsers ask for it too). Browser only.
 import { FREQUENCIES, makeHall, type Voice } from './frequencies'
 
@@ -45,7 +45,7 @@ let spectrum = new Uint8Array(0)
 const loud = (v: number) => v * v // a slider that feels even
 
 // iPhone and iPad: a page's sound counts as "ambient" unless it says otherwise, and the silent switch mutes
-// it. Focus is a music player, so while it plays it asks for "playback", as a song or a video does (Safari
+// it. Fokus is a music player, so while it plays it asks for "playback", as a song or a video does (Safari
 // 16.4 on, nobody else has this). Given back at rest: the small interface sounds stay polite.
 function speak(on: boolean) {
   const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession

@@ -610,7 +610,7 @@ html[data-lab-sheet], html[data-lab-sheet] body { overflow: hidden; }
 .lab-art__3d[data-orbit]:focus-visible { outline: 2px solid var(--lab-acc); outline-offset: -2px; }
 
 /* Shared pieces of more than one page: the wallet list, the 3D piece, swatches, effect rows, badges,
-   the Focus pill. What one page alone needs lives in its own file: mint.css, token.css, holders.css,
+   the Fokus pill. What one page alone needs lives in its own file: mint.css, token.css, holders.css,
    editor/editor.css, reveal-stage.css. They load after this one, so the touch sizes at the end of this
    file carry `.lab` to stay above them. */
 .mint__wallets { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -619,7 +619,7 @@ html[data-lab-sheet], html[data-lab-sheet] body { overflow: hidden; }
 .tv-linkbtn { align-self: flex-start; border: 0; padding: 0; background: none; color: var(--lab-acc); font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer; }
 .share-x { display: inline-flex; align-items: center; gap: 8px; }
 .share-x svg { width: 14px; height: 14px; fill: currentColor; flex: none; }
-/* Focus, playing on the other pages */
+/* Fokus, playing on the other pages */
 .lab:has(.fo-pill) .lab-foot { padding-bottom: 76px; } /* room for it under the last links */
 .fo-pill { position: fixed; left: max(16px, env(safe-area-inset-left, 0px)); bottom: max(16px, env(safe-area-inset-bottom, 0px)); z-index: 30; display: inline-flex; align-items: center; border: 1px solid var(--lab-line-2); border-radius: var(--lab-r-full); background: rgba(15, 13, 10, 0.9); box-shadow: 0 10px 30px -12px #000; }
 .fo-pill button { display: inline-flex; align-items: center; justify-content: center; gap: 4px; width: 44px; height: 44px; border: 0; border-radius: var(--lab-r-full); background: none; cursor: pointer; }

@@ -1,5 +1,5 @@
 'use client'
-// T.10 Focus: a dark room with the face of K1N0 in it, to keep an artist company while they work. The centre
+// T.10 Fokus: a dark room with the face of K1N0 in it, to keep an artist company while they work. The centre
 // block says which frequency is on, the two in front play, pause and change it. The music is made live in
 // this browser (src/lib/lab/focus) and goes on while the visitor moves to the other tools.
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
@@ -89,7 +89,7 @@ export default function FocusView() {
       <canvas ref={canvas} className="fo-canvas" aria-hidden="true" />
       <header className="fo-head">
         <span className="lab-label">T.10</span>
-        <h1 className="fo-title">Focus</h1>
+        <h1 className="fo-title">Fokus</h1>
         <p className="lab-note">A quiet room to make things in.</p>
       </header>
 
