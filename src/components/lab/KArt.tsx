@@ -2,6 +2,8 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { moves, type KDesign, type PartId } from '@/lib/lab/design'
 import { renderSvg, svgDataUrl } from '@/lib/lab/render'
+import { renderFrame } from '@/lib/lab/export'
+import type { Glitch } from '@/lib/lab/glitch'
 import type { KRenderer } from '@/lib/lab/k3d'
 import { attachOrbit, CAM_DEFAULT, camEq, keyCam, type Cam } from '@/lib/lab/orbit'
 
@@ -67,21 +69,23 @@ interface PreviewProps {
   // orbit alone turns the view locally (the landing hero).
   orbit?: boolean
   onCam?: (c: Cam) => void
+  glitch?: Glitch | null // K Motion, Glitch: over the finished picture
 }
 
 // Live preview of a design: the 3D clay K (default) or the flat mark, by design.view.
 export function KPreview(props: PreviewProps) {
-  const { design, animate = false, paused = false, forceMotion = false, time } = props
+  const { design, animate = false, paused = false, forceMotion = false, time, glitch } = props
   const ref = useRef<HTMLDivElement>(null)
   const reduce = useReducedMotion()
   const d = useDeferredValue(design) // controls stay responsive while the preview catches up
-  const run = animate && !paused && (!reduce || forceMotion) && time === undefined && moves(d)
+  const run = animate && !paused && (!reduce || forceMotion) && time === undefined && (moves(d) || !!glitch)
   const clock = useLoopTime(ref, run)
   const t = time ?? (animate && (!reduce || forceMotion) ? clock : 0)
   return (
     <div ref={ref} className="lab-art" role={d.view === '3d' && (props.orbit || props.onCam) ? 'group' : 'img'} aria-label={props.label ?? `${design.name}, a K1N0 design`} style={{ background: bgColour(d) }}>
       {d.view === '3d'
-        ? <K3D design={d} t={t} selected={props.selected} onPick={props.onPick} orbit={props.orbit || !!props.onCam} onCam={props.onCam} />
+        ? <K3D design={d} t={t} selected={props.selected} onPick={props.onPick} orbit={props.orbit || !!props.onCam} onCam={props.onCam} glitch={glitch} />
+        : glitch ? <KFlatGlitch design={d} t={t} glitch={glitch} />
         : <KFlat design={d} t={t} uid={props.uid} selected={props.selected} onPick={props.onPick} />}
     </div>
   )
@@ -104,6 +108,31 @@ function KFlat({ design, t, uid = 'kp', selected, onPick }: { design: KDesign; t
   )
 }
 
+// The flat mark with a glitch over it: drawn as the exports draw it, one frame at a time
+function KFlatGlitch({ design, t, glitch }: { design: KDesign; t: number; glitch: Glitch }) {
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const want = useRef({ design, t, glitch })
+  want.current = { design, t, glitch }
+  const busy = useRef(false)
+  useEffect(() => {
+    if (busy.current) return // the frame being drawn looks again at the end
+    busy.current = true
+    const next = async () => {
+      for (let done: unknown = null; done !== want.current && canvas.current; ) {
+        const w = want.current
+        const el = canvas.current
+        const px = Math.min(1024, Math.round((el.clientWidth || 512) * Math.min(window.devicePixelRatio || 1, 1.75)))
+        const c = await renderFrame(w.design, w.t, px, undefined, w.glitch).catch(() => null)
+        if (c && canvas.current) { el.width = el.height = px; el.getContext('2d')?.drawImage(c, 0, 0) }
+        done = w
+      }
+      busy.current = false
+    }
+    next()
+  }, [design, t, glitch])
+  return <canvas ref={canvas} className="lab-art__3d" data-ready="" style={{ cursor: 'default', touchAction: 'auto' }} />
+}
+
 interface K3DProps {
   design: KDesign
   t: number
@@ -111,22 +140,23 @@ interface K3DProps {
   onPick?: (p: PartId | 'pixels') => void
   orbit?: boolean
   onCam?: (c: Cam) => void
+  glitch?: Glitch | null
 }
 
-function K3D({ design, t, selected, onPick, orbit = false, onCam }: K3DProps) {
+function K3D({ design, t, selected, onPick, orbit = false, onCam, glitch }: K3DProps) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const r = useRef<KRenderer | null>(null)
   const [ready, setReady] = useState(false)
   const [failed, setFailed] = useState(false)
-  const latest = useRef({ design, t, selected, onPick, onCam })
-  latest.current = { design, t, selected, onPick, onCam }
+  const latest = useRef({ design, t, selected, onPick, onCam, glitch })
+  latest.current = { design, t, selected, onPick, onCam, glitch }
   // The view being dragged (or, without onCam, the visitor's own view): it wins over design.cam
   const view = useRef<Cam | null>(null)
   const seenCam = useRef<Cam>(design.cam ?? CAM_DEFAULT)
 
   const draw = () => {
     const L = latest.current
-    r.current?.render(L.design, L.t, { selected: L.selected, cam: view.current })
+    r.current?.render(L.design, L.t, { selected: L.selected, cam: view.current, glitch: L.glitch })
   }
 
   // a view that is already the design's is not a change (it would clear Redo)
@@ -170,7 +200,7 @@ function K3D({ design, t, selected, onPick, orbit = false, onCam }: K3DProps) {
     }
     draw()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [design, t, selected, ready])
+  }, [design, t, selected, glitch, ready])
 
   // Drag to turn around the K, wheel or pinch to zoom, double-click to reset; a click still picks
   useEffect(() => {

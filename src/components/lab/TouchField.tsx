@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useLab } from '@/lib/lab/store'
 import { moves } from '@/lib/lab/design'
 import { downloadBlob, slug } from '@/lib/lab/export'
-import { HIDDEN, videoSupport } from '@/lib/lab/video'
+import { HIDDEN, refuse, videoSupport } from '@/lib/lab/video'
 import type { KRenderer, TouchMode, TouchOptions } from '@/lib/lab/k3d'
 import { attachOrbit, CAM_DEFAULT, camEq, isDefaultCam, keyCam, type Cam, type Orbit } from '@/lib/lab/orbit'
 import { Range, Section, Seg } from './controls'
@@ -86,7 +86,7 @@ export default function TouchField() {
       k.setTouch(live.current.opts)
       const fit = () => {
         const el = canvas.current
-        if (el) k.setSize(Math.min(1600, (el.clientWidth || 512) * Math.min(window.devicePixelRatio || 1, 1.75)))
+        if (el) k.setSize(2 * Math.round(Math.min(800, ((el.clientWidth || 512) * Math.min(window.devicePixelRatio || 1, 1.75)) / 2))) // even: an MP4 wants it
         live.current.dirty = true
       }
       ro = new ResizeObserver(fit)
@@ -199,7 +199,7 @@ export default function TouchField() {
     if (gone.current) return // another page was opened: no file arrives there
     setRecording(0)
     if (cut) { setStatus(HIDDEN); return }
-    if (!parts.length) { setStatus('Nothing was recorded.'); return }
+    if (!parts.length) { setStatus(refuse(video.mime) ? 'Nothing was recorded. Press Record again: it will use another format.' : 'Nothing was recorded.'); return }
     downloadBlob(new Blob(parts, { type: video.mime.split(';')[0] }), `${slug(design.name)}-touch.${video.ext}`)
     setStatus('Clip saved.')
   }

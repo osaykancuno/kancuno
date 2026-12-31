@@ -11,7 +11,7 @@
 // keys (usePaintInput), the K1N0 to paint (useSources), size and saving (useOnChainPaint), the panels.
 import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLab } from '@/lib/lab/store'
-import { downloadBlob, slug } from '@/lib/lab/export'
+import { downloadBlob, slug, smallDevice } from '@/lib/lab/export'
 import { BRUSHES, brushById, type Brush } from '@/lib/lab/paint/brushes'
 import { PaintDoc } from '@/lib/lab/paint/engine'
 import { fromProjectFile, loadLocal, saveLocal, toProjectFile, type SaveSlot } from '@/lib/lab/paint/save'
@@ -79,8 +79,8 @@ export default function KCanvas() {
   const [confirmNew, setConfirmNew] = useState(false)
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [saveError, setSaveError] = useState('')
-  const [device, setDevice] = useState({ touch: false, safari: false })
-  useEffect(() => setDevice({ touch: navigator.maxTouchPoints > 0, safari: /^Apple/.test(navigator.vendor) }), [])
+  const [device, setDevice] = useState({ touch: false, safari: false, small: false })
+  useEffect(() => setDevice({ touch: navigator.maxTouchPoints > 0, safari: /^Apple/.test(navigator.vendor), small: smallDevice() }), [])
   const restored = useRef(false) // the artwork of the last visit is on the clay
   // when the oldest change not saved yet was made (0: all saved), and what the last look at the drawing saw.
   // hold: another artwork is being opened, or the last one could not be: nothing may be written over it
@@ -508,7 +508,7 @@ export default function KCanvas() {
           <Section title="Export">
             <div className="lab-row kc-layerbar">
               <button type="button" className="lab-btn lab-btn--primary" aria-disabled={busy || undefined} onClick={() => snapshot(2048)}>PNG 2048</button>
-              <button type="button" className="lab-btn" aria-disabled={busy || undefined} onClick={() => snapshot(4096)}>PNG 4096</button>
+              {!device.small && <button type="button" className="lab-btn" aria-disabled={busy || undefined} onClick={() => snapshot(4096)}>PNG 4096</button>}
               <button type="button" className="lab-btn" aria-disabled={busy || undefined} onClick={glb}>GLB</button>
             </div>
             <div className="lab-row kc-layerbar">

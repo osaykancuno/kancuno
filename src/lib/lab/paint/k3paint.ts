@@ -2,6 +2,7 @@
 // white and dressed in the drawing's texture (atlas.ts). The artist turns it, zooms on a part and
 // paints right on it: a pointer ray finds the surface, the brush becomes dabs on every face it
 // reaches. Browser-only: import it dynamically (it pulls in three.js).
+import { under } from '@/lib/world/under'
 import {
   CanvasTexture, DirectionalLight, Group, HemisphereLight, LinearFilter, Mesh, MeshStandardMaterial, NeutralToneMapping,
   PCFSoftShadowMap, PerspectiveCamera, PlaneGeometry, PMREMGenerator, Raycaster, Scene, ShadowMaterial, SRGBColorSpace, Vector2,
@@ -90,9 +91,9 @@ export class KPaintView {
       const geo = skinGeometry(new RoundedBoxGeometry(p.size[0], p.size[1], p.size[2], 4, p.kind === 'bar' ? 0.1 : 0.085), i)
       const m = new Mesh(geo, skin)
       m.position.set(...p.pos)
-      // the two bars of the X cross at the same height: the first sits a hair lower, so the painted tops never
-      // flicker where they overlap and the second one's paint shows there, as in the NFT's image and 3D piece
-      if (p.kind === 'bar' && p.index === 0) m.position.y -= 0.004
+      // where the two bars of the X cross, the second one's paint shows, as in the NFT's image and 3D piece: and the
+      // brush must find that one too, so here the first also sits lower, by less than the eye can see
+      if (p.kind === 'bar' && p.index === 0) { m.position.y -= 0.0006; under(m) }
       m.rotation.set(0, p.yaw, 0)
       m.castShadow = m.receiveShadow = true
       m.userData = { base: true }
@@ -404,19 +405,21 @@ export class KPaintView {
   async snapshot(size: number): Promise<Blob> {
     const { w, h } = this
     const dpr = this.renderer.getPixelRatio()
-    this.renderer.setPixelRatio(1)
-    this.renderer.setSize(size, size, false)
-    this.camera.aspect = 1
-    this.camera.updateProjectionMatrix()
-    this.doc.composite('all', false)
-    this.tex.image = this.onchainOr()
-    this.tex.needsUpdate = true
-    this.renderer.render(this.scene, this.camera)
-    const blob = await new Promise<Blob>((ok, no) => this.canvas.toBlob(b => (b ? ok(b) : no(new Error('Could not render the picture.'))), 'image/png'))
-    this.resize(w, h, dpr)
-    this.doc.damage = 'all'
-    this.render()
-    return blob
+    try {
+      this.renderer.setPixelRatio(1)
+      this.renderer.setSize(size, size, false)
+      this.camera.aspect = 1
+      this.camera.updateProjectionMatrix()
+      this.doc.composite('all', false)
+      this.tex.image = this.onchainOr()
+      this.tex.needsUpdate = true
+      this.renderer.render(this.scene, this.camera)
+      return await new Promise<Blob>((ok, no) => this.canvas.toBlob(b => (b ? ok(b) : no(new Error('Could not render the picture.'))), 'image/png'))
+    } finally { // also when there was no memory for it: the painter goes on where they were
+      this.resize(w, h, dpr)
+      this.doc.damage = 'all'
+      this.render()
+    }
   }
 
   /** The painted K1N0 as a 3D model (GLB, the drawing as its texture) */

@@ -22,7 +22,7 @@ const esc = (s: string) => s.replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&l
 const TAU = Math.PI * 2
 
 // Deterministic hash → 0..1 (glitch slices and rain must repeat exactly every loop)
-const hash = (k: number) => {
+export const hash = (k: number) => {
   const x = Math.sin(k * 127.1 + 311.7) * 43758.5453
   return x - Math.floor(x)
 }
@@ -45,6 +45,7 @@ const isDark = (c: string) => {
   const [r, g, b] = rgbOf(c)
   return r * 0.2126 + g * 0.7152 + b * 0.0722 < 110 // as the on-chain image picks its pattern ink
 }
+const isInk = (c: string) => { const [r, g, b] = rgbOf(c); return r * 0.2126 + g * 0.7152 + b * 0.0722 < 51 }
 // The glow of the NFT (filter kg): two copies of the blur under the shape
 const GLOW = '<feGaussianBlur stdDeviation="1.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>'
 // A texture tile for the art finishes, as the on-chain _tile: a w x h flood at (x, y), repeated every p
@@ -229,6 +230,7 @@ export function renderSvg(d: KDesign, o: RenderOpts = {}): string {
       if (fin === 1) line(mixHex(i === 7 ? k2 : [3, 5, 6].includes(i) ? hex : k1, '#ffffff', 0.25), 1.6)
       else if (fin === 9 || fin === 10 || fin === 11) line(INK, 1.6) // toon, pop art, sketch: an ink line
       else if (fin === 13) line(INK, 2.6) // stained glass: the lead
+      else if (fin === 14) line(isInk(hex) ? mixHex(hex, '#ffffff', 0.25) : mixHex(hex, INK, 0.42), 0.9) // mosaic: grout around the block
       else if (fx === 6) line(mixHex(hex, '#ffffff', 0.35), 1.6) // neon: the light runs along the edges
       else if (fx === 7) line(mixHex(hex, '#ffffff', 0.45), 1.6) // metal: a bright edge
       if (fin === 2) line('#ffffff', 0.45, ' opacity="0.85"') // outline: a thin light line
@@ -303,7 +305,11 @@ export function renderSvg(d: KDesign, o: RenderOpts = {}): string {
   else if (fin === 10) fp = Z + tile(INK, 0.7, 0.7, 1.6, 1.6, 3, 't') + '<feGaussianBlur in="t" stdDeviation="0.4"/><feComponentTransfer><feFuncA type="discrete" tableValues="0 0 0.35 0.35"/></feComponentTransfer>' + onFig // pop art: halftone dots
   else if (fin === 11) fp = Z + tile(INK, 0, 0, 0.36, 1.8, 1.8, 'a') + tile(INK, 0, 0, 1.8, 0.36, 1.8, 'b') + '<feMerge><feMergeNode in="a"/><feMergeNode in="b"/></feMerge>' + alpha(0.22) + onFig // sketch: cross-hatching
   else if (fin === 12) fp = `<feFlood flood-color="${k2}" flood-opacity="0.8"/><feComposite in2="SourceAlpha" operator="in"/><feOffset dx="1.2" dy="0.8"/><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>` // riso: printed again off register
-  else if (fin === 14) fp = Z + tile('#fff6dc', 0, 0, 0.35, 2.5, 2.5, 'a') + tile('#fff6dc', 0, 0, 2.5, 0.35, 2.5, 'b') + '<feMerge><feMergeNode in="a"/><feMergeNode in="b"/></feMerge>' + alpha(0.85) + onFig // mosaic: light grout
+  else if (fin === 14) {
+    // mosaic: tiles, with grout in the colour under it, darker (lighter on ink)
+    const f = 'type="table" tableValues="0 0.06 0.16 0.29 0.44 0.62"'
+    fp = Z + tile(INK, 0, 0, 0.35, 2.5, 2.5, 'a') + tile(INK, 0, 0, 2.5, 0.35, 2.5, 'b') + `<feMerge result="m"><feMergeNode in="a"/><feMergeNode in="b"/></feMerge><feComponentTransfer in="SourceGraphic"><feFuncR ${f}/><feFuncG ${f}/><feFuncB ${f}/></feComponentTransfer><feComposite in2="m" operator="in" result="g"/><feColorMatrix in="SourceGraphic" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 -0.47 -1.57 -0.16 0.5 0"/><feComposite in2="m" operator="in" result="h"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="g"/><feMergeNode in="h"/></feMerge>`
+  }
   else if (fin === 15) fp = Z + tile(INK, 0, 0, 1.2, 0.45, 1.2, 't') + alpha(0.4) + onFig // engraving: fine lines
   else if (fin === 1 && d.form === 'pixel') fp = GLOW
   if (fp) {

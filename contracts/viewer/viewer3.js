@@ -102,9 +102,10 @@
     }
   }
   const FC = 0.56, A = 47.5 * Math.PI / 180, STEP = 1.24, R = 0.82, Fr = 1.22, LV = [0.4, 0.5, 0.62]
-  // the two bars cross at the same height: the first sits a hair lower, so where they overlap the second one's
-  // top (and its paint) always shows, as in the image (it draws the second bar last) and in Kanvas: no flicker
-  ;[A, -A].forEach((a, i) => box(0, i ? 0.35 : 0.346, FC, 3.62, 0.62, 1, a, INK, -1, 0, .1, i))
+  // the two bars are level: where they cross, the first is drawn as if a hair further away (polygonOffset, below),
+  // so the second one's top and its paint always show, as in the image (it draws the second bar last): no flicker
+  let barN = 0
+  ;[A, -A].forEach((a, i) => { box(0, .35, FC, 3.62, 0.62, 1, a, INK, -1, 0, .1, i); barN ||= V.length / L })
   let bp = 2 // the black head blocks are base parts 2-5
   ;[[-STEP / 2, Fr + R * 2, 0, -1], [STEP / 2, Fr + R * 2, 0, -1], [-STEP, Fr + R, 1, -1], [0, Fr + R, 1, 1], [STEP, Fr + R, 1, -1], [-STEP / 2, Fr, 2, 2], [STEP / 2, Fr, 2, 3]]
     .forEach(([x, y, lv, s]) => box(x, LV[lv], -(y - FC), 1, 0.8, 1, 0, s > 0 ? SLOT[s] : INK, s > 0 ? s : -.5, 0, .085, s > 0 ? -1 : bp++))
@@ -173,12 +174,13 @@ if(abs(vs+2.)<.5){vec2 c=vw.xz*11.5;float B=fx.x;
  if(F==1.)lit=hc(lit+ed*((X?k2:Bk?k1:k)*.8+.2)+(X||Bk?vec3(0.):k*.2));
  if(F==2.)lit=mix(lit,vec3(1.),.85*step(1.5,o.x+o.y+o.z));
  if(F==3.)lit*=.62+.5*d;
- vec2 g=gl_FragCoord.xy/px;vec3 m8=step(vec3(.8),abs(vl));
+ vec2 g=gl_FragCoord.xy/px;vec3 m8=step(vec3(.82),abs(vl));
  if(F==9.||F==10.||F==11.)lit=mix(lit,vec3(.06),ed);
  if(F==10.)lit=mix(lit,vec3(.06),.35*step(length(fract(g/3.)-.5),.28));
  if(F==11.)lit=mix(lit,vec3(.06),.22*max(step(fract(g.x/1.8),.2),step(fract(g.y/1.8),.2)));
  if(F==13.)lit=mix(hc(lit+k*.3),vec3(.06),step(1.5,m8.x+m8.y+m8.z));
- if(F==14.)lit=mix(lit,vec3(1.,.96,.86),.85*max(step(fract(g.x/2.5),.14),step(fract(g.y/2.5),.14)));
+ if(F==14.){vec3 H=X?vec3(1.81,.31,.5):vec3(.5,.4,.5),a=abs(vl),w=step(H-a*H,vec3(.05)),q=step(vec3(.43),abs(fract((vl*.5+.5)*floor(H*10.+.5))-.5))*step(a,vec3(.97));
+  if(w.x+w.y+w.z>1.5||q.x+q.y+q.z>0.)lit=dot(k,vec3(.21,.72,.07))<.2?lit+.14:lit*sqrt(max(lit,0.))*.62;}
  if(F==15.)lit=mix(lit,vec3(.06),.4*step(fract(g.y/1.2),.375));
  if(F==4.)lit+=(h2(floor(gl_FragCoord.xy*.7))-.5)*.18;
  k=lit;}
@@ -321,7 +323,7 @@ float f=smoothstep(fog.x,fog.y,distance(vw,eye));gl_FragColor=vec4(mix(k,fb,f),1
     eye = [r * Math.cos(pr2) * Math.sin(yr), r * Math.sin(pr2), .1 + r * Math.cos(pr2) * Math.cos(yr)]
     // Spotlight: the room around the light is dark too (the far floor fades into it)
     const FB = FX[0] === 11 ? BG.map(v => v * .38) : BG
-    gl.uniformMatrix4fv(U('vp'), false, mul(per4(FOV, w / h, .1, 100), look(eye)))
+    gl.uniformMatrix4fv(U('vp'), false, mul(per4(FOV, w / h, 1, 100), look(eye)))
     gl.uniform4fv(U('fx'), FX); gl.uniform2f(U('mf'), MO, FI); gl.uniform1f(U('t'), t); gl.uniform3fv(U('ld'), LD); gl.uniform3fv(U('bg'), BG); gl.uniform3fv(U('fb'), FB); gl.uniform3fv(U('eye'), eye)
     gl.uniform1f(U('px'), Math.min(w, h) / 100); gl.uniform2f(U('rs'), w, h); gl.uniform1f(U('gh'), 0)
     gl.uniform3fv(U('k1'), SLOT[1]); gl.uniform3fv(U('k2'), SLOT[2]); gl.uniform3fv(U('k3'), SLOT[3])
@@ -336,7 +338,8 @@ float f=smoothstep(fog.x,fog.y,distance(vw,eye));gl_FragColor=vec4(mix(k,fb,f),1
     gl.disable(gl.STENCIL_TEST); gl.depthMask(true)
     // riso: the figure printed once more in the front left colour, off register, under the real one
     if (FI === 12) { gl.disable(gl.DEPTH_TEST); gl.uniform1f(U('gh'), 1); gl.drawArrays(gl.TRIANGLES, 0, figN); gl.uniform1f(U('gh'), 0); gl.enable(gl.DEPTH_TEST) }
-    gl.uniform1f(U('sh'), 0); gl.drawArrays(gl.TRIANGLES, 0, allN)
+    gl.uniform1f(U('sh'), 0); gl.polygonOffset(0, 16); gl.enable(gl.POLYGON_OFFSET_FILL); gl.drawArrays(gl.TRIANGLES, 0, barN)
+    gl.disable(gl.POLYGON_OFFSET_FILL); gl.drawArrays(gl.TRIANGLES, barN, allN - barN)
   }
   requestAnimationFrame(frame)
 })()

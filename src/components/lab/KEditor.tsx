@@ -1,9 +1,9 @@
 'use client'
 import Link from 'next/link'
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { HEAD } from '@/lib/lab/base'
 import { artOf, cloneDesign, periodOf, PRESETS, remix, SPEED_PERIODS, type Fill, type KArtFx, type KDesign, type PartId } from '@/lib/lab/design'
-import { exportGlb, exportJson, exportPng, exportSvg } from '@/lib/lab/export'
+import { exportGlb, exportJson, exportPng, exportSvg, smallDevice } from '@/lib/lab/export'
 import { parseDesignText } from '@/lib/lab/validate'
 import { CAM_DEFAULT, isDefaultCam } from '@/lib/lab/orbit'
 import { useLab } from '@/lib/lab/store'
@@ -45,6 +45,8 @@ export default function KEditor() {
   const tab = tabs.some(t => t.value === picked) ? picked : 'layers'
   const [cube, setCube] = useState(3)
   const [pngSize, setPngSize] = useState(2048)
+  const [small, setSmall] = useState(false)
+  useEffect(() => setSmall(smallDevice()), [])
   const [status, setStatus] = useState('')
   const [error, setError] = useState('')
   const file = useRef<HTMLInputElement>(null)
@@ -313,7 +315,7 @@ export default function KEditor() {
           <div className="lab-row">
             <label className="lab-label" htmlFor="ke-png">PNG size</label>
             <select id="ke-png" className="lab-select" value={pngSize} onChange={e => setPngSize(Number(e.target.value))}>
-              {[1024, 2048, 4096].map(s => <option key={s} value={s}>{s} px</option>)}
+              {(small ? [1024, 2048] : [1024, 2048, 4096]).map(s => <option key={s} value={s}>{s} px</option>)}
             </select>
           </div>
           <div className="lab-row">

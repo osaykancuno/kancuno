@@ -4,6 +4,7 @@ import { LabProvider } from '@/lib/lab/store'
 import { SessionProvider } from '@/lib/lab/session'
 import LabHeader from '@/components/lab/LabHeader'
 import FocusPill from '@/components/lab/FocusPill'
+import InAppNote from '@/components/lab/InAppNote'
 import { Zt } from '@/components/lab/Zt'
 import { shareImage } from '@/lib/lab/meta'
 import { COLLECTION_URL, ONCHAIN } from '@/lib/lab/chain'
@@ -35,7 +36,7 @@ export default function LabLayout({ children }: { children: React.ReactNode }) {
       <div className="lab">
         <a className="lab-skip" href="#lab-main">Skip to content</a>
         <LabHeader />
-        <main id="lab-main" className="lab-main">{children}</main>
+        <main id="lab-main" className="lab-main"><InAppNote />{children}</main>
         <footer className="lab-foot">
           <span className="lab-label"><Zt>THE K.LAB · started by K4NCUN0 · K1N0 is CC0</Zt></span>
           <span className="lab-label">{ONCHAIN.open ? 'Create off-chain. Reveal on-chain only if you want.' : 'Create in your browser, no wallet needed.'}</span>

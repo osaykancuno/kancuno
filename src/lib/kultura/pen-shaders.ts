@@ -50,12 +50,13 @@ if(abs(vs+2.)<.5){vec2 c=vw.xz*11.5;float B=fx.x;
  if(F==1.)lit=hc(lit+ed*((X?k2:Bk?k1:k)*.8+.2)+(X||Bk?vec3(0.):k*.2));
  if(F==2.)lit=mix(lit,vec3(1.),.85*step(1.5,o.x+o.y+o.z));
  if(F==3.)lit*=.62+.5*d;
- vec2 g=gl_FragCoord.xy/px;vec3 m8=step(vec3(.8),abs(vl));
+ vec2 g=gl_FragCoord.xy/px;vec3 m8=step(vec3(.82),abs(vl));
  if(F==9.||F==10.||F==11.)lit=mix(lit,vec3(.06),ed);
  if(F==10.)lit=mix(lit,vec3(.06),.35*step(length(fract(g/3.)-.5),.28));
  if(F==11.)lit=mix(lit,vec3(.06),.22*max(step(fract(g.x/1.8),.2),step(fract(g.y/1.8),.2)));
  if(F==13.)lit=mix(hc(lit+k*.3),vec3(.06),step(1.5,m8.x+m8.y+m8.z));
- if(F==14.)lit=mix(lit,vec3(1.,.96,.86),.85*max(step(fract(g.x/2.5),.14),step(fract(g.y/2.5),.14)));
+ if(F==14.){vec3 H=X?vec3(1.81,.31,.5):vec3(.5,.4,.5),a=abs(vl),w=step(H-a*H,vec3(.05)),q=step(vec3(.43),abs(fract((vl*.5+.5)*floor(H*10.+.5))-.5))*step(a,vec3(.97));
+  if(w.x+w.y+w.z>1.5||q.x+q.y+q.z>0.)lit=dot(k,vec3(.21,.72,.07))<.2?lit+.14:lit*sqrt(max(lit,0.))*.62;}
  if(F==15.)lit=mix(lit,vec3(.06),.4*step(fract(g.y/1.2),.375));
  if(F==4.)lit+=(h2(floor(gl_FragCoord.xy*.7))-.5)*.18;
  k=lit;}

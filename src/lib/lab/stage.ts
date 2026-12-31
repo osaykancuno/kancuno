@@ -17,6 +17,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { clayBox } from './clay'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { BAR_ANGLE, BAR_SIZE, BAR_Y, CUBE_SIZE, FLAT_CENTER, HEAD_POS, LEVEL } from '@/lib/world/figure'
+import { under } from '@/lib/world/under'
 import { K1N0, MAX_SUPPLY } from './onchain'
 
 export const STATIONS = ['hero', 'manifesto', 'what', 'tools', 'framework', 'gallery', 'mint', 'how'] as const
@@ -259,6 +260,7 @@ export class LabStage {
         : part.i === CENTRE ? this.mats.centre : part.i === FRONTS[0] ? this.mats.f1 : part.i === FRONTS[1] ? this.mats.f2 : this.mats.ink
       const mesh = new Mesh(part.kind === 'bar' ? barGeo : cubeGeo, m)
       mesh.castShadow = mesh.receiveShadow = true
+      if (part.kind === 'bar' && !part.i) under(mesh)
       const edge = new LineSegments(part.kind === 'bar' ? barEdges : cubeEdges, this.edgeMat)
       edge.visible = false
       mesh.add(edge)

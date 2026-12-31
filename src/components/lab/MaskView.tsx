@@ -8,7 +8,7 @@ import type { MaskStage } from '@/lib/lab/mask/mask3d'
 import { findFace, isBlack, loadTracker } from '@/lib/lab/mask/track'
 import { codeOf, colourOf, fromCode, ORIGINAL, randomVariation, words, type Variation } from '@/lib/lab/mask/variation'
 import { FINISHES } from '@/lib/lab/onchain'
-import { HIDDEN, videoSupport } from '@/lib/lab/video'
+import { HIDDEN, refuse, videoSupport } from '@/lib/lab/video'
 import { useReducedMotion } from './KArt'
 import { Zt } from './Zt'
 
@@ -25,6 +25,7 @@ const why = (e: unknown): string => {
   const n = e instanceof Error ? e.name : ''
   if (n === 'NotAllowedError' || n === 'SecurityError') return 'The camera was not allowed. Press the button to try again. If the browser does not ask, allow the camera for k1n0.art in its settings, or open this page in Chrome or Safari.'
   if (n === 'NotFoundError' || n === 'OverconstrainedError') return 'No camera was found here. Wear the mask on a photo instead.'
+  if (n === 'NoCameraHere') return 'The browser of this app cannot open the camera. Open k1n0.art/mask in Safari or Chrome, or wear the mask on a photo.'
   if (n === 'NotReadableError' || n === 'AbortError') return 'Another app is using the camera. Close it and try again.'
   return 'The camera could not start. Try again, or wear the mask on a photo.'
 }
@@ -65,7 +66,7 @@ export default function MaskView() {
     const mine = asked.current
     void getFinder()
     try {
-      if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error(), { name: 'NotFoundError' })
+      if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error(), { name: 'NoCameraHere' })
       // 4:3 is the whole of a phone's sensor: the widest view, with room for the mask around the head
       const want: MediaTrackConstraints = { facingMode: back ? 'environment' : 'user', width: { ideal: 1280 }, height: { ideal: 960 }, frameRate: { ideal: 30 } }
       const s = await navigator.mediaDevices.getUserMedia({ audio: false, video: want })
@@ -122,7 +123,7 @@ export default function MaskView() {
         const top = (a.width > 1000 ? 96 : t.bottom - a.top + 12), right = aside ? d.left - a.left : a.width, low = aside ? a.height - 8 : Math.min(a.height, d.top - a.top) - 10
         s.within(0, top / a.height, right / a.width, (low - top) / a.height)
       }
-      const fit = () => { const k = Math.min(devicePixelRatio || 1, 1080 / Math.min(el.clientWidth, el.clientHeight) || 1, 2); if (el.clientWidth) s.resize(Math.round(el.clientWidth * k), Math.round(el.clientHeight * k)); room() }
+      const fit = () => { const k = Math.min(devicePixelRatio || 1, 1080 / Math.min(el.clientWidth, el.clientHeight) || 1, 2); if (el.clientWidth) s.resize(2 * Math.round(el.clientWidth * k / 2), 2 * Math.round(el.clientHeight * k / 2)); /* even: an MP4 wants it */ room() }
       fit(); ro = new ResizeObserver(fit); ro.observe(el); if (dock.current) ro.observe(dock.current)
       let shown = ''
       const frame = (now: number) => {
@@ -225,7 +226,7 @@ export default function MaskView() {
         return
       }
       if (gone.current || mine !== asked.current) return // the camera was turned off: the clip goes with it
-      if (!parts.length) throw new Error()
+      if (!parts.length) { refuse(how.mime); throw new Error() } // the next clip in another format
       const blob = new Blob(parts, { type: how.mime.split(';')[0] })
       setNote(''); setShot({ blob, url: URL.createObjectURL(blob), kind: 'clip', ext: how.ext })
     } catch { if (!gone.current) setError('The clip could not be recorded. Try a photo.') } finally { document.removeEventListener('visibilitychange', hid); s.endClip(); media.getTracks().forEach(t => t.stop()); if (!gone.current) setLeft(0) }

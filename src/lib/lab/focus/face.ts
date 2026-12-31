@@ -9,6 +9,7 @@ import {
 } from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { BAR_ANGLE, BAR_SIZE, BAR_Y, BASE_CUBES, CUBE_SIZE, FLAT_CENTER, HEAD3D, LEVEL } from '../layout3d'
+import { under } from '@/lib/world/under'
 
 const INK = '#0f0d0a'
 const LIT = [3, 5, 6] as const // centre, front left, front right
@@ -89,6 +90,7 @@ export class FaceScene {
     for (const a of [BAR_ANGLE, -BAR_ANGLE]) {
       const m = new Mesh(bar, clay)
       m.position.set(0, BAR_Y, z(0)); m.rotation.y = a
+      if (a > 0) under(m)
       m.castShadow = m.receiveShadow = true
       scene.add(m)
     }

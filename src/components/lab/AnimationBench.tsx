@@ -1,6 +1,7 @@
 'use client'
-import { useEffect, useRef, useState } from 'react'
+import { useDeferredValue, useEffect, useRef, useState } from 'react'
 import { ANIM_LOOPS, artOf, moves, periodOf, SPEED_PERIODS, withArt, type AnimLoop, type KArtFx, type KDesign } from '@/lib/lab/design'
+import { AMOUNTS, GLITCH_DEFAULT, GLITCHES, parseGlitch, peakOf, type Glitch, type GlitchKind } from '@/lib/lab/glitch'
 import { MOTIONS, SPEEDS } from '@/lib/lab/onchain'
 import { useSession } from '@/lib/lab/session'
 import { useLab } from '@/lib/lab/store'
@@ -26,8 +27,44 @@ const RECIPES: { label: string; art: (a: KArtFx) => void; loops: AnimLoop[] }[] 
 ]
 const NONE = (a: KArtFx) => { a.bg = 0; a.fx = a.fx.map(() => 0); a.motion = 0 }
 
-/** The Loop side of K Motion (KMotion.tsx) */
-export function AnimationBench() {
+const KEY = 'klab:glitch:v1'
+
+/** Eight small pictures of this K1N0, one for each glitch at its strongest: chosen by eye, not by name */
+function GlitchTiles({ design, glitch, onPick }: { design: KDesign; glitch: Glitch; onPick: (k: GlitchKind) => void }) {
+  const d = useDeferredValue(design)
+  const tiles = useRef<(HTMLCanvasElement | null)[]>([])
+  const { amount, seed } = glitch
+  useEffect(() => {
+    let alive = true
+    const id = setTimeout(async () => { // after the last of a run of changes (turning K1N0, a slider)
+      const P = periodOf(d), c = document.createElement('canvas')
+      for (let i = 0; i < GLITCHES.length && alive; i++) {
+        const g: Glitch = { kind: GLITCHES[i].kind, amount, seed }
+        try { await renderFrame(d, peakOf(g, P) * P, 200, c, g) } catch { return }
+        const el = tiles.current[i]
+        if (!alive || !el) return
+        const ctx = el.getContext('2d')
+        ctx?.clearRect(0, 0, 200, 200)
+        ctx?.drawImage(c, 0, 0)
+        await new Promise(r => setTimeout(r, 0))
+      }
+    }, 250)
+    return () => { alive = false; clearTimeout(id) }
+  }, [d, amount, seed])
+  return (
+    <div className="gl-tiles" role="group" aria-label="Kind of glitch">
+      {GLITCHES.map((g, i) => (
+        <button key={g.kind} type="button" className="gl-tile" aria-pressed={glitch.kind === g.kind} aria-label={`${g.label}: ${g.does}`} onClick={() => onPick(g.kind)}>
+          <canvas ref={el => { tiles.current[i] = el }} width={200} height={200} aria-hidden="true" style={{ background: d.bg.visible ? d.bg.fill.a : undefined }} />
+          <span aria-hidden="true">{g.label}</span>
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** The Loop and the Glitch sides of K Motion (KMotion.tsx): one stage, one bar, one export */
+export function AnimationBench({ glitches = false }: { glitches?: boolean }) {
   const { design, set } = useLab()
   const { access } = useSession()
   const chain = access === 'holder' || access === 'pass' // K1N0 mode is for who can reveal
@@ -36,7 +73,9 @@ export function AnimationBench() {
   const art = artOf(design)
   const older = loops.filter(l => !EXTRA.includes(l))
   const speed = design.look ? design.look.speed : SPEED_PERIODS.reduce((b, p, i) => (Math.abs(p - period) < Math.abs(SPEED_PERIODS[b] - period) ? i : b), 0)
-  const live = moves(design) // the NFT's effects (K Editor) move too
+  const [own, setOwn] = useState<Glitch>(GLITCH_DEFAULT) // not part of the design: the other tools show K1N0 whole
+  const glitch = glitches ? own : null
+  const live = moves(design) || !!glitch // the NFT's effects (K Editor) move too
   const reduced = useReducedMotion()
   const [playing, setPlaying] = useState(!reduced)
   const [pos, setPos] = useState(0) // 0..1 within one loop, used while paused
@@ -46,6 +85,7 @@ export function AnimationBench() {
   const [progress, setProgress] = useState(0)
   const [status, setStatus] = useState('')
   const [canVideo, setCanVideo] = useState(false)
+  const [noGl, setNoGl] = useState(false) // the glitch is drawn by the graphics card, the flat mark is not
   const abort = useRef<AbortController | null>(null)
   const cancelRef = useRef<HTMLButtonElement>(null)
   const lastAnnounced = useRef(-1)
@@ -58,14 +98,36 @@ export function AnimationBench() {
     setCanVideo(!!videoSupport())
   }, [])
 
+  // Glitch: the bar waits where the glitch is at its strongest (what a still, or a pause, shows)
+  useEffect(() => {
+    if (!glitches) { setPos(0); return }
+    let g = GLITCH_DEFAULT
+    try { g = parseGlitch(JSON.parse(localStorage.getItem(KEY) ?? 'null')) } catch { /* storage closed, or not ours */ }
+    setOwn(g)
+    setPos(peakOf(g, period))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [glitches])
+  useEffect(() => { if (glitches) import('@/lib/lab/k3d').then(m => setNoGl(!m.webgl()), () => undefined) }, [glitches])
+  const setGlitch = (o: Partial<Glitch>) => {
+    const g = { ...own, ...o }
+    setOwn(g)
+    setPos(peakOf(g, period))
+    try { localStorage.setItem(KEY, JSON.stringify(g)) } catch { /* private mode */ }
+  }
+
   const t = pos * period
+  const file = glitch ? `${slug(design.name)}-${glitch.kind}` : slug(design.name)
   const showLive = playing && live
+  const none = !!glitch && noGl // no glitch to save: never a whole K1N0 under its name
 
   const toggleLoop = (l: AnimLoop) =>
     set(d => ({ ...d, anim: { ...d.anim, loops: d.anim.loops.includes(l) ? d.anim.loops.filter(x => x !== l) : ANIM_LOOPS.filter(x => x === l || d.anim.loops.includes(x)) } }))
   const setRecipe = (fn: (a: KArtFx) => void, ls: AnimLoop[]) => set(d => { const x = withArt(d, fn); return { ...x, anim: { ...x.anim, loops: chain && x.look ? [] : ls } } }) // a K1N0 stays mintable: its motion is its look
   const setMotion = (m: number) => set(d => withArt(d, a => { a.motion = m }))
-  const setSpeed = (i: number) => set((d): KDesign => (d.look ? { ...d, look: { ...d.look, speed: i } } : { ...d, anim: { ...d.anim, period: SPEED_PERIODS[i] } }))
+  const setSpeed = (i: number) => {
+    if (glitch) setPos(peakOf(glitch, SPEED_PERIODS[i]))
+    set((d): KDesign => (d.look ? { ...d, look: { ...d.look, speed: i } } : { ...d, anim: { ...d.anim, period: SPEED_PERIODS[i] } }))
+  }
 
   // Visual bar updates every frame; the announced status only every 25%
   const announce = (p: number, text: (pct: number) => string) => {
@@ -99,7 +161,7 @@ export function AnimationBench() {
       width: gifSize, height: gifSize, frames, fps: eff, signal: ac.signal,
       onProgress: p => announce(p, pct => `Encoding GIF… ${pct}%`),
       getFrame: async i => {
-        await renderFrame(design, i / eff, gifSize, canvas)
+        await renderFrame(design, i / eff, gifSize, canvas, glitch)
         const ctx = canvas.getContext('2d', { willReadFrequently: true })
         if (!ctx) throw new Error('Canvas is not available in this browser.')
         ctx.globalCompositeOperation = 'destination-over'
@@ -110,24 +172,34 @@ export function AnimationBench() {
       },
     })
     const blob = new Blob([bytes as BlobPart], { type: 'image/gif' })
-    downloadBlob(blob, `${slug(design.name)}.gif`)
+    downloadBlob(blob, `${file}.gif`)
     setStatus(`GIF saved: ${frames} frames, ${(blob.size / 1024).toFixed(0)} KB.`)
   })
 
   const exportVid = () => guard('video', 'Preparing video', async ac => {
     const { blob, ext } = await exportVideo(design, {
       signal: ac.signal,
+      glitch,
       onProgress: p => announce(p, pct => `${p < 0.5 ? 'Preparing' : 'Recording'} video… ${pct}%`),
     })
-    downloadBlob(blob, `${slug(design.name)}.${ext}`)
+    downloadBlob(blob, `${file}.${ext}`)
     setStatus(`Video saved: 2 loops, ${(blob.size / 1024).toFixed(0)} KB.`)
   })
 
   const exportStill = () => guard('png', 'Rendering PNG', async () => {
-    const c = await renderFrame(design, t, 1024)
-    downloadBlob(await canvasToBlob(c), `${slug(design.name)}.png`)
+    const c = await renderFrame(design, t, 1024, undefined, glitch)
+    downloadBlob(await canvasToBlob(c), `${file}.png`)
     setStatus('PNG saved.')
   })
+
+  const speeds = (
+    <div className="lab-row">
+      <span className="lab-label">Speed</span>
+      <div className="lab-seg" role="group" aria-label="Speed">
+        {SPEEDS.map((n, i) => <button key={n} type="button" aria-pressed={speed === i} onClick={() => setSpeed(i)}>{n}</button>)}
+      </div>
+    </div>
+  )
 
   return (
     <>
@@ -141,6 +213,7 @@ export function AnimationBench() {
             forceMotion={showLive}
             onCam={c => set(d => ({ ...d, cam: c }), 'cam')}
             time={showLive ? undefined : t}
+            glitch={glitch}
             label={showLive ? `${design.name}, animated` : `${design.name}, paused at ${t.toFixed(2)} seconds`}
           />
         </div>
@@ -164,7 +237,24 @@ export function AnimationBench() {
       </div>
 
       <div className="lab-controls">
-        <section className="lab-panel lab-section" aria-label="Motion">
+        {glitch && (
+          <section className="lab-panel lab-section" aria-label="Glitch">
+            <h2 className="lab-section__title">Glitch</h2>
+            {noGl && <p className="lab-note">This browser cannot draw the glitch: it needs WebGL. Loop still works.</p>}
+            <GlitchTiles design={design} glitch={glitch} onPick={kind => setGlitch({ kind })} />
+            <p className="lab-note">{GLITCHES.find(g => g.kind === glitch.kind)!.label}: {GLITCHES.find(g => g.kind === glitch.kind)!.does}.</p>
+            <div className="lab-row">
+              <span className="lab-label">Strength</span>
+              <div className="lab-seg" role="group" aria-label="Strength">
+                {AMOUNTS.map(a => <button key={a.label} type="button" aria-pressed={glitch.amount === a.value} onClick={() => setGlitch({ amount: a.value })}>{a.label}</button>)}
+              </div>
+            </div>
+            {speeds}
+            <button type="button" className="lab-btn lab-btn--sm" onClick={() => setGlitch({ seed: (glitch.seed + 1 + Math.floor(Math.random() * 998)) % 1000 })}>Break it another way</button>
+            {moves(design) && <p className="lab-note">The motion and the effects of your K1N0 go on under the glitch: change them in Loop.</p>}
+          </section>
+        )}
+        {!glitch && <section className="lab-panel lab-section" aria-label="Motion">
           <h2 className="lab-section__title">Motion</h2>
           <p className="lab-note">The motion of the whole figure, the same as the Look in the K Editor (where each block gets its own effect too).</p>
           <div className="tv-fx">
@@ -175,12 +265,7 @@ export function AnimationBench() {
               </select>
             </label>
           </div>
-          <div className="lab-row">
-            <span className="lab-label">Speed</span>
-            <div className="lab-seg" role="group" aria-label="Speed">
-              {SPEEDS.map((n, i) => <button key={n} type="button" aria-pressed={speed === i} onClick={() => setSpeed(i)}>{n}</button>)}
-            </div>
-          </div>
+          {speeds}
           <div className="lab-label">Recipes</div>
           <div className="ab-recipes">
             {RECIPES.map(r => (
@@ -208,7 +293,7 @@ export function AnimationBench() {
               </div>
             </>
           )}
-        </section>
+        </section>}
 
         <section className="lab-panel lab-section" aria-label="Export">
           <h2 className="lab-section__title">Export</h2>
@@ -222,15 +307,15 @@ export function AnimationBench() {
             </div>
           </div>
           <div className="ab-export">
-            <button type="button" className="lab-btn lab-btn--primary" disabled={!live} aria-disabled={!!busy} onClick={() => { if (!busy) exportGif() }}>GIF</button>
-            {canVideo && <button type="button" className="lab-btn" disabled={!live} aria-disabled={!!busy} onClick={() => { if (!busy) exportVid() }}>Video</button>}
-            <button type="button" className="lab-btn" aria-disabled={!!busy} onClick={() => { if (!busy) exportStill() }}>PNG still</button>
+            <button type="button" className="lab-btn lab-btn--primary" disabled={!live || none} aria-disabled={!!busy} onClick={() => { if (!busy) exportGif() }}>GIF</button>
+            {canVideo && <button type="button" className="lab-btn" disabled={!live || none} aria-disabled={!!busy} onClick={() => { if (!busy) exportVid() }}>Video</button>}
+            <button type="button" className="lab-btn" disabled={none} aria-disabled={!!busy} onClick={() => { if (!busy) exportStill() }}>PNG still</button>
             <button type="button" className="lab-btn" aria-disabled={!!busy} onClick={() => { if (busy) return; exportJson(design); setStatus('JSON saved.') }}>JSON</button>
             {busy && busy !== 'png' && <button type="button" ref={cancelRef} className="lab-btn lab-btn--ghost" onClick={() => abort.current?.abort()}>Cancel</button>}
           </div>
           {busy && busy !== 'png' && <div className="ab-progress" role="progressbar" aria-label={busy === 'gif' ? 'GIF export' : 'Video export'} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}><span style={{ width: `${Math.round(progress * 100)}%` }} /></div>}
           <p className="lab-status" role="status">{status}</p>
-          <p className="lab-note">{!live ? 'Pick a motion or a recipe to export a GIF or a video.' : 'GIF and video are one seamless loop; video plays it twice.'} The PNG uses the scrubber position.</p>
+          <p className="lab-note">{!live ? 'Pick a motion or a recipe to export a GIF or a video.' : 'GIF and video are one seamless loop; video plays it twice.'} {glitch ? 'The PNG is the glitch at its strongest: pause and move the bar for another moment.' : 'The PNG uses the scrubber position.'}</p>
           <MintPanel />
         </section>
       </div>

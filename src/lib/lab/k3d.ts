@@ -2,7 +2,7 @@
 // built from a K design. Browser-only: import it dynamically (it pulls in three.js).
 // Time-driven like render.ts: frame N of a loop is render(d, N / fps), so exports loop seamlessly.
 import {
-  AdditiveBlending, BoxGeometry, CanvasTexture, ClampToEdgeWrapping, Color, CustomBlending, DirectionalLight, Fog, Group, HemisphereLight, InstancedMesh, Matrix4,
+  AdditiveBlending, BoxGeometry, CanvasTexture, ClampToEdgeWrapping, Color, CustomBlending, DirectionalLight, Fog, Group, HemisphereLight, InstancedMesh, LinearFilter, Matrix4,
   Mesh, MeshBasicMaterial, MeshStandardMaterial, NeutralToneMapping, Object3D, OneFactor, PCFSoftShadowMap,
   PerspectiveCamera, PlaneGeometry, PMREMGenerator, Quaternion, Raycaster, RepeatWrapping, Scene,
   ShadowMaterial, SRGBColorSpace, Vector2, Vector3, WebGLRenderer, type BufferGeometry, type Material, type Texture,
@@ -14,12 +14,16 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js'
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
+import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js'
 import { CANVAS } from './base'
 import { artOf, periodOf, type Fill, type KDesign, type PartId } from './design'
 import { CAM_DEFAULT, type Cam } from './orbit'
 import { ART_FRAG, ART_FRAG_HEAD, ART_VERT, ART_VERT_HEAD, ART_VERT_WP } from './art-shader'
+import { GLITCH_SHADER, setGlitch, type Glitch } from './glitch'
 import { composeImage, loadedImage, loadImage, type KImage } from './image'
+import { under } from '@/lib/world/under'
 import { BAR_ANGLE, BAR_SIZE, BAR_Y, BODY_BOX3D, CUBE_SIZE, FIG_BOX3D, FLAT_CENTER, HEAD3D as HEAD, HEAD_BOX3D, LEVEL, S } from './layout3d'
+import { hash } from './render'
 import { isHex } from './validate'
 
 // Camera: the home hero's view (0, 12.4, 3.65) -> (0, 0, 0.1), expressed as an orbit
@@ -28,10 +32,6 @@ const DIST = Math.hypot(12.4, 3.55)
 
 const FLOOR = 240 // canvas units of floor under the K (wide enough for low orbit views)
 const TAU = Math.PI * 2
-const hash = (k: number) => {
-  const x = Math.sin(k * 127.1 + 311.7) * 43758.5453
-  return x - Math.floor(x)
-}
 const col = (c: string) => new Color(isHex(c) ? c : '#000000')
 /** a → b by t, mixed in sRGB as the contract does (three would mix in linear light, far brighter): the Dyed
  *  and Tinted finishes lay the K1N0's own colours on other blocks */
@@ -169,7 +169,7 @@ export class KRenderer {
   readonly canvas: HTMLCanvasElement
   private renderer: WebGLRenderer
   private scene = new Scene()
-  private camera = new PerspectiveCamera(34, 1, 0.1, 100)
+  private camera = new PerspectiveCamera(34, 1, 1, 100)
   private key: DirectionalLight
   private hemi: HemisphereLight
   private catcher: Mesh<PlaneGeometry, ShadowMaterial>
@@ -177,6 +177,8 @@ export class KRenderer {
   private composer: EffectComposer
   private bloom: UnrealBloomPass
   private fxPass: ShaderPass
+  private glitchPass: ShaderPass // K Motion, Glitch: over the finished picture
+  private glitchQuad: FullScreenQuad
   private size = 512
   private fog = new Fog(0xfbc500, 18, 40)
 
@@ -296,6 +298,10 @@ export class KRenderer {
     this.fxPass = new ShaderPass(FX_SHADER)
     this.composer.addPass(this.fxPass)
     this.composer.addPass(new OutputPass())
+    this.glitchPass = new ShaderPass(GLITCH_SHADER)
+    this.glitchPass.enabled = false
+    this.composer.addPass(this.glitchPass)
+    this.glitchQuad = new FullScreenQuad(this.glitchPass.material)
     this.setSize(512)
   }
 
@@ -498,6 +504,7 @@ export class KRenderer {
           mesh.matrixAutoUpdate = false
           mesh.matrix.copy(this.o.matrix)
           mesh.userData = { part: 'body', base: this.o.matrix.clone(), i }
+          if (!i) under(mesh)
           this.artify(mat, [BAR_SIZE[0] / 2, BAR_SIZE[1] / 2, BAR_SIZE[2] / 2], art.fx[7] ?? 0, fin === 1 ? col(k2) : mat.color.clone())
           if (fin === 12 && !line) this.ghost(mesh, k2) // a neon tube is glass: no solid print behind it
           mesh.castShadow = !line
@@ -775,7 +782,7 @@ export class KRenderer {
     return this.keyStr
   }
 
-  render(d: KDesign, t = 0, o: { selected?: PartId | null; cam?: Cam | null } = {}) {
+  render(d: KDesign, t = 0, o: { selected?: PartId | null; cam?: Cam | null; glitch?: Glitch | null } = {}) {
     const bk = this.keyOf(d)
     if (bk !== this.builtKey || !this.built) { this.build(d); this.builtKey = bk }
     this.built = d
@@ -852,19 +859,25 @@ export class KRenderer {
     // Head wave and blink
     const offs = this.offs.fill(0)
     const squash = this.squash.fill(1)
+    // The X lies under the head: its Float is lower than a block's, and the two front blocks, which rest on it,
+    // rise at least as much (they stayed down, and the X came through them)
+    const xm = this.artMove(art.fx[7] ?? 0, ph, 7)
+    xm[1] *= 0.6
+    // under a finger too (K Motion, Touch): the head never goes under a bar that was lifted
+    const held = Math.max(this.barOff[0].y, this.barOff[1].y)
     for (const c of this.cubes) {
       const i = c.userData.i as number
       if (has('wave')) offs[i] = Math.sin(TAU * (ph - i / 7)) * 0.14 + 0.14 // gentle: the head stays one figure
       if (has('blink') && c.userData.row === 2) squash[i] = 1 - 0.55 * Math.max(0, 1 - Math.abs(ph - 0.5) / 0.06) // narrows, never vanishes
       const jx = this.artMove(art.fx[i] ?? 0, ph, i)
-      offs[i] += jx[1]
+      offs[i] += c.userData.row === 2 ? Math.max(jx[1], xm[1]) : jx[1]
       const to = this.cubeOff[i]
-      this.m.makeTranslation(to.x + jx[0], offs[i] + to.y, to.z).multiply(c.userData.base as Matrix4)
+      offs[i] += Math.max(to.y, held - [0.1, 0.2, 0][c.userData.row as number])
+      this.m.makeTranslation(to.x + jx[0], offs[i], to.z).multiply(c.userData.base as Matrix4)
       if (squash[i] !== 1) this.m.multiply(this.scaleM.makeScale(1, squash[i], 1))
       c.matrix.copy(this.m)
       c.matrixWorldNeedsUpdate = true
     }
-    const xm = this.artMove(art.fx[7] ?? 0, ph, 7)
     for (const b of this.bars) {
       const to = this.barOff[b.userData.i as number]
       b.matrix.copy(this.m.makeTranslation(to.x + xm[0], to.y + xm[1], to.z).multiply(b.userData.base as Matrix4))
@@ -875,16 +888,17 @@ export class KRenderer {
       base.forEach((b, k) => {
         const i = owner[k]
         const to = i >= 100 ? this.barOff[i - 100] : this.cubeOff[i]
-        const jx = i >= 100 ? xm : [this.artMove(art.fx[i] ?? 0, ph, i)[0], offs[i]]
-        this.m.makeTranslation(to.x + jx[0], jx[1] + to.y, to.z).multiply(b)
+        const [x, y] = i >= 100 ? [xm[0], xm[1] + to.y] : [this.artMove(art.fx[i] ?? 0, ph, i)[0], offs[i]]
+        this.m.makeTranslation(to.x + x, y, to.z).multiply(b)
         mesh.setMatrixAt(k, this.m)
       })
       mesh.instanceMatrix.needsUpdate = true
     }
+    // each voxel at its own height, by a hair: pulled one over the other, two level tops would flicker
     const placeAll = (mesh: InstancedMesh, base: Float32Array, off: Float32Array) => {
       for (let i = 0, n = base.length / 4; i < n; i++) {
         const sz = base[i * 4 + 3]
-        this.o.position.set(base[i * 4] + off[i * 3], base[i * 4 + 1] + off[i * 3 + 1], base[i * 4 + 2] + off[i * 3 + 2])
+        this.o.position.set(base[i * 4] + off[i * 3], base[i * 4 + 1] + off[i * 3 + 1] + ((i * 0.618) % 1) * 0.006, base[i * 4 + 2] + off[i * 3 + 2])
         this.o.rotation.set(0, 0, 0)
         this.o.scale.set(sz, sz, sz)
         this.o.updateMatrix()
@@ -945,7 +959,25 @@ export class KRenderer {
     this.bloom.compositeMaterial.uniforms.uClear.value = d.bg.visible ? 0 : 1
     this.bloom.blendMaterial.blending = d.bg.visible ? AdditiveBlending : CustomBlending
     this.fxPass.enabled = u.uPixel.value > 0 || glitch > 0 || d.fx.grain > 0 || d.fx.scan > 0 || u.uBand.value >= 0
+    this.glitchPass.enabled = !!o.glitch && setGlitch(this.glitchPass.uniforms, o.glitch, d, ph, P)
     this.composer.render()
+  }
+
+  /** The same glitch on a picture drawn elsewhere (the flat mark), left on this canvas; false: nothing to change now */
+  glitchOn(picture: HTMLCanvasElement, d: KDesign, t: number, g: Glitch): boolean {
+    const P = periodOf(d) > 0 ? periodOf(d) : 1
+    const u = this.glitchPass.uniforms
+    if (!setGlitch(u, g, d, (((t % P) + P) % P) / P, P)) return false
+    const tex = new CanvasTexture(picture)
+    tex.premultiplyAlpha = true // as the canvas it goes to
+    tex.generateMipmaps = false
+    tex.minFilter = LinearFilter
+    u.tDiffuse.value = tex
+    this.renderer.setRenderTarget(null)
+    this.glitchQuad.render(this.renderer)
+    u.tDiffuse.value = null
+    tex.dispose()
+    return true
   }
 
   /** A block's own motion from its NFT effect: Float lifts it in turn, Glitch jolts it sideways ([x, y] in world units) */
@@ -1012,6 +1044,8 @@ export class KRenderer {
     this.catcher.material.dispose()
     this.scene.environment?.dispose()
     this.composer.dispose()
+    this.glitchPass.dispose()
+    this.glitchQuad.dispose()
     this.renderer.dispose()
     this.renderer.forceContextLoss()
   }

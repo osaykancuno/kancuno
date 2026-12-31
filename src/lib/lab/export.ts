@@ -1,9 +1,13 @@
 // Browser-only export helpers (call from event handlers, never during render).
 import type { KDesign } from './design'
+import type { Glitch } from './glitch'
 import { renderSvg } from './render'
 
 export const slug = (name: string) =>
   'k1n0-' + (name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'design')
+
+/** a picture of 4096 px takes more memory than a phone gives to one page: there it is not offered */
+export const smallDevice = () => window.matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 700
 
 export function downloadBlob(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob)
@@ -48,8 +52,20 @@ export const canvasToBlob = (c: HTMLCanvasElement, type = 'image/png') =>
 
 // One frame of a design at time t onto a 2D canvas (size x size): the 3D clay K or the flat mark.
 // GIF, video and PNG exports all go through here, so they always match the preview.
-export async function renderFrame(d: KDesign, t: number, size: number, canvas?: HTMLCanvasElement): Promise<HTMLCanvasElement> {
-  if (d.view !== '3d') return svgToCanvas(renderSvg(d, { size, t, uid: 'x' }), size, canvas)
+export async function renderFrame(d: KDesign, t: number, size: number, canvas?: HTMLCanvasElement, glitch?: Glitch | null): Promise<HTMLCanvasElement> {
+  if (d.view !== '3d') {
+    const c = await svgToCanvas(renderSvg(d, { size, t, uid: 'x' }), size, canvas)
+    if (!glitch) return c
+    const { withShared, webgl } = await import('./k3d')
+    if (webgl()) await withShared(r => {
+      r.setSize(size)
+      if (!r.glitchOn(c, d, t, glitch)) return
+      const ctx = c.getContext('2d')
+      ctx?.clearRect(0, 0, size, size)
+      ctx?.drawImage(r.canvas, 0, 0, size, size)
+    })
+    return c
+  }
   const c = canvas ?? document.createElement('canvas')
   c.width = c.height = size
   const ctx = c.getContext('2d', { willReadFrequently: true })
@@ -59,9 +75,10 @@ export async function renderFrame(d: KDesign, t: number, size: number, canvas?: 
   await withShared(async r => {
     await r.prepare(d) // the Image Wrap picture must be decoded before the frame is drawn
     r.setSize(size)
-    r.render(d, t)
+    r.render(d, t, { glitch })
     ctx.clearRect(0, 0, size, size)
     ctx.drawImage(r.canvas, 0, 0, size, size) // same task as render: the WebGL buffer is still there
+    if (size > 2048) r.setSize(512) // the memory of a very large picture goes back at once
   })
   return c
 }

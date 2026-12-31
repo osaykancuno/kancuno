@@ -49,7 +49,7 @@ function unroll(p: Uint8Array, { size, at, W, H }: Sheet): Uint8Array {
 // ── the figure: clay blocks with rounded edges ──
 interface Block { at: V3; size: V3; turn: number; slot: number; rain?: number; round: number; part?: number }
 function blocks(): Block[] {
-  const list: Block[] = [BAR_ANGLE, -BAR_ANGLE].map((turn, i) => ({ at: [0, i ? 0.35 : 0.346, FLAT_CENTER], size: BAR_SIZE as V3, turn, slot: -1, round: 0.1, part: i }))
+  const list: Block[] = [BAR_ANGLE, -BAR_ANGLE].map((turn, i) => ({ at: [0, 0.35, FLAT_CENTER], size: BAR_SIZE as V3, turn, slot: -1, round: 0.1, part: i }))
   let part = 2
   HEAD_POS.forEach((b, i) => {
     const slot = i === 3 ? 1 : i === 5 ? 2 : i === 6 ? 3 : -0.5
@@ -97,7 +97,7 @@ function camera(e: V3): M4 {
   const y = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]], d = (a: number[]) => -(a[0] * e[0] + a[1] * e[1] + a[2] * e[2])
   return [x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, d(x), d(y), d(z), 1]
 }
-const LENS = ((t: number, n: number, f: number) => [t, 0, 0, 0, 0, t, 0, 0, 0, 0, (f + n) / (n - f), -1, 0, 0, (2 * f * n) / (n - f), 0])(1 / Math.tan((34 * Math.PI) / 360), 0.1, 100)
+const LENS = ((t: number, n: number, f: number) => [t, 0, 0, 0, 0, t, 0, 0, 0, 0, (f + n) / (n - f), -1, 0, 0, (2 * f * n) / (n - f), 0])(1 / Math.tan((34 * Math.PI) / 360), 1, 100)
 
 /** The colour of a corner comes from its slot, so one figure serves every K1N0 */
 const VERT = PEN_VERT.replace('void main(){', 'uniform vec3 ink,flo;uniform vec3 own[3];void main(){')
@@ -107,7 +107,7 @@ export class Pen {
   private canvas = document.createElement('canvas')
   private gl: WebGLRenderingContext
   private at: Record<string, WebGLUniformLocation | null> = {}
-  private figures = new Map<number, { buf: WebGLBuffer; n: number; sheet: Sheet | null }>() // by the density of the paint
+  private figures = new Map<number, { buf: WebGLBuffer; n: number; bar: number; sheet: Sheet | null }>() // by the density of the paint
   private rains = new Map<number, { buf: WebGLBuffer; n: number }>() // by background
   private floor!: WebGLBuffer
   private tex!: WebGLTexture
@@ -168,7 +168,7 @@ export class Pen {
     const gl = this.gl, b = Array.from({ length: 8 }, (_, i) => parseInt(look.slice(i * 2, i * 2 + 2), 16)), finish = b[4] >> 4
     const density = paint && paint.length > 2 ? (paint[0] << 8) | paint[1] : 0
     let fig = this.figures.get(density)
-    if (!fig) { const sheet = density ? layout(density) : null, m = mesh(blocks(), sheet); fig = { buf: this.keep(m), n: m.length / L, sheet }; this.figures.set(density, fig) }
+    if (!fig) { const sheet = density ? layout(density) : null, all = blocks(), m = mesh(all, sheet); fig = { buf: this.keep(m), n: m.length / L, bar: mesh(all.slice(0, 1), sheet).length / L, sheet }; this.figures.set(density, fig) }
     if (density && paint && this.inside !== paint) {
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, fig.sheet!.W, fig.sheet!.H, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, unroll(paint, fig.sheet!))
       this.inside = paint
@@ -193,7 +193,9 @@ export class Pen {
     gl.disable(gl.STENCIL_TEST); gl.depthMask(true)
     if (finish === 12) { gl.disable(gl.DEPTH_TEST); gl.uniform1f(u.gh, 1); gl.drawArrays(gl.TRIANGLES, 0, fig.n); gl.uniform1f(u.gh, 0); gl.enable(gl.DEPTH_TEST) } // Riso: its shadow printed again, off register
     gl.uniform1f(u.sh, 0)
-    gl.drawArrays(gl.TRIANGLES, 0, fig.n)
+    // the first bar of the X as if a hair further away: where the two cross, the second shows (src/lib/world/under.ts)
+    gl.polygonOffset(0, 16); gl.enable(gl.POLYGON_OFFSET_FILL); gl.drawArrays(gl.TRIANGLES, 0, fig.bar)
+    gl.disable(gl.POLYGON_OFFSET_FILL); gl.drawArrays(gl.TRIANGLES, fig.bar, fig.n - fig.bar)
     if (b[0] === 5) {
       let r = this.rains.get(c[0])
       if (!r) { const m = mesh(rain(c[0]), null); r = { buf: this.keep(m), n: m.length / L }; this.rains.set(c[0], r) }

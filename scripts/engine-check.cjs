@@ -25,6 +25,8 @@ async function check(onlyPen) {
   const { viewerHtml } = await import('/src/lib/lab/k1n0-viewer3')
   const { encodePaint, paintB64, PAINT_FACES } = await import('/src/lib/lab/paint/onchain')
   const { Pen } = await import('/src/lib/kultura/pen')
+  const { CHANGES } = await import('/src/lib/lab/viewer-now'), { VIEWER_TAIL } = await import('/src/lib/lab/k1n0-viewer')
+  for (const [was] of CHANGES) if (VIEWER_TAIL.split(was).length !== 2) throw new Error('viewer-now.ts: not in the page of update 5 (or more than once): ' + was)
   const PX = 240, PHASE = 0.3
   const kr = new KRenderer(); kr.setSize(PX)
 

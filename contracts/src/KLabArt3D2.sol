@@ -9,7 +9,8 @@ import {KLabPaintArt} from "./KLabPaintArt.sol";
 /// @notice KLabArt3D, with the K1N0's K PAINT when it has one: data may go on after the title with the
 /// paint's image (KLabPaint.imageOf: a PNG's IDAT chunk), drawn on the faces of the black base by
 /// KLabPaintArt in the K1N0's own colours, inside the figure (it moves, glows and is shaded with it).
-/// Without paint the image is byte for byte the one of KLabArt3D. Same backgrounds (KLabArtBg).
+/// Without paint the image is byte for byte the one of KLabArt3D, but for the Mosaic finish, drawn again so
+/// that every block keeps its shape. Same backgrounds (KLabArtBg).
 contract KLabArt3D2 is KLabArtBase {
     KLabArtBg public immutable bg;
     KLabPaintArt public immutable paintArt;
@@ -135,6 +136,10 @@ contract KLabArt3D2 is KLabArtBase {
             // toon, pop art, sketch: a dark ink line around every face; stained glass: wider, the lead
             return abi.encodePacked('<path d="', d, '" fill="', col, '" stroke="#0f0d0a" stroke-width="', s.finish == 13 ? bytes("2.6") : bytes("1.6"), '" stroke-linejoin="round"/>');
         }
+        if (s.finish == 14) {
+            // mosaic: the grout runs around every face too, in its own colour
+            return abi.encodePacked('<path d="', d, '" fill="', col, '" stroke="', c == 1 ? _mix(1, 22) : _lit(c, (shade * 5) / 9), '" stroke-width="1" stroke-linejoin="round"/>');
+        }
         if (fx == 6) {
             // neon: the light runs along the edges (and glows, filter kg)
             return abi.encodePacked('<path d="', d, '" fill="', col, '" stroke="', _mix(c, 35), '" stroke-width="1.6" stroke-linejoin="round"/>');
@@ -216,8 +221,11 @@ contract KLabArt3D2 is KLabArtBase {
             // sketch: pencil cross-hatching
             f = abi.encodePacked(f, _tile("#0f0d0a", "0", "0", "0.36", "1.8", "1.8", "a"), _tile("#0f0d0a", "0", "0", "1.8", "0.36", "1.8", "b"), '<feMerge><feMergeNode in="a"/><feMergeNode in="b"/></feMerge><feComponentTransfer><feFuncA type="linear" slope="0.22"/></feComponentTransfer>');
         } else if (s.finish == 14) {
-            // mosaic: tesserae with light grout
-            f = abi.encodePacked(f, _tile("#fff6dc", "0", "0", "0.35", "2.5", "2.5", "a"), _tile("#fff6dc", "0", "0", "2.5", "0.35", "2.5", "b"), '<feMerge><feMergeNode in="a"/><feMergeNode in="b"/></feMerge><feComponentTransfer><feFuncA type="linear" slope="0.85"/></feComponentTransfer>');
+            // mosaic: tesserae, with grout in the colour under it, darker (lighter on ink), so every block keeps its shape
+            bytes memory t = 'type="table" tableValues="0 0.06 0.16 0.29 0.44 0.62"/>';
+            return abi.encodePacked(f, _tile("#0f0d0a", "0", "0", "0.35", "2.5", "2.5", "a"), _tile("#0f0d0a", "0", "0", "2.5", "0.35", "2.5", "b"),
+                abi.encodePacked('<feMerge result="m"><feMergeNode in="a"/><feMergeNode in="b"/></feMerge><feComponentTransfer in="SourceGraphic" color-interpolation-filters="sRGB"><feFuncR ', t, "<feFuncG ", t, "<feFuncB ", t),
+                '</feComponentTransfer><feComposite in2="m" operator="in" result="g"/><feColorMatrix in="SourceGraphic" color-interpolation-filters="sRGB" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 -0.47 -1.57 -0.16 0.5 0"/><feComposite in2="m" operator="in" result="h"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="g"/><feMergeNode in="h"/></feMerge></filter>');
         } else {
             // engraving: fine parallel lines
             f = abi.encodePacked(f, _tile("#0f0d0a", "0", "0", "1.2", "0.45", "1.2", "t"), '<feComponentTransfer><feFuncA type="linear" slope="0.4"/></feComponentTransfer>');

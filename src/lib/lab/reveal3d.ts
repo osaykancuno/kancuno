@@ -17,6 +17,7 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 import { ASSEMBLE, BAR_ANGLE, BAR_SIZE, BAR_Y, BASE_CUBES, CUBE_SIZE, FLAT_CENTER, HEAD3D, LEVEL } from './layout3d'
+import { under } from '@/lib/world/under'
 
 const INK = '#0f0d0a'
 const LIT = [3, 5, 6] as const // the centre, front-left and front-right blocks of the head
@@ -111,7 +112,7 @@ export class RevealScene {
       this.parts.push({ mesh, home, homeRot: new Euler(0, rotY, 0), from, fromRot, at })
       this.scene.add(mesh)
     }
-    ;[BAR_ANGLE, -BAR_ANGLE].forEach((a, i) => add(new Mesh(bar, clay), new Vector3(0, BAR_Y, z(0)), a, ASSEMBLE.bars[i]))
+    ;[BAR_ANGLE, -BAR_ANGLE].forEach((a, i) => { const m = new Mesh(bar, clay); if (!i) under(m); add(m, new Vector3(0, BAR_Y, z(0)), a, ASSEMBLE.bars[i]) })
     BASE_CUBES.forEach((hi, i) => {
       const h = HEAD3D[hi]
       add(new Mesh(cube, clay), new Vector3(h.x, LEVEL[h.level], z(h.y)), 0, ASSEMBLE.base[i])
