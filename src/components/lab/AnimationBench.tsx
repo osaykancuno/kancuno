@@ -5,7 +5,7 @@ import { AMOUNTS, GLITCH_DEFAULT, GLITCHES, parseGlitch, peakOf, type Glitch, ty
 import { MOTIONS, SPEEDS } from '@/lib/lab/onchain'
 import { useSession } from '@/lib/lab/session'
 import { useLab } from '@/lib/lab/store'
-import { canvasToBlob, downloadBlob, exportJson, renderFrame, slug } from '@/lib/lab/export'
+import { canvasToBlob, downloadBlob, exportJson, renderFrame, slug, stayAwake } from '@/lib/lab/export'
 import { exportVideo, videoSupport } from '@/lib/lab/video'
 import { Group, PhoneTabs } from './controls'
 import { KPreview, useReducedMotion } from './KArt'
@@ -57,7 +57,7 @@ function GlitchTiles({ design, glitch, onPick }: { design: KDesign; glitch: Glit
   const seen = useRef(false)
   useEffect(() => {
     const box = row.current, i = GLITCHES.findIndex(g => g.kind === glitch.kind), el = box?.children[i] as HTMLElement | undefined
-    if (box && el) box.scrollTo({ left: el.offsetLeft - (box.clientWidth - el.offsetWidth) / 2, behavior: seen.current ? 'smooth' : 'auto' })
+    if (box && el) box.scrollTo({ left: el.offsetLeft - (box.clientWidth - el.offsetWidth) / 2, behavior: seen.current && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'auto' })
     seen.current = true
   }, [glitch.kind])
   return (
@@ -154,12 +154,13 @@ export function AnimationBench({ glitches = false }: { glitches?: boolean }) {
     lastAnnounced.current = -1
     setBusy(kind); setProgress(0); setStatus(`${label}…`)
     setTimeout(() => cancelRef.current?.focus(), 0)
+    const sleep = stayAwake()
     try {
       await run(ac)
     } catch (e) {
       setStatus(e instanceof Error && e.name === 'AbortError' ? 'Cancelled.' : e instanceof Error ? e.message : 'Export failed.')
     } finally {
-      setBusy(null); abort.current = null
+      sleep(); setBusy(null); abort.current = null
     }
   }
 
@@ -184,7 +185,7 @@ export function AnimationBench({ glitches = false }: { glitches?: boolean }) {
     })
     const blob = new Blob([bytes as BlobPart], { type: 'image/gif' })
     const did = downloadBlob(blob, `${file}.gif`)
-    setStatus(`GIF ${did}: ${gifSize} px, ${(blob.size / 1e6).toFixed(1)} MB.`)
+    setStatus(`GIF ${did}: ${gifSize} px, ${(blob.size / 1e6).toFixed(1)} MB.${blob.size > 5e6 ? ' X on a phone takes GIFs up to 5 MB: choose 720px, or the video.' : ''}`)
   })
 
   const exportVid = () => guard('video', 'Preparing video', async ac => {
@@ -252,7 +253,7 @@ export function AnimationBench({ glitches = false }: { glitches?: boolean }) {
       </div>
 
       <div className="lab-controls">
-        {glitch && shown !== 'save' && noGl && <p className="lab-note">This browser cannot draw the glitch: it needs WebGL. Loop still works.</p>}
+        {glitch && noGl && <p className="lab-note">This browser cannot draw the glitch: it needs WebGL. Loop still works.</p>}
         {glitch && (
           <section className="lab-panel lab-section ab-panel" data-off={shown === 'save' || undefined} aria-label="Glitch">
             <h2 className="lab-section__title">Glitch</h2>

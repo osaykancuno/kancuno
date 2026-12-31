@@ -483,6 +483,8 @@ html[data-lab-sheet], html[data-lab-sheet] body { overflow: hidden; }
   .lab-near .lab-tool__stagewrap { position: sticky; top: calc(72px + env(safe-area-inset-top, 0px)); z-index: 2; gap: 8px; margin: 0 calc(-1 * var(--pad)); padding: 8px var(--pad); background: var(--lab-bg); border-bottom: 1px solid var(--lab-line); }
   .lab-near .lab-stage { width: min(100%, 34svh); min-width: 0; }
   .lab-near .lab-bar { flex-wrap: nowrap; gap: 6px; }
+  /* the keyboard takes half the screen: while something is typed K1N0 leaves the room to it */
+  .lab-near:has(.lab-controls input:is([type='text'], [type='url'], [type='search'], :not([type])):focus) .lab-tool__stagewrap { position: static; }
   .lab-near .lab-tool__stagewrap > .lab-status:empty { display: none; }
   .lab-near .lab-controls :is(button, input, select, a) { scroll-margin-top: calc(34svh + 220px); }
 }

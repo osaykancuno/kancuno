@@ -9,6 +9,13 @@ export const slug = (name: string) =>
 /** a picture of 4096 px takes more memory than a phone gives to one page: there it is not offered */
 export const smallDevice = () => window.matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 700
 
+/** Nobody touches the screen while a video or a GIF is made: without this a phone locks itself, and it is lost */
+export function stayAwake(): () => void {
+  let over = false, lock: WakeLockSentinel | undefined
+  navigator.wakeLock?.request('screen').then(w => { if (over) void w.release(); else lock = w }, () => undefined)
+  return () => { over = true; void lock?.release().catch(() => undefined) }
+}
+
 export interface MadeFile { blob: Blob; name: string }
 /** On phones and tablets a picture, a GIF or a video is handed to SaveSheet.tsx, which shows it and keeps it */
 export const SAVE_EVENT = 'klab:made'

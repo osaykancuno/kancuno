@@ -355,7 +355,7 @@ export default function KCanvas() {
   // where the browser's own full screen is missing (iPhone) or in the way (iPad) the studio covers the page: Escape leaves it too
   useEffect(() => {
     if (!full) return
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.fullscreenElement) setFull(false) }
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.fullscreenElement && !document.querySelector('dialog[open]')) setFull(false) }
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
   }, [full])

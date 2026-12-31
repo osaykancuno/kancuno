@@ -51,14 +51,14 @@ export function peakOf(g: Glitch, period: number): number {
 
 interface Moment { on: boolean; amt: number; env: number; run: number; step: number; tick: number; ph: number }
 function momentOf(g: Glitch, ph: number, period: number): Moment {
-  const tick = Math.floor(ph * Math.max(4, Math.round(period * 12)))
+  const ticks = Math.max(4, Math.round(period * 12)), tick = Math.floor(ph * ticks)
   for (let i = 0; i < bursts(period); i++) {
     const [a, b] = burst(g, period, i)
     if (ph <= a || ph >= b) continue
     const run = (ph - a) / (b - a), s = Math.min(STEPS.length - 1, Math.floor(run * STEPS.length))
-    return { on: true, amt: STEPS[s] * g.amount, env: Math.pow(Math.sin(Math.PI * run), 0.7) * g.amount, run, step: g.seed * 3 + i * 41 + s * 5, tick, ph }
+    return { on: true, amt: STEPS[s] * g.amount, env: Math.pow(Math.sin(Math.PI * run), 0.7) * g.amount, run, step: g.seed * 3 + i * 41 + s * 5, tick, ph: tick / ticks }
   }
-  return { on: false, amt: 0, env: 0, run: 0, step: g.seed, tick, ph }
+  return { on: false, amt: 0, env: 0, run: 0, step: g.seed, tick, ph: tick / ticks }
 }
 
 // ── What ──

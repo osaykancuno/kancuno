@@ -15,6 +15,7 @@ export default function SaveSheet() {
   useEffect(() => {
     setApple(/^Apple/.test(navigator.vendor))
     const made = (e: Event) => {
+      if (typeof HTMLDialogElement === 'undefined') return // an iPhone of before 2022: the plain download
       const { blob, name } = (e as CustomEvent<MadeFile>).detail
       e.preventDefault() // it is ours now: no plain download
       let share = false
@@ -38,7 +39,7 @@ export default function SaveSheet() {
       if (!(e instanceof Error && e.name === 'AbortError')) setNote('This browser did not open the sharing window. Use Download.')
     }
   }
-  const down = () => { downloadBlob(file.blob, file.name, true); setNote(apple ? 'Saved in the Files app, under Downloads.' : 'Saved in your downloads.') }
+  const down = () => { downloadBlob(file.blob, file.name, true); setNote(!file.share ? `Look in your downloads. If it is not there, ${file.kind === 'video' ? 'open this page in Safari or Chrome' : 'touch and hold the picture'}.` : apple ? 'Saved in the Files app, under Downloads.' : 'Saved in your downloads.') }
   const first = apple && file.share // an iPhone keeps pictures through this window; Android puts a download in the gallery
   return (
     <dialog ref={box} className="lab-save" aria-label={`Your ${file.kind} is ready`} onCancel={e => { e.preventDefault(); close() }}>

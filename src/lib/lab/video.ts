@@ -1,7 +1,7 @@
 // Video export: MP4 (H.264), which X, Instagram and a phone's gallery take; WebM only where the browser cannot write
 // one (Firefox): X refuses it. Browser only: call from event handlers.
 import { periodOf, type KDesign } from './design'
-import { renderFrame } from './export'
+import { renderFrame, stayAwake } from './export'
 import type { Glitch } from './glitch'
 
 const CANDIDATES: { mime: string; ext: string }[] = [
@@ -59,9 +59,7 @@ export async function exportVideo(design: KDesign, o: VideoOptions = {}): Promis
   let stream: MediaStream | undefined
   let rec: MediaRecorder | undefined
   let hidden: (() => void) | undefined
-  // nobody touches the screen while a video is made: without this a phone locks itself, and the video is lost
-  let over = false, lock: WakeLockSentinel | undefined
-  navigator.wakeLock?.request('screen').then(w => { if (over) void w.release(); else lock = w }, () => undefined)
+  const sleep = stayAwake()
 
   try {
     // 1. Pre-render every frame so playback timing is not limited by rasterising
@@ -129,8 +127,7 @@ export async function exportVideo(design: KDesign, o: VideoOptions = {}): Promis
       if (!support) throw new Error('This browser recorded an empty video. Use GIF instead.')
     }
   } finally {
-    over = true
-    void lock?.release().catch(() => undefined)
+    sleep()
     if (hidden) document.removeEventListener('visibilitychange', hidden)
     if (rec && rec.state !== 'inactive') rec.stop()
     stream?.getTracks().forEach(t => t.stop())
