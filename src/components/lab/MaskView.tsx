@@ -213,7 +213,7 @@ export default function MaskView() {
     try {
       const rec = new MediaRecorder(media, { mimeType: how.mime, videoBitsPerSecond: 8_000_000 })
       rec.ondataavailable = e => { if (e.data.size) parts.push(e.data) }
-      const done = new Promise<void>(ok => { rec.onstop = () => ok(); rec.onerror = () => ok() })
+      const done = new Promise<void>(ok => { rec.onstop = () => ok(); rec.onerror = () => { parts.length = 0; ok() } }) // cut halfway: nothing to keep
       s.recording = true
       rec.start(250)
       for (let i = CLIP; i > 0 && !gone.current && mine === asked.current; i--) { setLeft(i); await new Promise(ok => setTimeout(ok, 1000)) }

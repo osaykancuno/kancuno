@@ -183,7 +183,7 @@ export default function TouchField() {
     const rec = new MediaRecorder(stream, { mimeType: video.mime, videoBitsPerSecond: 8_000_000 })
     const parts: Blob[] = []
     rec.ondataavailable = e => { if (e.data.size) parts.push(e.data) }
-    const done = new Promise<void>(res => { rec.onstop = () => res(); rec.onerror = () => res() })
+    const done = new Promise<void>(res => { rec.onstop = () => res(); rec.onerror = () => { parts.length = 0; res() } }) // cut halfway: nothing to keep
     let cut = document.hidden
     const hid = () => { if (document.hidden) cut = true } // out of sight nothing is drawn: the clip would be frozen
     document.addEventListener('visibilitychange', hid)
