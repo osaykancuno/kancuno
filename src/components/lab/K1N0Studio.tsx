@@ -75,7 +75,7 @@ export default function K1N0Studio({ onFree }: { onFree: () => void }) {
   const edit = (p: Partial<Look>, key?: string) => apply(colours, { ...look, ...p }, d.name, key)
   const setFx = (slot: number, v: number) => edit({ fx: look.fx.map((x, i) => (i === slot ? v : x)) as Look['fx'] })
 
-  const run = async (label: string, fn: () => void | Promise<void>) => {
+  const run = async (label: string, fn: () => unknown) => {
     setError('')
     setStatus(`${label}…`)
     try { await fn(); setStatus(`${label}: done.`) } catch (e) { setStatus(''); setError(e instanceof Error ? e.message : 'Export failed.') }

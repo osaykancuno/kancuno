@@ -1,5 +1,6 @@
 // Small GIF89a encoder: global palette, LZW, infinite loop. No dependencies, no DOM.
-// Frames are requested twice (pass 1 builds the palette, pass 2 encodes) so memory stays flat.
+// Frames are requested twice (pass 1 builds the palette, pass 2 encodes) so memory stays flat. After the first, a frame
+// holds only the points that changed, inside the smallest rectangle around them: a large GIF stays light.
 
 export interface GifOptions {
   width: number
@@ -113,6 +114,8 @@ function lzw(indices: Uint8Array, sink: ByteSink) {
   sink.byte(0)
 }
 
+const SAME = 255
+
 export async function encodeGif(o: GifOptions): Promise<Uint8Array> {
   const { width, height, frames, fps } = o
   const report = (f: number) => o.onProgress?.(Math.min(1, Math.max(0, f)))
@@ -122,7 +125,9 @@ export async function encodeGif(o: GifOptions): Promise<Uint8Array> {
   const sr = new Float64Array(32768)
   const sg = new Float64Array(32768)
   const sb = new Float64Array(32768)
-  for (let f = 0; f < frames; f++) {
+  // a long loop shows its colours in a third of its frames
+  const skip = frames > 40 ? 3 : 1
+  for (let f = 0; f < frames; f += skip) {
     abortCheck(o.signal)
     const px = await o.getFrame(f)
     for (let i = 0; i < px.length; i += 4) {
@@ -131,15 +136,16 @@ export async function encodeGif(o: GifOptions): Promise<Uint8Array> {
       count[k]++
       sr[k] += r; sg[k] += g; sb[k] += b
     }
-    report(((f + 1) / frames) * 0.4)
+    report(((f + 1) / frames) * 0.25)
     await yieldToLoop()
   }
 
   const used: number[] = []
   for (let k = 0; k < 32768; k++) if (count[k] > 0) used.push(k)
   used.sort((a, b) => count[b] - count[a])
-  const top = used.slice(0, 256)
+  const top = used.slice(0, SAME) // the last place of the palette means: as in the frame before
   const palette = new Uint8Array(256 * 3)
+  const mean = (k: number, r: number, g: number, b: number) => { if (!count[k]) { count[k] = 1; sr[k] = r; sg[k] = g; sb[k] = b } }
   const keyToIndex = new Int16Array(32768).fill(-1)
   const avg = (k: number): [number, number, number] => [sr[k] / count[k], sg[k] / count[k], sb[k] / count[k]]
   const pal: [number, number, number][] = []
@@ -175,29 +181,43 @@ export async function encodeGif(o: GifOptions): Promise<Uint8Array> {
   sink.byte(3); sink.byte(1); sink.word(0); sink.byte(0)
 
   // Pass 2: encode each frame
-  const idx = new Uint8Array(width * height)
+  const idx = new Uint8Array(width * height), was = new Uint8Array(width * height)
   let prevCs = 0
   for (let f = 0; f < frames; f++) {
     abortCheck(o.signal)
     const px = await o.getFrame(f)
+    let x0 = width, y0 = height, x1 = -1, y1 = -1
     for (let i = 0, p = 0; i < px.length; i += 4, p++) {
       const k = keyOf(px[i], px[i + 1], px[i + 2])
       let v = keyToIndex[k]
-      if (v < 0) { v = nearest(k); keyToIndex[k] = v }
-      idx[p] = v
+      if (v < 0) { mean(k, px[i], px[i + 1], px[i + 2]); v = nearest(k); keyToIndex[k] = v }
+      if (f && v === was[p]) { idx[p] = SAME; continue }
+      idx[p] = was[p] = v
+      const x = p % width, y = (p / width) | 0
+      if (x < x0) x0 = x
+      if (x > x1) x1 = x
+      if (y < y0) y0 = y
+      if (y > y1) y1 = y
+    }
+    if (x1 < 0) { x0 = y0 = x1 = y1 = 0 } // nothing moved: one point, unchanged
+    const w = x1 - x0 + 1, h = y1 - y0 + 1
+    let part = idx
+    if (w < width || h < height) {
+      part = new Uint8Array(w * h)
+      for (let y = 0; y < h; y++) part.set(idx.subarray((y0 + y) * width + x0, (y0 + y) * width + x0 + w), y * w)
     }
     const cs = Math.round(((f + 1) * 100) / fps)
     const delay = Math.max(2, cs - prevCs)
     prevCs = cs
     sink.byte(0x21); sink.byte(0xf9); sink.byte(4)
-    sink.byte(0x04) // disposal: leave in place, no transparency
+    sink.byte(f ? 0x05 : 0x04) // leave in place; after the first frame SAME is see-through
     sink.word(delay)
-    sink.byte(0); sink.byte(0)
+    sink.byte(f ? SAME : 0); sink.byte(0)
     sink.byte(0x2c)
-    sink.word(0); sink.word(0); sink.word(width); sink.word(height)
+    sink.word(x0); sink.word(y0); sink.word(w); sink.word(h)
     sink.byte(0)
-    lzw(idx, sink)
-    report(0.4 + ((f + 1) / frames) * 0.6)
+    lzw(part, sink)
+    report(0.25 + ((f + 1) / frames) * 0.75)
     await yieldToLoop()
   }
   sink.byte(0x3b)

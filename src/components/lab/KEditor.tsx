@@ -78,7 +78,7 @@ export default function KEditor() {
     }
   }
 
-  const run = async (label: string, fn: () => void | Promise<void>) => {
+  const run = async (label: string, fn: () => unknown) => {
     setError('')
     setStatus(`${label}…`)
     try {

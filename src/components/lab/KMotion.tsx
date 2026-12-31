@@ -18,7 +18,7 @@ export default function KMotion() {
   useEffect(() => { const m = new URLSearchParams(location.search).get('mode'); if (m === 'touch' || m === 'glitch') setMode(m) }, [])
   const choose = (m: Mode) => { setMode(m); history.replaceState(history.state, '', location.pathname + (m === 'loop' ? '' : '?mode=' + m)) }
   return (
-    <div className="lab-tool">
+    <div className="lab-tool lab-near km">
     <header className="lab-tool__head">
       <span className="lab-label">T.03</span>
       <h1 className="lab-tool__title">K Motion</h1>

@@ -11,7 +11,7 @@ import { canvasToBlob, downloadBlob, downloadText, renderFrame, slug } from '@/l
 import { renderSvg } from '@/lib/lab/render'
 import { IMAGE_ACCEPT, openImage } from '@/lib/lab/image'
 import { K1N0, NAMES } from '@/lib/lab/onchain'
-import { Range, Section, Seg } from './controls'
+import { Group, PhoneTabs, Range, Section, Seg } from './controls'
 import { Zt } from './Zt'
 
 type Mode = 'badge' | 'pfp'
@@ -113,6 +113,7 @@ export default function AuraView() {
   const [o, setO] = useState<Opts>(DEFAULT)
   const [pfp, setPfp] = useState<HTMLCanvasElement | null>(null)
   const [badge, setBadge] = useState<HTMLCanvasElement | null>(null)
+  const [picked, setTab] = useState<'pfp' | 'place' | 'light' | 'save'>('pfp') // phones: one group of controls at a time
   const [busy, setBusy] = useState('')
   const [status, setStatus] = useState('')
   const [error, setError] = useState('')
@@ -185,8 +186,7 @@ export default function AuraView() {
       const g = c.getContext('2d')
       if (!g) throw new Error('Canvas is not available in this browser.')
       compose(g, 2048, o, b, pfp, field, withPfp)
-      downloadBlob(await canvasToBlob(c), `${slug(d.name)}-${suffix}.png`)
-      setStatus(`${label}: saved, 2048 px.`)
+      setStatus(`${label}: ${downloadBlob(await canvasToBlob(c), `${slug(d.name)}-${suffix}.png`)}, 2048 px.`)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Export failed.')
     } finally {
@@ -204,8 +204,9 @@ export default function AuraView() {
 
   const onPfp = o.mode === 'pfp'
 
+  const tab = picked === 'place' && !onPfp ? 'pfp' : picked
   return (
-    <div className="lab-tool">
+    <div className="lab-tool lab-near">
       <header className="lab-tool__head">
         <span className="lab-label">T.08</span>
         <h1 className="lab-tool__title">Aura</h1>
@@ -233,9 +234,11 @@ export default function AuraView() {
         <p className="lab-status" role="status" aria-live="polite" style={{ textAlign: 'center' }}>{onStage ? busy || status : ''}</p>
         {onStage && error && <p className="lab-error" role="alert" style={{ textAlign: 'center' }}>{error}</p>}
         <input ref={file} type="file" accept={IMAGE_ACCEPT} hidden onChange={e => { take(e.target.files?.[0]); e.target.value = '' }} />
+        <PhoneTabs value={tab} onChange={setTab} options={[{ value: 'pfp', label: 'Aura' }, ...(onPfp ? [{ value: 'place' as const, label: 'Place' }] : []), { value: 'light', label: 'Light' }, { value: 'save', label: 'Save' }]} />
       </div>
 
       <div className="lab-controls">
+        <Group id="pfp" tab={tab}>
         <Section title="Aura">
           <Seg label="Use" value={o.mode} options={MODES} onChange={mode => patch({ mode })} />
           {onPfp && (
@@ -245,8 +248,11 @@ export default function AuraView() {
             </div>
           )}
           <p className="lab-note">Use pictures you own or may use. <Zt>K1N0</Zt> is CC0: it can go anywhere.</p>
+          <p className="lab-note lab-phone">The K1N0 here is the one in the Lab. Change it in the <Link href="/editor">K Editor</Link> or give it an <Link href="/ekho">Ekho</Link>.</p>
         </Section>
+        </Group>
 
+        <Group id="place" tab={tab}>
         {onPfp && (
           <Section title="Placement">
             <Seg label="Corner" value={o.corner} options={CORNERS} onChange={corner => patch({ corner })} />
@@ -255,7 +261,9 @@ export default function AuraView() {
             <Range label="Ring" min={0} max={0.08} step={0.005} value={o.ringW} format={v => (v ? `${Math.round(v * 1000) / 10}%` : 'off')} onChange={ringW => patch({ ringW })} />
           </Section>
         )}
+        </Group>
 
+        <Group id="light" tab={tab}>
         <Section title="Light">
           <Seg label="Plate" value={o.plate} options={PLATES} onChange={plate => patch({ plate })} />
           <label className="lab-check"><input type="checkbox" checked={o.halo} onChange={e => patch({ halo: e.target.checked })} /> Soft halo</label>
@@ -270,7 +278,9 @@ export default function AuraView() {
           </div>
           <p className="lab-note">The plate and the halo take the colour of its field. Light only: <Zt>K1N0</Zt> itself is never cut, stretched or recoloured.</p>
         </Section>
+        </Group>
 
+        <Group id="save" tab={tab}>
         <Section title="Export">
           <div className="lab-row">
             <button type="button" className="lab-btn lab-btn--primary" onClick={() => exportPng(true, onPfp ? 'Your PFP with K1N0' : 'Badge', onPfp ? 'aura' : 'badge')} disabled={!!busy || (onPfp && !pfp)}>{onPfp ? 'PNG with your PFP' : 'Badge PNG'}</button>
@@ -281,6 +291,7 @@ export default function AuraView() {
           <p className="lab-status" role="status" aria-live="polite">{onStage ? '' : busy || status}</p>
           {!onStage && error && <p className="lab-error" role="alert">{error}</p>}
         </Section>
+        </Group>
       </div>
     </div>
   )

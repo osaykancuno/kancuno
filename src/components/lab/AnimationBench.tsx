@@ -7,6 +7,7 @@ import { useSession } from '@/lib/lab/session'
 import { useLab } from '@/lib/lab/store'
 import { canvasToBlob, downloadBlob, exportJson, renderFrame, slug } from '@/lib/lab/export'
 import { exportVideo, videoSupport } from '@/lib/lab/video'
+import { Group, PhoneTabs } from './controls'
 import { KPreview, useReducedMotion } from './KArt'
 import { CAM_DEFAULT, isDefaultCam } from '@/lib/lab/orbit'
 import { MintPanel } from './MintDialog'
@@ -51,12 +52,20 @@ function GlitchTiles({ design, glitch, onPick }: { design: KDesign; glitch: Glit
     }, 250)
     return () => { alive = false; clearTimeout(id) }
   }, [d, amount, seed])
+  // on a phone the kinds are one row to swipe: the one in use is always in sight
+  const row = useRef<HTMLDivElement>(null)
+  const seen = useRef(false)
+  useEffect(() => {
+    const box = row.current, i = GLITCHES.findIndex(g => g.kind === glitch.kind), el = box?.children[i] as HTMLElement | undefined
+    if (box && el) box.scrollTo({ left: el.offsetLeft - (box.clientWidth - el.offsetWidth) / 2, behavior: seen.current ? 'smooth' : 'auto' })
+    seen.current = true
+  }, [glitch.kind])
   return (
-    <div className="gl-tiles" role="group" aria-label="Kind of glitch">
+    <div ref={row} className="gl-tiles" role="group" aria-label="Kind of glitch">
       {GLITCHES.map((g, i) => (
         <button key={g.kind} type="button" className="gl-tile" aria-pressed={glitch.kind === g.kind} aria-label={`${g.label}: ${g.does}`} onClick={() => onPick(g.kind)}>
-          <canvas ref={el => { tiles.current[i] = el }} width={200} height={200} aria-hidden="true" style={{ background: d.bg.visible ? d.bg.fill.a : undefined }} />
-          <span aria-hidden="true">{g.label}</span>
+          <span className="gl-tile__art" style={{ background: d.bg.visible ? d.bg.fill.a : undefined }}><canvas ref={el => { tiles.current[i] = el }} width={200} height={200} aria-hidden="true" /></span>
+          <span className="gl-tile__name" aria-hidden="true">{g.label}</span>
         </button>
       ))}
     </div>
@@ -73,13 +82,14 @@ export function AnimationBench({ glitches = false }: { glitches?: boolean }) {
   const art = artOf(design)
   const older = loops.filter(l => !EXTRA.includes(l))
   const speed = design.look ? design.look.speed : SPEED_PERIODS.reduce((b, p, i) => (Math.abs(p - period) < Math.abs(SPEED_PERIODS[b] - period) ? i : b), 0)
+  const [tab, setTab] = useState<'pick' | 'adjust' | 'save'>('pick') // phones: one group of controls at a time
   const [own, setOwn] = useState<Glitch>(GLITCH_DEFAULT) // not part of the design: the other tools show K1N0 whole
   const glitch = glitches ? own : null
   const live = moves(design) || !!glitch // the NFT's effects (K Editor) move too
   const reduced = useReducedMotion()
   const [playing, setPlaying] = useState(!reduced)
   const [pos, setPos] = useState(0) // 0..1 within one loop, used while paused
-  const [gifSize, setGifSize] = useState(480)
+  const [gifSize, setGifSize] = useState(1080) // as wide as a phone's screen: smaller, an iPhone shows it small
   const [fps, setFps] = useState(24)
   const [busy, setBusy] = useState<null | 'gif' | 'video' | 'png'>(null)
   const [progress, setProgress] = useState(0)
@@ -118,6 +128,7 @@ export function AnimationBench({ glitches = false }: { glitches?: boolean }) {
   const t = pos * period
   const file = glitch ? `${slug(design.name)}-${glitch.kind}` : slug(design.name)
   const showLive = playing && live
+  const shown = tab === 'adjust' && !glitch ? 'pick' : tab // Loop has two groups
   const none = !!glitch && noGl // no glitch to save: never a whole K1N0 under its name
 
   const toggleLoop = (l: AnimLoop) =>
@@ -172,8 +183,8 @@ export function AnimationBench({ glitches = false }: { glitches?: boolean }) {
       },
     })
     const blob = new Blob([bytes as BlobPart], { type: 'image/gif' })
-    downloadBlob(blob, `${file}.gif`)
-    setStatus(`GIF saved: ${frames} frames, ${(blob.size / 1024).toFixed(0)} KB.`)
+    const did = downloadBlob(blob, `${file}.gif`)
+    setStatus(`GIF ${did}: ${gifSize} px, ${(blob.size / 1e6).toFixed(1)} MB.`)
   })
 
   const exportVid = () => guard('video', 'Preparing video', async ac => {
@@ -182,14 +193,13 @@ export function AnimationBench({ glitches = false }: { glitches?: boolean }) {
       glitch,
       onProgress: p => announce(p, pct => `${p < 0.5 ? 'Preparing' : 'Recording'} video… ${pct}%`),
     })
-    downloadBlob(blob, `${file}.${ext}`)
-    setStatus(`Video saved: 2 loops, ${(blob.size / 1024).toFixed(0)} KB.`)
+    const did = downloadBlob(blob, `${file}.${ext}`)
+    setStatus(`Video ${did}: 2 loops, ${(blob.size / 1e6).toFixed(1)} MB.`)
   })
 
   const exportStill = () => guard('png', 'Rendering PNG', async () => {
     const c = await renderFrame(design, t, 1024, undefined, glitch)
-    downloadBlob(await canvasToBlob(c), `${file}.png`)
-    setStatus('PNG saved.')
+    setStatus(`PNG ${downloadBlob(await canvasToBlob(c), `${file}.png`)}.`)
   })
 
   const speeds = (
@@ -203,7 +213,7 @@ export function AnimationBench({ glitches = false }: { glitches?: boolean }) {
 
   return (
     <>
-      <div className="lab-tool__stagewrap">
+      <div className="lab-tool__stagewrap ab-stagewrap">
         <div className="lab-stage">
           {/* one preview (one WebGL context): live while playing, the scrubbed frame when paused */}
           <KPreview
@@ -217,6 +227,7 @@ export function AnimationBench({ glitches = false }: { glitches?: boolean }) {
             label={showLive ? `${design.name}, animated` : `${design.name}, paused at ${t.toFixed(2)} seconds`}
           />
         </div>
+        <div className="ab-play">
         <div className="lab-bar">
           <button type="button" className="lab-btn lab-btn--sm" onClick={() => setPlaying(p => !p)} disabled={!live}>
             {showLive ? 'Pause' : 'Play'}
@@ -232,29 +243,39 @@ export function AnimationBench({ glitches = false }: { glitches?: boolean }) {
           />
           <output>{t.toFixed(2)}s</output>
         </div>
-        {reduced && <p className="lab-note">Your system asks for reduced motion, so playback starts paused. Press Play to opt in, or use the scrubber. Export still works.</p>}
-        {!live && <p className="lab-note">Pick a motion or a recipe to bring K1N0 to life.</p>}
+        </div>
+        <PhoneTabs value={shown} onChange={setTab} options={glitch
+          ? [{ value: 'pick', label: 'Kind' }, { value: 'adjust', label: 'Adjust' }, { value: 'save', label: 'Save' }]
+          : [{ value: 'pick', label: 'Motion' }, { value: 'save', label: 'Save' }]} />
+        {reduced && <p className="lab-note lab-keep">Your system asks for reduced motion, so playback starts paused. Press Play to opt in, or use the scrubber. Export still works.</p>}
+        {!live && <p className="lab-note lab-keep">Pick a motion or a recipe to bring K1N0 to life.</p>}
       </div>
 
       <div className="lab-controls">
+        {glitch && shown !== 'save' && noGl && <p className="lab-note">This browser cannot draw the glitch: it needs WebGL. Loop still works.</p>}
         {glitch && (
-          <section className="lab-panel lab-section" aria-label="Glitch">
+          <section className="lab-panel lab-section ab-panel" data-off={shown === 'save' || undefined} aria-label="Glitch">
             <h2 className="lab-section__title">Glitch</h2>
-            {noGl && <p className="lab-note">This browser cannot draw the glitch: it needs WebGL. Loop still works.</p>}
-            <GlitchTiles design={design} glitch={glitch} onPick={kind => setGlitch({ kind })} />
-            <p className="lab-note">{GLITCHES.find(g => g.kind === glitch.kind)!.label}: {GLITCHES.find(g => g.kind === glitch.kind)!.does}.</p>
-            <div className="lab-row">
-              <span className="lab-label">Strength</span>
-              <div className="lab-seg" role="group" aria-label="Strength">
-                {AMOUNTS.map(a => <button key={a.label} type="button" aria-pressed={glitch.amount === a.value} onClick={() => setGlitch({ amount: a.value })}>{a.label}</button>)}
+            <Group id="pick" tab={shown}>
+              <GlitchTiles design={design} glitch={glitch} onPick={kind => setGlitch({ kind })} />
+              <div className="gl-says">
+                <p className="lab-note">{GLITCHES.find(g => g.kind === glitch.kind)!.label}: {GLITCHES.find(g => g.kind === glitch.kind)!.does}.</p>
+                <button type="button" className="lab-btn lab-btn--sm" onClick={() => setGlitch({ seed: (glitch.seed + 1 + Math.floor(Math.random() * 998)) % 1000 })}>Break it another way</button>
               </div>
-            </div>
-            {speeds}
-            <button type="button" className="lab-btn lab-btn--sm" onClick={() => setGlitch({ seed: (glitch.seed + 1 + Math.floor(Math.random() * 998)) % 1000 })}>Break it another way</button>
-            {moves(design) && <p className="lab-note">The motion and the effects of your K1N0 go on under the glitch: change them in Loop.</p>}
+            </Group>
+            <Group id="adjust" tab={shown}>
+              <div className="lab-row">
+                <span className="lab-label">Strength</span>
+                <div className="lab-seg" role="group" aria-label="Strength">
+                  {AMOUNTS.map(a => <button key={a.label} type="button" aria-pressed={glitch.amount === a.value} onClick={() => setGlitch({ amount: a.value })}>{a.label}</button>)}
+                </div>
+              </div>
+              {speeds}
+              {moves(design) && <p className="lab-note">The motion and the effects of your K1N0 go on under the glitch: change them in Loop.</p>}
+            </Group>
           </section>
         )}
-        {!glitch && <section className="lab-panel lab-section" aria-label="Motion">
+        {!glitch && <section className="lab-panel lab-section ab-panel" data-off={shown === 'save' || undefined} aria-label="Motion">
           <h2 className="lab-section__title">Motion</h2>
           <p className="lab-note">The motion of the whole figure, the same as the Look in the K Editor (where each block gets its own effect too).</p>
           <div className="tv-fx">
@@ -295,12 +316,12 @@ export function AnimationBench({ glitches = false }: { glitches?: boolean }) {
           )}
         </section>}
 
-        <section className="lab-panel lab-section" aria-label="Export">
+        <section className="lab-panel lab-section ab-panel ab-save" data-off={shown !== 'save' || undefined} aria-label="Export">
           <h2 className="lab-section__title">Export</h2>
-          <div className="lab-row">
+          <div className="lab-row ab-size">
             <span className="lab-label">GIF size</span>
             <div className="lab-seg">
-              {[480, 720].map(s => <button key={s} type="button" aria-pressed={gifSize === s} onClick={() => setGifSize(s)}>{s}px</button>)}
+              {[720, 1080].map(s => <button key={s} type="button" aria-pressed={gifSize === s} onClick={() => setGifSize(s)}>{s}px</button>)}
             </div>
             <div className="lab-seg">
               {[20, 24].map(f => <button key={f} type="button" aria-pressed={fps === f} onClick={() => setFps(f)}>{f} fps</button>)}

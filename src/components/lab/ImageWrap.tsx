@@ -9,7 +9,7 @@ import { BAR_POLYS, BODY_BOX3D, FIG_BOX3D, HEAD_BOX3D, HEAD_POLYS, type Box, typ
 import { CAM_DEFAULT, isDefaultCam } from '@/lib/lab/orbit'
 import type { KDesign } from '@/lib/lab/design'
 import { KPreview } from './KArt'
-import { Range, Section, Seg } from './controls'
+import { Group, PhoneTabs, Range, Section, Seg } from './controls'
 import { MintPanel } from './MintDialog'
 import { Zt } from './Zt'
 
@@ -38,6 +38,7 @@ export default function ImageWrap() {
   const { design: d, set, undo, redo, canUndo, canRedo } = useLab()
   const img = d.img
   const file = useRef<HTMLInputElement>(null)
+  const [tab, setTab] = useState<'place' | 'colour' | 'save'>('place') // phones: one group of controls at a time
   const [busy, setBusy] = useState(false)
   const [status, setStatus] = useState('')
   const [error, setError] = useState('')
@@ -94,7 +95,7 @@ export default function ImageWrap() {
   const pictured: KDesign = d.view === '3d' && d.form === 'vector' ? d : { ...d, view: '3d', form: 'vector' }
 
   return (
-    <div className="lab-tool">
+    <div className="lab-tool lab-near">
       <header className="lab-tool__head">
         <span className="lab-label">T.06</span>
         <h1 className="lab-tool__title">Image Wrap</h1>
@@ -134,6 +135,7 @@ export default function ImageWrap() {
           hidden
           onChange={e => { take(e.target.files?.[0], e.target.files?.[0]?.name); e.target.value = '' }}
         />
+        {img && <PhoneTabs value={tab} onChange={setTab} options={[{ value: 'place', label: 'Place' }, { value: 'colour', label: 'Colour' }, { value: 'save', label: 'Save' }]} />}
       </div>
 
       <div className="lab-controls">
@@ -150,6 +152,7 @@ export default function ImageWrap() {
           </Section>
         ) : (
           <>
+            <Group id="place" tab={tab}>
             <Section title="Placement" aside={<button type="button" className="lab-btn lab-btn--sm lab-btn--ghost" onClick={() => set(x => ({ ...x, img: null }))}>Remove</button>}>
               <Framing img={img} onPan={(x, y) => patch({ x, y }, 'img-pan')} onZoom={zoom => patch({ zoom }, 'img-zoom')} />
               <Seg label="On" value={img.target} options={TARGETS} onChange={target => patch({ target })} />
@@ -169,7 +172,9 @@ export default function ImageWrap() {
                   : 'Every block wears the whole picture on each face.'}
               </p>
             </Section>
+            </Group>
 
+            <Group id="colour" tab={tab}>
             <Section title="Colour">
               <Seg label="Palette" value={img.palette} options={PALETTES} onChange={palette => patch({ palette })} />
               <Range label="Brightness" min={-1} max={1} step={0.01} value={img.bright} format={v => `${Math.round(v * 100)}`} onChange={bright => patch({ bright }, 'img-b')} />
@@ -177,13 +182,14 @@ export default function ImageWrap() {
               <Range label="Saturation" min={0} max={2} step={0.01} value={img.sat} format={v => `${Math.round(v * 100)}%`} onChange={sat => patch({ sat }, 'img-s')} />
               <p className="lab-note">Lab colours maps the picture to five K1N0 colours: ink, yellow, pink, purple and cream. Duotone uses the X colour and the centre square.</p>
             </Section>
+            </Group>
 
+            <Group id="save" tab={tab}>
             <Section title="Export">
               <div className="lab-row">
                 <button type="button" className="lab-btn lab-btn--primary" aria-disabled={busy || undefined} onClick={() => guard('Rendering PNG', async () => {
                   const c = await renderFrame(pictured, 0, 2048)
-                  downloadBlob(await canvasToBlob(c), `${slug(d.name)}-image.png`)
-                  setStatus('PNG saved, 2048 px.')
+                  setStatus(`PNG ${downloadBlob(await canvasToBlob(c), `${slug(d.name)}-image.png`)}, 2048 px.`)
                 })}>PNG 2048</button>
                 <button type="button" className="lab-btn" aria-disabled={busy || undefined} onClick={() => guard('Building the 3D model', async () => {
                   await exportGlb(pictured)
@@ -196,6 +202,7 @@ export default function ImageWrap() {
               <p className="lab-status" role="status">{onStage ? '' : status}</p>
               {!onStage && error && <p className="lab-error" role="alert">{error}</p>}
             </Section>
+            </Group>
           </>
         )}
       </div>

@@ -5,6 +5,7 @@ import { SessionProvider } from '@/lib/lab/session'
 import LabHeader from '@/components/lab/LabHeader'
 import FocusPill from '@/components/lab/FocusPill'
 import InAppNote from '@/components/lab/InAppNote'
+import SaveSheet from '@/components/lab/SaveSheet'
 import { Zt } from '@/components/lab/Zt'
 import { shareImage } from '@/lib/lab/meta'
 import { COLLECTION_URL, ONCHAIN } from '@/lib/lab/chain'
@@ -47,6 +48,7 @@ export default function LabLayout({ children }: { children: React.ReactNode }) {
           </span>
         </footer>
         <FocusPill />
+        <SaveSheet />
       </div>
       </SessionProvider>
     </LabProvider>

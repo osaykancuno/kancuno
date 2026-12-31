@@ -73,7 +73,8 @@ export function LabProvider({ children }: { children: ReactNode }) {
     const m = /[#&]k1n0=([0-9a-f]{8})/i.exec(window.location.hash)
     if (m && validColours(coloursFrom(m[1]))) {
       try {
-        dispatch({ type: 'hydrate', design: designFromColours(coloursFrom(m[1]), defaultDesign()) })
+        // as a change of its own: a link never throws away the K1N0 someone was working on, Undo brings it back
+        dispatch({ type: 'set', design: designFromColours(coloursFrom(m[1]), defaultDesign()), merge: false })
         history.replaceState(null, '', window.location.pathname + window.location.search)
       } catch { /* not K1N0 colours: ignore */ }
     }

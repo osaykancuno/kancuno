@@ -9,7 +9,16 @@ export const slug = (name: string) =>
 /** a picture of 4096 px takes more memory than a phone gives to one page: there it is not offered */
 export const smallDevice = () => window.matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 700
 
-export function downloadBlob(blob: Blob, filename: string) {
+export interface MadeFile { blob: Blob; name: string }
+/** On phones and tablets a picture, a GIF or a video is handed to SaveSheet.tsx, which shows it and keeps it */
+export const SAVE_EVENT = 'klab:made'
+
+/** Gives the visitor a file: 'saved' as a download, or 'ready' in the sheet that shows it (direct: never the sheet) */
+export function downloadBlob(blob: Blob, filename: string, direct = false): 'saved' | 'ready' {
+  if (!direct && /^(image\/(png|gif|jpeg)|video\/)/.test(blob.type) && navigator.maxTouchPoints > 0 && window.matchMedia('(pointer: coarse)').matches) {
+    const mine = new CustomEvent<MadeFile>(SAVE_EVENT, { cancelable: true, detail: { blob, name: filename } })
+    if (!window.dispatchEvent(mine)) return 'ready' // the sheet took it
+  }
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
@@ -18,6 +27,7 @@ export function downloadBlob(blob: Blob, filename: string) {
   a.click()
   a.remove()
   setTimeout(() => URL.revokeObjectURL(url), 60_000) // an iPhone asks first: the file must still be there when the answer comes
+  return 'saved'
 }
 
 export const downloadText = (text: string, filename: string, type: string) =>
@@ -85,7 +95,7 @@ export async function renderFrame(d: KDesign, t: number, size: number, canvas?: 
 
 export async function exportPng(d: KDesign, size = 2048, t = 0) {
   const c = await renderFrame(d, t, size)
-  downloadBlob(await canvasToBlob(c), `${slug(d.name)}.png`)
+  return downloadBlob(await canvasToBlob(c), `${slug(d.name)}.png`)
 }
 
 // The 3D figure as a GLB model (for AR, 3D apps, or an on-chain/IPFS mint later)

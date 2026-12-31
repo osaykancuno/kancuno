@@ -14,14 +14,18 @@
 .ab-progress > span { display: block; height: 100%; background: var(--k-yellow); transition: width 0.15s linear; }
 .ab-export { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
-.gl-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.gl-tiles { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .gl-tile {
-  display: grid; gap: 0; padding: 0; overflow: hidden; text-align: center;
+  display: block; padding: 0; overflow: hidden; text-align: center;
   font-family: var(--font-mono); font-size: 12px; color: var(--lab-dim);
   border: 1px solid var(--lab-line-2); border-radius: var(--lab-r);
 }
-.gl-tile canvas { display: block; width: 100%; height: auto; aspect-ratio: 1; }
-.gl-tile span { padding: 7px 2px; }
+/* a square in every browser: the picture's own size never counts */
+.gl-tile__art { position: relative; display: block; height: 0; padding-top: 100%; }
+.gl-tile__art canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.gl-tile__name { display: block; padding: 7px 2px; }
+.gl-says { display: grid; gap: 12px; }
+.ab-play { display: flex; flex-direction: column; gap: 12px; }
 .gl-tile:hover { color: var(--lab-text); border-color: var(--lab-dim); }
 .gl-tile[aria-pressed='true'] { background: var(--k-yellow); color: var(--k-ink); border-color: var(--k-yellow); }
 
@@ -43,4 +47,38 @@
 }
 .tf-rec::first-letter { color: #ff3b30; }
 .km-modes { margin-left: auto; }
-@media (max-width: 760px) { .km-modes { margin-left: 0; } }
+/* phones: the name and the three sides on one line, so K1N0 and its controls fit under them */
+@media (max-width: 760px) {
+  .km .lab-tool__head { flex-wrap: nowrap; align-items: center; gap: 10px; }
+  .km .lab-tool__head > .lab-label, .km .lab-tool__head > .lab-note { display: none; }
+  .km .lab-tool__title { white-space: nowrap; font-size: clamp(19px, 6vw, 26px); }
+  .km .km-modes { flex-wrap: nowrap; }
+  .km .km-modes button { padding-inline: clamp(6px, 2.4vw, 12px); }
+}
+
+/* Phones and small tablets: under K1N0 (.lab-near in lab.css) one group of controls at a time (Kind, Adjust, Save), so
+   picking a glitch, seeing it and saving it take one screen and no scrolling */
+@media (max-width: 960px) {
+  .ab-play { flex-direction: row; align-items: center; gap: 10px; }
+  .ab-play .lab-bar { flex-wrap: nowrap; gap: 6px; }
+  .ab-play .lab-bar .lab-btn--sm { padding: 0 10px; min-width: 64px; }
+  .ab-play .ab-scrub { flex: 1; min-width: 0; }
+  .ab-panel { padding: 0; border: 0; background: none; box-shadow: none; }
+  .ab-panel > .lab-section__title { display: none; } /* the tab says it */
+  .ab-panel[data-off] { display: none; }
+  /* the kinds: a row to swipe, to the edges of the screen; the one cut at the right says there is more */
+  .gl-tiles {
+    display: flex; gap: 8px; margin: 0 calc(-1 * var(--pad)); padding: 2px var(--pad) 4px;
+    overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding: 0 var(--pad); scrollbar-width: none;
+  }
+  .gl-tiles::-webkit-scrollbar { display: none; }
+  .gl-tile { flex: 0 0 84px; scroll-snap-align: center; }
+  .gl-says { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  /* saving: the big buttons first */
+  .ab-save { display: flex; flex-direction: column; }
+  .ab-save .ab-export { order: -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); }
+  .ab-save .ab-export .lab-btn { padding-inline: 6px; }
+}
+@media (min-width: 700px) and (max-width: 960px) {
+  .gl-tile { flex: 1 1 84px; max-width: 120px; }
+}

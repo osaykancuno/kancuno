@@ -4,7 +4,7 @@
 import { agentOf, AGENT, isMinted, tokenMeta } from '@/lib/lab/chain'
 import { MAX_SUPPLY } from '@/lib/lab/onchain'
 
-const none = (status: number) => new Response(null, { status, headers: { 'cache-control': 'no-store' } })
+const none = (status: number) => new Response(null, { status, headers: { 'cache-control': status === 404 ? 'public, max-age=0, s-maxage=30' : 'no-store' } })
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const raw = (await params).id

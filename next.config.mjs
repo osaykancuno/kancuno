@@ -14,6 +14,9 @@ const onKancuno = [{ type: 'host', value: String.raw`(?:www\.)?kancuno\.com` }]
 const nextConfig = {
   // this folder is the project root (a stray lockfile higher up must not be taken for it)
   outputFileTracingRoot: dirname(fileURLToPath(import.meta.url)),
+  // the pictures the server may resize: these, in one quality and with no query. Without a list anyone could ask for
+  // endless versions of the same picture, each one paid for (security review, 2026-12-31)
+  images: { qualities: [75], localPatterns: ['/experiments/**', '/8362.png', '/kancuno-logo.png'].map(pathname => ({ pathname, search: '' })) },
   // Browser security headers on every page of both sites. No other site may frame these pages
   // (mint and wallet buttons cannot be clickjacked); the 3D NFT that OpenSea shows is the
   // on-chain HTML, not a page of this site. The CSP only sets what cannot break the pages:

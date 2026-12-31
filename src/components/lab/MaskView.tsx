@@ -238,7 +238,7 @@ export default function MaskView() {
     if (!shot) return
     try { await navigator.share({ files: [new File([shot.blob], `${name}.${shot.ext}`, { type: shot.blob.type })], text: `${TEXT} ${link}` }) } catch (e) { if (!(e instanceof Error && e.name === 'AbortError')) setNote('Sharing did not open. Save it, then add it to your post.') }
   }
-  const save = () => { if (shot) { downloadBlob(shot.blob, `${name}.${shot.ext}`); setNote('Saved.') } }
+  const save = () => { if (shot) { downloadBlob(shot.blob, `${name}.${shot.ext}`, true); setNote('Saved.') } }
   const copy = async () => { try { await navigator.clipboard.writeText(link); setNote('Link copied: it opens this mask.') } catch { setNote(link) } }
 
   // ── turning it by hand ──

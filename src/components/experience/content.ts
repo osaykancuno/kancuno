@@ -185,10 +185,10 @@ const NORMIE_TOOLS: Work[] = [
   { name: 'Air Normies', type: 'Gesture suite', url: 'https://air-normies.netlify.app/', cta: 'Open', desc: 'Touchless app suite: point and pinch with your fingers to control Normies tools — no keyboard, no mouse.' },
   { name: 'The Normies City', type: '3D cityscape', url: 'https://the-normies-city.vercel.app/', cta: 'Open', desc: 'Every Normie is a building in a 3D city — orbit from above, fly through, or drop into street view and walk.' },
   { name: 'Normie Sticker', type: 'AR studio', url: 'https://normie-sticker.vercel.app', cta: 'Open', desc: 'See your Normie in AR through your camera, pose it in the real world and export stickers or animated GIFs to share.' },
-  { name: 'Video Normifier', type: 'Video → pixel', url: 'http://video-normifier.vercel.app', cta: 'Open', desc: 'Upload a clip or record from your camera and turn it into pixel art. Pick aspect ratio, color mode, resolution and frame rate, then download.' },
-  { name: 'Super Normie', type: 'Platformer', url: 'http://super-normie-production.up.railway.app', cta: 'Open', desc: 'Run, jump and stomp enemies in a community platformer. Daily challenges, multiplayer mode and a global leaderboard.' },
-  { name: 'NormieMap', type: '3D globe + chat', url: 'http://normie-map-production.up.railway.app', cta: 'Open', desc: 'Pin your Normie on a 3D globe as resident or traveler, link your X, chat in Normchat and watch the worldwide holder heatmap.' },
-  { name: 'Normsky', type: 'Street art frames', url: 'http://normski-generator.vercel.app', cta: 'Open', desc: 'Type a Token ID and frame your Normie on a concrete, brick or plaster wall. Export still images or animated GIFs at any resolution.' },
+  { name: 'Video Normifier', type: 'Video → pixel', url: 'https://video-normifier.vercel.app', cta: 'Open', desc: 'Upload a clip or record from your camera and turn it into pixel art. Pick aspect ratio, color mode, resolution and frame rate, then download.' },
+  { name: 'Super Normie', type: 'Platformer', url: 'https://super-normie-production.up.railway.app', cta: 'Open', desc: 'Run, jump and stomp enemies in a community platformer. Daily challenges, multiplayer mode and a global leaderboard.' },
+  { name: 'NormieMap', type: '3D globe + chat', url: 'https://normie-map-production.up.railway.app', cta: 'Open', desc: 'Pin your Normie on a 3D globe as resident or traveler, link your X, chat in Normchat and watch the worldwide holder heatmap.' },
+  { name: 'Normsky', type: 'Street art frames', url: 'https://normski-generator.vercel.app', cta: 'Open', desc: 'Type a Token ID and frame your Normie on a concrete, brick or plaster wall. Export still images or animated GIFs at any resolution.' },
 ]
 
 export const MY_NORMIE = 'Normie #8362, my on-chain PFP: fully on-chain and customized.'

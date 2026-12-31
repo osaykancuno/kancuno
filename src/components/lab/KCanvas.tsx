@@ -384,8 +384,8 @@ export default function KCanvas() {
   const snapshot = (size: number) => guard('Rendering', async () => {
     const v = v3()
     if (!v) return
-    downloadBlob(await v.snapshot(size), `${name}-canvas.png`)
-    setStatus(`PNG saved, ${size} × ${size} px, as K1N0 is turned now. Turn it first for another angle.`)
+    const did = downloadBlob(await v.snapshot(size), `${name}-canvas.png`)
+    setStatus(`PNG ${did}, ${size} × ${size} px, as K1N0 is turned now. Turn it first for another angle.`)
   })
   const glb = () => guard('Building the 3D model', async () => {
     const v = v3()

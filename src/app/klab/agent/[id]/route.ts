@@ -8,6 +8,8 @@ const json = (body: unknown, status: number, cache: string) => new Response(JSON
   status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': cache, 'access-control-allow-origin': '*' },
 })
 
+// an answer kept half a minute at the edge: asking for a thousand missing agents reads the chain no more than once each
+const MISSING = 'public, max-age=0, s-maxage=30'
 // the list of every skin, read once every few minutes: it is the same for all the agents
 let skins: { at: number; list: Promise<SkinInfo[]> } | null = null
 const everySkin = () => {
@@ -36,13 +38,13 @@ async function artOf(id: number) {
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const raw = (await params).id
   const id = /^\d{1,4}$/.test(raw) ? Number(raw) : -1
-  if (!AGENT.live || id < 0 || id > MAX_SUPPLY) return json({ error: 'No such agent.' }, 404, 'no-store')
+  if (!AGENT.live || id < 0 || id > MAX_SUPPLY) return json({ error: 'No such agent.' }, 404, MISSING)
   // one address for one agent (the one written on-chain): a query string would go round the edge's copy
   if (new URL(req.url).search) return new Response(null, { status: 308, headers: { location: `/agent/${id}`, 'cache-control': 'public, max-age=86400' } })
   try {
-    if (!(await isMinted(id))) return json({ error: `K1N0 #${id} does not exist yet.` }, 404, 'no-store')
+    if (!(await isMinted(id))) return json({ error: `K1N0 #${id} does not exist yet.` }, 404, MISSING)
     const [hex, agentId, wallet, art] = await Promise.all([dataOf(id), agentOf(id), walletOf(id), artOf(id)])
-    if (agentId === null) return json({ error: `K1N0 #${id} is not an agent yet.` }, 404, 'no-store')
+    if (agentId === null) return json({ error: `K1N0 #${id} is not an agent yet.` }, 404, MISSING)
     const { colours, look, title } = decodeData(hex)
     const p = personaOf(id, colours, look, title, art.words)
     const chain = `eip155:${KLAB.chainId}`

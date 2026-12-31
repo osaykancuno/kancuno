@@ -8,7 +8,7 @@ import { downloadBlob, slug } from '@/lib/lab/export'
 import { HIDDEN, refuse, videoSupport } from '@/lib/lab/video'
 import type { KRenderer, TouchMode, TouchOptions } from '@/lib/lab/k3d'
 import { attachOrbit, CAM_DEFAULT, camEq, isDefaultCam, keyCam, type Cam, type Orbit } from '@/lib/lab/orbit'
-import { Range, Section, Seg } from './controls'
+import { Group, PhoneTabs, Range, Section, Seg } from './controls'
 import { useReducedMotion } from './KArt'
 import { MintPanel } from './MintDialog'
 import { Zt } from './Zt'
@@ -58,6 +58,7 @@ export default function TouchField() {
   const [failed, setFailed] = useState(false)
   const [status, setStatus] = useState('')
   const [recording, setRecording] = useState(0) // seconds left
+  const [tab, setTab] = useState<'effect' | 'recipes' | 'save'>('effect') // phones: one group of controls at a time
   const [hand, setHand] = useState<'push' | 'turn'>('push') // what a one-finger drag does
   const orbit = useRef<Orbit | null>(null)
   const live = useRef({ design, opts, demo, reduce, hand, pointer: false, kx: 0, ky: 0, key: false, cam: null as Cam | null, dirty: true, rec: false })
@@ -169,8 +170,7 @@ export default function TouchField() {
     if (!k) return
     try {
       k.render(live.current.design, 0, { cam: live.current.cam }) // render and read in the same task
-      downloadBlob(await k.toBlob(), `${slug(design.name)}-touch.png`)
-      setStatus('PNG saved.')
+      setStatus(`PNG ${downloadBlob(await k.toBlob(), `${slug(design.name)}-touch.png`)}.`)
     } catch { setStatus('Could not save the PNG.') }
   }
 
@@ -200,8 +200,7 @@ export default function TouchField() {
     setRecording(0)
     if (cut) { setStatus(HIDDEN); return }
     if (!parts.length) { setStatus(refuse(video.mime) ? 'Nothing was recorded. Press Record again: it will use another format.' : 'Nothing was recorded.'); return }
-    downloadBlob(new Blob(parts, { type: video.mime.split(';')[0] }), `${slug(design.name)}-touch.${video.ext}`)
-    setStatus('Clip saved.')
+    setStatus(`Clip ${downloadBlob(new Blob(parts, { type: video.mime.split(';')[0] }), `${slug(design.name)}-touch.${video.ext}`)}.`)
   }
 
   return (
@@ -245,9 +244,11 @@ export default function TouchField() {
           <Zt>{'Drag pushes the blocks. Turn K1N0 with Turn, right-drag, Shift+drag or two fingers; scroll to zoom.'}</Zt>{' '}
           Keyboard: arrows move, Shift+arrows turn, Esc lets go.
         </p>
+        <PhoneTabs value={tab} onChange={setTab} options={[{ value: 'effect', label: 'Effect' }, { value: 'recipes', label: 'Recipes' }, { value: 'save', label: 'Record' }]} />
       </div>
 
       <div className="lab-controls">
+        <Group id="effect" tab={tab}>
         <Section title="Effect">
           <Seg label="Mode" value={opts.mode} options={MODES} onChange={mode => set({ mode })} />
           <Range label="Radius" min={0.6} max={4} step={0.1} value={opts.radius} format={v => v.toFixed(1)} onChange={radius => set({ radius })} />
@@ -257,7 +258,9 @@ export default function TouchField() {
           <label className="lab-check"><input type="checkbox" checked={opts.field} onChange={e => set({ field: e.target.checked })} /> Voxel field around K1N0</label>
           <label className="lab-check"><input type="checkbox" checked={demo && !reduce} disabled={reduce} onChange={e => setDemo(e.target.checked)} /> Demo when idle{reduce ? ' (off: reduced motion)' : ''}</label>
         </Section>
+        </Group>
 
+        <Group id="recipes" tab={tab}>
         <Section title="Recipes">
           <div className="lab-row">
             {RECIPES.map(x => (
@@ -266,7 +269,9 @@ export default function TouchField() {
           </div>
           <p className="lab-note">“Home feel” is the exact push of the kancuno.com home page.</p>
         </Section>
+        </Group>
 
+        <Group id="save" tab={tab}>
         <Section title="Capture">
           <div className="lab-row">
             <button type="button" className="lab-btn lab-btn--primary" onClick={record} disabled={failed} aria-disabled={recording > 0 || undefined}>
@@ -278,6 +283,7 @@ export default function TouchField() {
           <p className="lab-note">K1N0 comes from your current design: change it in the K Editor or Pixel Forge (pixels become voxels here).</p>
           <MintPanel />
         </Section>
+        </Group>
       </div>
     </>
   )

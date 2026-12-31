@@ -224,11 +224,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             defining its queue and Clarity fails with "a[c] is not a function" */}
         {/* kancuno.com only, never on THE K.LAB (k1n0.art, /klab): its pages sign transactions (mint, reveal, paint,
             skins, withdraw) and a third-party script there could read wallet addresses or alter the buttons; a
-            client-side navigation keeps a script loaded on the landing page (security review, 2026-12-21) */}
+            client-side navigation keeps a script loaded on the landing page (security review, 2026-12-21).
+            Consent is always denied: no cookies, nobody is followed from a page to the next */}
         <Script id="ms-clarity-tag" strategy="afterInteractive">{`
           (function(c,l,a,r,i,t,y){
             var h=l.location.hostname,p=l.location.pathname;if(h==='k1n0.art'||h.slice(-9)==='.k1n0.art'||p==='/klab'||p.indexOf('/klab/')===0||/^\\/(editor|pixel|animate|svg|mask|wrap|echo|ekho|aura|canvas|kanvas|manifesto|mine|reveal|token|artist|focus|fokus|kultura)\\b/.test(p))return;
             c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+            c[a]('consentv2',{ad_Storage:'denied',analytics_Storage:'denied'});
             t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
             y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
           })(window, document, "clarity", "script", "wf04ptva0z");

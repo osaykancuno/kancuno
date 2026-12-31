@@ -235,7 +235,7 @@ export default function EchoView() {
   )
 
   return (
-    <div className="lab-tool">
+    <div className="lab-tool lab-near">
       <header className="lab-tool__head">
         <span className="lab-label">T.07</span>
         <h1 className="lab-tool__title">Ekho</h1>

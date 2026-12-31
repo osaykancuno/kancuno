@@ -370,13 +370,12 @@ export default function PixelForge() {
     if (m === 'k' && !K_HEXES.includes(color)) setColor(BRAND.ink)
   }
 
-  const run = async (label: string, fn: () => void | Promise<void>) => {
+  const run = async (label: string, fn: () => unknown) => {
     if (busy) return
     setBusy(true)
     setStatus('')
     try {
-      await fn()
-      setStatus(`${label} saved.`)
+      setStatus(`${label} ${(await fn()) === 'ready' ? 'ready' : 'saved'}.`)
     } catch (err) {
       setStatus(err instanceof Error ? err.message : `${label} export failed.`)
     } finally {
