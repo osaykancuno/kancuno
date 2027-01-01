@@ -24,7 +24,8 @@ const SHARE = {
 } as const
 export type SharePage = keyof typeof SHARE
 interface ShareImage { url: string; width: number; height: number; alt: string }
-export const shareImage = (page: SharePage): ShareImage => ({ url: `/klab/og/${page}.jpg`, width: 1200, height: 630, alt: SHARE[page] })
+// v: raise it when the pictures change, or X and the chats go on showing the ones they already keep
+export const shareImage = (page: SharePage): ShareImage => ({ url: `/klab/og/${page}.jpg?v=2`, width: 1200, height: 630, alt: SHARE[page] })
 
 /** The share card of a K1N0 (1200×630 PNG): its image, number, title and colours (src/app/klab/card) */
 export const cardPath = (id: number) => `/klab/card/${id}`

@@ -53,9 +53,9 @@ async function draw(name) {
     canvas.width = 2400; canvas.height = 1260
     const g = canvas.getContext('2d'); g.fillStyle = '#0f0d0a'; g.fillRect(0, 0, 2400, 1260)
     const l = g.createRadialGradient(1780, 620, 0, 1780, 620, 900); l.addColorStop(0, '#4a3a16'); l.addColorStop(1, '#0f0d0a'); g.fillStyle = l; g.fillRect(0, 0, 2400, 1260)
-    const c = document.createElement('canvas'), M = new MaskStage(c, true)
-    M.resize(1100, 1300); M.r.setClearColor(0xff00ff, 1) // a colour no mask has, to cut them out by
-    for (const [v, x, y, k, turn, dim] of [[{ c: [6, 15, 0], fin: 1 }, 1010, 210, 0.5, 0.45, 0.6], [{ c: [0, 9, 9], fin: 13 }, 1960, 170, 0.46, -0.45, 0.6], [{ c: [10, 7, 7], fin: 3 }, 1990, 560, 0.42, -0.4, 0.55], [{ c: [2, 15, 15], fin: 0 }, 1270, 40, 1, -0.24, 1]]) {
+    const c = document.createElement('canvas'), M = new MaskStage(c, true, document.createElement('canvas'))
+    M.resize(1100, 1300); M.glow.visible = false; M.r.setClearColor(0xff00ff, 1) // no light of its own behind; a colour no mask has, to cut them out by
+    for (const [v, x, y, k, turn, dim] of [[{ c: [6, 15, 0], fin: 1 }, 1023, 181, 0.474, 0.45, 0.6], [{ c: [0, 9, 9], fin: 13 }, 1972, 143, 0.436, -0.45, 0.6], [{ c: [10, 7, 7], fin: 3 }, 2001, 536, 0.398, -0.4, 0.55], [{ c: [2, 15, 15], fin: 0 }, 1296, -18, 0.947, -0.24, 1]]) {
       M.wear(v); M.spin = { x: 0.04, y: turn }; for (let i = 0; i < 60; i++) M.render(0.05); M.render(0)
       const t = document.createElement('canvas'); t.width = 1100; t.height = 1300; const q = t.getContext('2d'); q.drawImage(c, 0, 0)
       const d = q.getImageData(0, 0, 1100, 1300), a = d.data, out = new Uint8Array(1100 * 1300)
@@ -270,7 +270,7 @@ const page = `<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="
 <style>*{margin:0;box-sizing:border-box}html,body{width:1200px;height:630px;overflow:hidden;background:#0f0d0a;color:#fff6dc}canvas{position:absolute;inset:0;width:1200px;height:630px}
 .shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(15,13,10,.95) 0,rgba(15,13,10,.86) 34%,rgba(15,13,10,0) 60%)}
 #t{position:absolute;inset:0;font-family:Archivo}
-.top{position:absolute;left:60px;top:48px;display:flex;align-items:center;gap:16px;font:700 25px 'JetBrains Mono';letter-spacing:.06em}.top img{width:52px;height:52px;border-radius:10px}
+.top{position:absolute;left:60px;top:48px;display:flex;align-items:center;gap:16px;font:700 25px 'JetBrains Mono';letter-spacing:.06em}.top img{width:41px;height:56px;object-view-box:inset(13% 23.2%)}
 .top i{font-style:normal;color:#0f0d0a;background:#fbc500;padding:5px 12px 6px;border-radius:7px;font-size:21px;letter-spacing:.02em;margin-left:4px}
 .mid{position:absolute;left:60px;top:128px;height:374px;width:600px;display:flex;flex-direction:column;justify-content:center}
 h1{font-weight:880;font-stretch:118%;letter-spacing:-.025em;line-height:.98;text-wrap:balance}h1 span{display:block}.y{color:#fbc500}

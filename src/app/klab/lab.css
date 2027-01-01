@@ -116,10 +116,8 @@ a.lab-label:hover { color: var(--lab-text); }
 .lab-brand__mark {
   display: grid;
   place-items: center;
-  width: 34px;
+  width: 28px;
   height: 34px;
-  border-radius: var(--lab-r-m);
-  overflow: hidden; /* the mark carries its own cream field */
   transition: transform 0.45s var(--ease-out);
 }
 @media (hover: hover) { .lab-brand:hover .lab-brand__mark { transform: rotate(-8deg) scale(1.06); } }
@@ -789,7 +787,6 @@ html[data-lab-sheet], html[data-lab-sheet] body { overflow: hidden; }
 @media (max-width: 520px) {
   .lab-head__bar { gap: 8px; padding: 6px 6px 6px 8px; }
   .lab-brand { gap: 8px; min-width: 0; }
-  .lab-brand__mark { width: 32px; height: 32px; }
   .lab-head__end { gap: 6px; }
   .lab-login { position: static; }
   .lab-login__btn { position: relative; width: 44px; height: 44px; padding: 0; justify-content: center; }

@@ -195,6 +195,7 @@ LAB_HEAD = [(38.5, 23, INK), (50.5, 23, INK), (32.5, 33, INK), (44.5, 33, PURPLE
 LAB_BAR = dict(cx=50, cy=63, length=44, thickness=7.75, angle=36)
 LAB_BG = (15, 13, 10)
 CREAM = (255, 246, 220)
+LIME = (200, 240, 74)
 
 
 def draw_lab_k(size):
@@ -250,26 +251,46 @@ def figure_mask(fig):
     return m.filter(ImageFilter.GaussianBlur(0.6))
 
 
-LAB_MARK = os.path.join(ROOT, 'public/klab/k1n0-mark.png')  # THE K.LAB's logo: the flat K1N0 on cream (vector: public/klab/logo.svg), not the K4NCUN0 logo
+LAB_MARK = os.path.join(ROOT, 'public/klab/k1n0-mark.png')  # THE K.LAB's logo on its black, 960 px, drawn from public/klab/logo.svg; not the K4NCUN0 logo
 
 
 def lab_mark(size, crop=False):
     """The mark of THE K.LAB at `size` px; crop=True frames the figure tighter (small icons)."""
     m = Image.open(LAB_MARK).convert('RGB')
     if crop:
-        w, h = m.size
-        c = round(w * 0.625)  # the flat logo (960 px): the figure fills 0.54 of it, centred
-        cx, cy = w // 2, round(h * 0.502)
-        m = m.crop((cx - c // 2, cy - c // 2, cx - c // 2 + c, cy - c // 2 + c))
+        w = m.size[0]
+        c = round(w * 0.88)  # the figure fills 0.7 of the picture's height, centred
+        o = (w - c) // 2
+        m = m.crop((o, o, o + c, o + c))
     return m.resize((size, size), Image.LANCZOS)
+
+
+# The mark for the browser's tab: the same blocks and X on a grid of 16, so that at 16, 32 and 48 px every block
+# starts and ends on a whole pixel. The full drawing blurs there.
+TAB_HEAD = [(3, 1, CREAM), (9, 1, CREAM), (1, 4, CREAM), (6, 4, PINK), (11, 4, CREAM), (3, 7, LIME), (9, 7, LIME)]
+# right half of the X, from the line under the blocks: shoulder, waist, leg, fork
+TAB_X = [(5.5, 9.5), (5.5, 7.5), (7, 8.9), (2.4, 12.1), (5.8, 14.5), (4, 15.8), (0, 12.9)]
+
+
+def tab_mark(size):
+    """THE K.LAB's mark at `size` px, simple enough for a browser's tab."""
+    big = max(1, 512 // size) * size
+    k = big / 16
+    img = Image.new('RGB', (big, big), LAB_BG)
+    d = ImageDraw.Draw(img)
+    d.polygon([((8 + x) * k, y * k) for x, y in TAB_X] + [((8 - x) * k, y * k) for x, y in reversed(TAB_X[:-1])], fill=CREAM)
+    for x, y, c in TAB_HEAD:
+        d.rounded_rectangle((x * k, y * k, (x + 4) * k - 1, (y + 2) * k - 1), radius=0.45 * k, fill=c)
+    return img.resize((size, size), Image.BOX)
 
 
 def write_lab_icons():
     """The icons of THE K.LAB: the browser tab, iPhone's and Android's home screens."""
     pub = os.path.join(ROOT, 'public/klab')
-    rounded(lab_mark(256, crop=True)).save(os.path.join(ROOT, 'src/app/klab/icon.png'), optimize=True)
+    rounded(tab_mark(256)).save(os.path.join(ROOT, 'src/app/klab/icon.png'), optimize=True)
     lab_mark(180, crop=True).save(os.path.join(ROOT, 'src/app/klab/apple-icon.png'), optimize=True)
-    rounded(lab_mark(256, crop=True)).save(os.path.join(pub, 'favicon.ico'), sizes=[(s, s) for s in (16, 32, 48)])
+    tabs = [rounded(tab_mark(s)) for s in (48, 32, 16)]
+    tabs[0].save(os.path.join(pub, 'favicon.ico'), sizes=[t.size for t in tabs], append_images=tabs[1:])
     for s in (192, 512):
         rounded(lab_mark(s, crop=True)).save(os.path.join(pub, f'icon-{s}.png'), optimize=True)
     lab_mark(512).save(os.path.join(pub, 'maskable-512.png'), optimize=True)  # Android cuts it to a circle
