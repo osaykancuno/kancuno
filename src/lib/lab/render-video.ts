@@ -1,29 +1,45 @@
-// K Motion, Sound: the video made one picture after the other, as long as it takes, and put together here. Nothing is lost
-// on a slow device: always the same size, always thirty pictures a second, the sound exactly under them. Where a browser
-// cannot encode (Safari before 26 has no AAC, Firefox neither) the answer is null, and record.ts records it while it plays.
+// The video of a track (K Motion, Sound) or of a visitor's own video (Image Wrap), made one picture after the other, as long
+// as it takes, and put together here. Nothing is lost on a slow device: always the same size, always thirty pictures a
+// second, the sound exactly under them. Where a browser cannot encode (Safari before 26 has no AAC, Firefox neither)
+// record.ts records it while it plays.
+import { clipNow, clipSeconds, findClip, seek, type Clip } from './clip'
 import { clipOf, frameOf, shapeOf, type KDesign } from './design'
 import { stayAwake } from './export'
 import { writeMp4, type Sample } from './mp4'
 import type { LiveOptions } from './record'
+import { HIDDEN } from './video'
+
+export interface Made { blob: Blob; ext: string; w: number; h: number }
+/** The best video this browser can make: picture by picture, or recorded while it plays where it cannot, or if that fails */
+export async function makeVideo(d: KDesign, o: LiveOptions): Promise<Made> {
+  const codec = await canRender(d, !!o.sound)
+  if (codec) {
+    try { return await renderVideo(d, codec, o) } catch (e) {
+      if (o.signal?.aborted || (e instanceof Error && (e.name === 'AbortError' || e.message === HIDDEN))) throw e
+    }
+  }
+  return (await import('./record')).recordLive(d, o)
+}
 
 const FPS = 30, RATE = 48000
 const PROFILES = ['avc1.640028', 'avc1.4d0028', 'avc1.42e028']
 const pictureOf = (codec: string, w: number, h: number): VideoEncoderConfig => ({ codec, width: w, height: h, bitrate: 10_000_000, framerate: FPS, avc: { format: 'avc' } })
 const SOUND: AudioEncoderConfig = { codec: 'mp4a.40.2', sampleRate: RATE, numberOfChannels: 2, bitrate: 192_000 }
 
-/** can this browser do it, for this design? (a video inside it must play: it is recorded) */
-export async function canRender(d: KDesign): Promise<string | null> {
-  if (clipOf(d) || typeof VideoEncoder === 'undefined' || typeof AudioEncoder === 'undefined' || typeof VideoFrame === 'undefined') return null
+/** can this browser do it, for this design? */
+export async function canRender(d: KDesign, sound = true): Promise<string | null> {
+  if (typeof VideoEncoder === 'undefined' || typeof VideoFrame === 'undefined' || (sound && typeof AudioEncoder === 'undefined')) return null
+  if (clipOf(d) && !('requestVideoFrameCallback' in HTMLVideoElement.prototype)) return null
   const { w, h } = sizeOf(d)
   try {
-    if (!(await AudioEncoder.isConfigSupported(SOUND)).supported) return null
+    if (sound && !(await AudioEncoder.isConfigSupported(SOUND)).supported) return null
     for (const c of PROFILES) if ((await VideoEncoder.isConfigSupported(pictureOf(c, w, h))).supported) return c
   } catch { /* asked for something it does not know */ }
   return null
 }
 const sizeOf = (d: KDesign) => { const a = shapeOf(d), thin = Math.min(a, 1 / a); return frameOf(d, Math.min(1920, 1080 / thin), true) }
 
-export async function renderVideo(d: KDesign, codec: string, o: LiveOptions & { sound: { buffer: AudioBuffer; from: number } }): Promise<{ blob: Blob; ext: string; w: number; h: number }> {
+export async function renderVideo(d: KDesign, codec: string, o: LiveOptions): Promise<Made> {
   const { withShared, webgl } = await import('./k3d')
   if (!webgl()) throw new Error('The video needs WebGL, which this browser does not provide.')
   const stopped = () => { if (o.signal?.aborted) { const e = new Error('Export cancelled.'); e.name = 'AbortError'; throw e } }
@@ -54,10 +70,11 @@ export async function renderVideo(d: KDesign, codec: string, o: LiveOptions & { 
       }
     },
   })
-  const ae = new AudioEncoder({ error: fail, output: (c, meta) => { const data = new Uint8Array(c.byteLength); c.copyTo(data); if (!sounds.length && c.timestamp < 0) lead = Math.round((-c.timestamp / 1e6) * RATE); sounds.push(data); if (meta?.decoderConfig?.description) voice ??= bytes(meta.decoderConfig.description) } })
+  const ae = !o.sound ? null : new AudioEncoder({ error: fail, output: (c, meta) => { const data = new Uint8Array(c.byteLength); c.copyTo(data); if (!sounds.length && c.timestamp < 0) lead = Math.round((-c.timestamp / 1e6) * RATE); sounds.push(data); if (meta?.decoderConfig?.description) voice ??= bytes(meta.decoderConfig.description) } })
   const room = async (e: VideoEncoder | AudioEncoder, most: number) => { while (e.encodeQueueSize > most && !broke) await new Promise(r => setTimeout(r, 4)); if (broke) throw broke; stopped() }
   try {
     ve.configure(pictureOf(codec, w, h))
+    if (ae && o.sound) {
     ae.configure(SOUND)
     // the part of the track, its ends softened, in two channels at 48 kHz
     const off = new OfflineAudioContext(2, Math.round((frames / FPS) * RATE), RATE), src = off.createBufferSource(), gain = off.createGain(), end = frames / FPS
@@ -78,13 +95,15 @@ export async function renderVideo(d: KDesign, codec: string, o: LiveOptions & { 
       await room(ae, 20)
     }
     await ae.flush()
+    }
     await withShared(async r => {
       await r.prepare(d)
       r.setSize(w, h)
       const ctx = canvas.getContext('2d', { alpha: false })
       if (!ctx) throw new Error('Canvas is not available in this browser.')
       o.stage?.appendChild(canvas)
-      for (let i = 0; i < frames; i++) {
+      let i = 0
+      const one = async () => {
         const t = i / FPS
         r.render(d, t, { levels: o.levels?.(t) ?? null, glitch: o.glitch })
         ctx.fillStyle = '#0d0b08'
@@ -93,20 +112,70 @@ export async function renderVideo(d: KDesign, codec: string, o: LiveOptions & { 
         const f = new VideoFrame(canvas, { timestamp: Math.round((i * 1e6) / FPS), duration: Math.round(1e6 / FPS) })
         ve.encode(f, { keyFrame: i % (FPS * 2) === 0 })
         f.close()
-        o.onProgress?.((i + 1) / frames)
+        i++ // on its own line: inside the call it would not count when nobody listens
+        o.onProgress?.(i / frames)
         await room(ve, 4)
-        if (i % 3 === 2) await new Promise(res => setTimeout(res, 0)) // the page stays alive
       }
+      const name = clipOf(d), clip = name ? clipNow(name) ?? await findClip(name) : null, from = d.img?.from ?? 0
+      // with a video inside: it stops on each of its pictures; shorter than the track, it goes round
+      if (clip) for (let base = 0, len = clipSeconds(clip, from); i < frames; base += len) {
+        await through(clip, from, async at => { while (i < frames && i / FPS <= base + Math.min(at, len) + 0.5 / FPS) await one() }, () => i >= frames || i / FPS >= base + len - 0.5 / FPS, stopped)
+        while (i < Math.min(frames, Math.round((base + len) * FPS))) await one() // its last picture, to the end of its time
+      }
+      else while (i < frames) { await one(); if (i % 3 === 2) await new Promise(res => setTimeout(res, 0)) } // the page stays alive
       r.rest()
     })
     await ve.flush()
     if (broke) throw broke
-    if (!config || !voice || pics.length !== frames) throw new Error('This browser did not finish the video.')
-    return { blob: new Blob([writeMp4({ w, h, fps: FPS, config, samples: pics, matrix }, { rate: RATE, channels: 2, config: voice, samples: sounds, lead })], { type: 'video/mp4' }), ext: 'mp4', w, h }
+    if (!config || (ae && !voice) || pics.length !== frames) throw new Error('This browser did not finish the video.')
+    return { blob: new Blob([writeMp4({ w, h, fps: FPS, config, samples: pics, matrix }, ae && voice ? { rate: RATE, channels: 2, config: voice, samples: sounds, lead } : null)], { type: 'video/mp4' }), ext: 'mp4', w, h }
   } finally {
     sleep()
     canvas.remove()
     if (ve.state !== 'closed') ve.close()
-    if (ae.state !== 'closed') ae.close()
+    if (ae && ae.state !== 'closed') ae.close()
   }
+}
+
+/** A video from `from` on, every picture of it: stopped on each one for the work it asks, then on. `take` is told where it is,
+ *  in seconds. (Measured: no picture missed; playing it slowly instead lost some) */
+async function through(c: Clip, from: number, take: (at: number) => Promise<void>, over: () => boolean, stopped: () => void): Promise<void> {
+  const el = c.el
+  el.pause()
+  await seek(el, from)
+  let seen = performance.now()
+  try {
+    await new Promise<void>((ok, no) => {
+      let id = 0, done = false
+      const end = (e?: unknown) => {
+        if (done) return
+        done = true
+        el.cancelVideoFrameCallback(id)
+        clearInterval(watch)
+        document.removeEventListener('visibilitychange', hid)
+        el.removeEventListener('ended', fin)
+        if (e) no(e); else ok()
+      }
+      const fin = () => { if (!busy) end() }
+      const hid = () => { if (document.hidden) end(new Error(HIDDEN)) }
+      let busy = false
+      const step = async (_: number, m: VideoFrameCallbackMetadata) => {
+        if (done) return
+        busy = true
+        el.pause()
+        try { stopped(); await take(Math.max(0, m.mediaTime - from)) } catch (e) { end(e); return }
+        busy = false
+        seen = performance.now()
+        if (over() || el.ended) { end(); return }
+        id = el.requestVideoFrameCallback(step)
+        el.play().catch(end)
+      }
+      const watch = window.setInterval(() => { try { stopped() } catch (e) { end(e); return } if (!busy && performance.now() - seen > 4000) end(new Error('The video stopped.')) }, 250)
+      document.addEventListener('visibilitychange', hid)
+      el.addEventListener('ended', fin)
+      hid()
+      id = el.requestVideoFrameCallback(step)
+      el.play().catch(end)
+    })
+  } finally { el.pause() }
 }

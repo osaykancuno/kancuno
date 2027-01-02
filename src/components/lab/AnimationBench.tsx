@@ -205,12 +205,13 @@ export function AnimationBench({ glitches = false }: { glitches?: boolean }) {
     if (film) {
       allow(clip) // these two while the finger is on the page
       void wake()
-      const { recordLive, secondsOf } = await import('@/lib/lab/record')
+      const { secondsOf } = await import('@/lib/lab/record')
+      const { makeVideo } = await import('@/lib/lab/render-video')
       const { soundOf } = await import('@/lib/lab/sound')
       const c = clipNow(clip!)!, buffer = await soundOf(c)
-      const out = await recordLive(design, {
+      const out = await makeVideo(design, {
         seconds: secondsOf(design), sound: buffer ? { buffer, from: design.img?.from ?? 0 } : null, glitch, stage: stage.current, signal: ac.signal,
-        onProgress: p => announce(p, pct => `Recording video… ${pct}%`),
+        onProgress: p => announce(p, pct => `Making the video… ${pct}%`),
       })
       setStatus(`Video ${downloadBlob(out.blob, `${file}.${out.ext}`)}: as long as your clip, ${(out.blob.size / 1e6).toFixed(1)} MB.`)
       return
@@ -365,7 +366,7 @@ export function AnimationBench({ glitches = false }: { glitches?: boolean }) {
           </div>
           {busy && busy !== 'png' && <div className="ab-progress" role="progressbar" aria-label={busy === 'gif' ? 'GIF export' : 'Video export'} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}><span style={{ width: `${Math.round(progress * 100)}%` }} /></div>}
           <p className="lab-status" role="status">{status}</p>
-          <p className="lab-note">{film ? 'Your clip plays in this design: the video is recorded while it plays, as long as the clip. A GIF is for a picture.' : !live ? 'Pick a motion or a recipe to export a GIF or a video.' : 'GIF and video are one seamless loop; video plays it twice.'} {glitch ? 'The PNG is the glitch at its strongest: pause and move the bar for another moment.' : 'The PNG uses the scrubber position.'}</p>
+          <p className="lab-note">{film ? 'Your clip plays in this design: the video is made picture by picture, as long as the clip. A GIF is for a picture.' : !live ? 'Pick a motion or a recipe to export a GIF or a video.' : 'GIF and video are one seamless loop; video plays it twice.'} {glitch ? 'The PNG is the glitch at its strongest: pause and move the bar for another moment.' : 'The PNG uses the scrubber position.'}</p>
           <MintPanel />
         </section>
       </div>

@@ -163,17 +163,12 @@ export default function SoundSide() {
     abort.current = ac
     let said = -1
     try {
-      const [{ recordLive }, { canRender, renderVideo }] = await Promise.all([import('@/lib/lab/record'), import('@/lib/lab/render-video')])
-      const codec = await canRender(pictured)
-      const how = {
+      const { makeVideo } = await import('@/lib/lab/render-video')
+      const out = await makeVideo(pictured, {
         seconds: span, sound: { buffer: track.buffer, from }, stage: stage.current, signal: ac.signal,
         levels: (t: number) => levelsAt(track.levels, from + t, levels.current, opts.height, opts.light ? 1 : 0),
-        onProgress: (p: number) => { setProgress(p); const n = Math.floor(p * 4); if (n !== said) { said = n; setStatus(`${codec ? 'Drawing it' : 'Recording'}… ${n * 25}%. Keep this page open.`) } },
-      }
-      // picture by picture where the browser can; while it plays where it cannot, or if that fails
-      const out = codec
-        ? await renderVideo(pictured, codec, how).catch(e => { if (e instanceof Error && e.name === 'AbortError') throw e; return recordLive(pictured, how) })
-        : await recordLive(pictured, how)
+        onProgress: (p: number) => { setProgress(p); const n = Math.floor(p * 4); if (n !== said) { said = n; setStatus(`${steady ? 'Drawing it' : 'Recording'}… ${n * 25}%. Keep this page open.`) } },
+      })
       setStatus(`Video ${downloadBlob(out.blob, `${slug(design.name)}-sound.${out.ext}`)}: ${out.w} × ${out.h}, ${Math.round(span)} s, ${(out.blob.size / 1e6).toFixed(1)} MB, with your music.${out.ext === 'webm' ? ' X does not take this format (WebM): save it from Chrome or Safari for an MP4.' : ''}`)
     } catch (e) {
       const cancelled = e instanceof Error && e.name === 'AbortError'
@@ -206,7 +201,7 @@ export default function SoundSide() {
     } catch (e) { setError(e instanceof Error ? e.message : 'Export failed.'); setStatus('') } finally { setBusy('') }
   }
 
-  const still = pictured.img?.clip ?? '' // a video in the design is recorded
+  const still = pictured.img?.clip ?? '' // a video in the design asks more of the browser
   useEffect(() => {
     let alive = true
     void import('@/lib/lab/render-video').then(m => m.canRender(pictured)).then(c => { if (alive) { setSteady(!!c); if (c) setCanVideo(true) } }, () => undefined)

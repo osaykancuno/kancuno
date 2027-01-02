@@ -275,15 +275,15 @@ export default function ImageWrap() {
     if (withSound) void wake()
     const ac = new AbortController()
     abort.current = ac
-    const [{ recordLive, secondsOf }, { soundOf }] = await Promise.all([import('@/lib/lab/record'), import('@/lib/lab/sound')])
+    const [{ secondsOf }, { soundOf }, { makeVideo }] = await Promise.all([import('@/lib/lab/record'), import('@/lib/lab/sound'), import('@/lib/lab/render-video')])
     const c = clip ? clipNow(clip) : null
     if (!c) throw new Error('The video is not in this browser any more. Choose it again.')
     const buffer = withSound ? await soundOf(c) : null // no sound in it: a silent video
     const seconds = secondsOf(pictured)
     let said = -1
-    const out = await recordLive(pictured, {
+    const out = await makeVideo(pictured, {
       seconds, sound: buffer ? { buffer, from } : null, stage: stage.current, signal: ac.signal,
-      onProgress: p => { setProgress(p); const n = Math.floor(p * 4); if (n !== said) { said = n; setStatus(`Recording… ${n * 25}%. Keep this page open.`) } },
+      onProgress: p => { setProgress(p); const n = Math.floor(p * 4); if (n !== said) { said = n; setStatus(`Making the video… ${n * 25}%. Keep this page open.`) } },
     })
     setStatus(`Video ${downloadBlob(out.blob, `${slug(d.name)}-${picName}.${out.ext}`)}: ${out.w} × ${out.h}, ${seconds.toFixed(1)} s, ${(out.blob.size / 1e6).toFixed(1)} MB${withSound && !buffer ? ', silent: no sound in the clip, or a clip over three minutes' : ''}.`)
   }, 'video')
@@ -485,7 +485,7 @@ export default function ImageWrap() {
               {!onStage && error && <p className="lab-error" role="alert">{error}</p>}
               {clipHere && canVideo && <label className="lab-check"><input type="checkbox" checked={withSound} onChange={e => setWithSound(e.target.checked)} /> Keep the sound of the video</label>}
               {mode === 'back' && !clip && <p className="lab-note">{size ? `${size.w} × ${size.h} px, ` : ''}your picture whole, with no crop and no filter. <Zt>K1N0 only is K1N0 with its shadow, same size and place, on nothing: lay it over your own file in any program.</Zt></p>}
-              {clipHere && <p className="lab-note">The video is recorded while it plays, so it takes as long as the clip. Keep this page open. PNG is the frame you see.</p>}
+              {clipHere && <p className="lab-note">The video is made picture by picture: it may take a little longer than the clip. Keep this page open. PNG is the frame you see.</p>}
               <MintPanel note="Your work stays yours, off-chain" />
               {mode !== 'back' && <p className="lab-note">The design JSON carries {mode === 'words' ? 'the words' : 'the picture'}, so it opens the same in any tool. The flat SVG keeps the colours of the figure.</p>}
             </Section>
