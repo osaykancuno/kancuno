@@ -265,22 +265,41 @@ def lab_mark(size, crop=False):
     return m.resize((size, size), Image.LANCZOS)
 
 
-# The mark for the browser's tab: the same blocks and X on a grid of 16, so that at 16, 32 and 48 px every block
-# starts and ends on a whole pixel. The full drawing blurs there.
-TAB_HEAD = [(3, 1, CREAM), (9, 1, CREAM), (1, 4, CREAM), (6, 4, PINK), (11, 4, CREAM), (3, 7, LIME), (9, 7, LIME)]
-# right half of the X, from the line under the blocks: shoulder, waist, leg, fork
-TAB_X = [(5.5, 9.5), (5.5, 7.5), (7, 8.9), (2.4, 12.1), (5.8, 14.5), (4, 15.8), (0, 12.9)]
+# The mark for the browser's tab: the logo in its own proportions (public/klab/logo.svg: blocks 6 by 4, 1.5 apart, over an
+# X whose bars are 24 by 5.6 and cross at 24.6), as large as the square allows. At 16 px its blocks go to whole pixels.
+LOGO_BLOCKS = [(5.25, 4, CREAM), (12.75, 4, CREAM), (1.5, 9.5, CREAM), (9, 9.5, PINK), (16.5, 9.5, CREAM), (5.25, 15, LIME), (12.75, 15, LIME)]
+LOGO_TALL = 30.7  # from the top of the head to the feet of the X
 
 
 def tab_mark(size):
-    """THE K.LAB's mark at `size` px, simple enough for a browser's tab."""
-    big = max(1, 512 // size) * size
-    k = big / 16
-    img = Image.new('RGB', (big, big), LAB_BG)
+    """THE K.LAB's mark at `size` px, for a browser's tab."""
+    s = max(1, 768 // size)  # drawn large, then brought down
+    k = size / 16 * 0.49 if size == 16 else size * 0.94 / LOGO_TALL
+    x0, y0 = (7.5 - 12 * k, 10.7 - 24.6 * k) if size == 16 else (size / 2 - 12 * k, size * 0.03 - 4 * k)
+    blocks = [(x0 + x * k, y0 + y * k, 6 * k, 4 * k, c) for x, y, c in LOGO_BLOCKS]
+    if size == 16:
+        blocks = [(x, y, 3, 2, c) for (x, y), (_, _, c) in zip([(4, 0), (8, 0), (2, 3), (6, 3), (10, 3), (4, 6), (8, 6)], LOGO_BLOCKS)]
+    img = Image.new('RGB', (size * s, size * s), LAB_BG)
     d = ImageDraw.Draw(img)
-    d.polygon([((8 + x) * k, y * k) for x, y in TAB_X] + [((8 - x) * k, y * k) for x, y in reversed(TAB_X[:-1])], fill=CREAM)
-    for x, y, c in TAB_HEAD:
-        d.rounded_rectangle((x * k, y * k, (x + 4) * k - 1, (y + 2) * k - 1), radius=0.45 * k, fill=c)
+    cx, cy, a, b, r = x0 + 12 * k, y0 + 24.6 * k, 12 * k, 2.8 * k, 1 * k
+    h = 2 ** -0.5
+    for g in (1, -1):  # the two bars, with their round ends
+        for u, v in ((a, b - r), (a - r, b)):
+            d.polygon([((cx + (p * u - g * q * v) * h) * s, (cy + (g * p * u + q * v) * h) * s) for p, q in ((-1, -1), (1, -1), (1, 1), (-1, 1))], fill=CREAM)
+        for p in (-1, 1):
+            for q in (-1, 1):
+                x, y = cx + (p * (a - r) - g * q * (b - r)) * h, cy + (g * p * (a - r) + q * (b - r)) * h
+                d.ellipse(((x - r) * s, (y - r) * s, (x + r) * s, (y + r) * s), fill=CREAM)
+    line = 1 if size == 16 else k  # the dark line around the head, which lies on the X
+    top = min(y for _, y, _, _, _ in blocks)
+    left, right = min(x for x, _, _, _, _ in blocks), max(x + w for x, _, w, _, _ in blocks)
+    low = max(y + q for _, y, _, q, _ in blocks)
+    mid = [q for q in blocks if q[4] != LIME]
+    d.rectangle((left * s, top * s, right * s, max(y + q for _, y, _, q, _ in mid) * s + line * s), fill=LAB_BG)
+    for x, y, w, q, _ in blocks:
+        d.rounded_rectangle(((x - line) * s, (y - line) * s, (x + w + line) * s, (y + q + line) * s), radius=(k + line) * s, fill=LAB_BG)
+    for x, y, w, q, c in blocks:
+        d.rounded_rectangle((x * s, y * s, (x + w) * s - 1, (y + q) * s - 1), radius=(0.6 if size == 16 else k) * s, fill=c)
     return img.resize((size, size), Image.BOX)
 
 

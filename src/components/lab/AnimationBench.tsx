@@ -1,6 +1,6 @@
 'use client'
 import { useDeferredValue, useEffect, useRef, useState } from 'react'
-import { ANIM_LOOPS, artOf, clipOf, frameOf, moves, periodOf, SPEED_PERIODS, stillOf, withArt, type AnimLoop, type KArtFx, type KDesign } from '@/lib/lab/design'
+import { ANIM_LOOPS, artOf, clipOf, frameOf, moves, periodOf, roomOf, SPEED_PERIODS, stillOf, withArt, type AnimLoop, type KArtFx, type KDesign } from '@/lib/lab/design'
 import { AMOUNTS, GLITCH_DEFAULT, GLITCHES, parseGlitch, peakOf, type Glitch, type GlitchKind } from '@/lib/lab/glitch'
 import { MOTIONS, SPEEDS } from '@/lib/lab/onchain'
 import { useSession } from '@/lib/lab/session'
@@ -10,6 +10,7 @@ import { exportVideo, videoSupport } from '@/lib/lab/video'
 import { wake } from '@/lib/lab/audio'
 import { allow, clipNow, findClip } from '@/lib/lab/clip'
 import { Group, PhoneTabs } from './controls'
+import GroundPanel from './GroundPanel'
 import { KPreview, stageOf, useReducedMotion } from './KArt'
 import { CAM_DEFAULT, isDefaultCam } from '@/lib/lab/orbit'
 import { MintPanel } from './MintDialog'
@@ -85,7 +86,7 @@ export function AnimationBench({ glitches = false }: { glitches?: boolean }) {
   const art = artOf(design)
   const older = loops.filter(l => !EXTRA.includes(l))
   const speed = design.look ? design.look.speed : SPEED_PERIODS.reduce((b, p, i) => (Math.abs(p - period) < Math.abs(SPEED_PERIODS[b] - period) ? i : b), 0)
-  const [tab, setTab] = useState<'pick' | 'adjust' | 'save'>('pick') // phones: one group of controls at a time
+  const [tab, setTab] = useState<'pick' | 'adjust' | 'colour' | 'save'>('pick') // phones: one group of controls at a time
   const [own, setOwn] = useState<Glitch>(GLITCH_DEFAULT) // not part of the design: the other tools show K1N0 whole
   const glitch = glitches ? own : null
   const live = moves(design) || !!glitch // the NFT's effects (K Editor) move too
@@ -140,7 +141,9 @@ export function AnimationBench({ glitches = false }: { glitches?: boolean }) {
   const t = pos * period
   const file = glitch ? `${slug(design.name)}-${glitch.kind}` : slug(design.name)
   const showLive = playing && live
-  const shown = tab === 'adjust' && !glitch ? 'pick' : tab // Loop has two groups
+  const ground = !roomOf(design) // a picture behind K1N0 is its background
+  const shown = (tab === 'adjust' && !glitch) || (tab === 'colour' && !ground) ? 'pick' : tab // Loop has no second group
+  const colour = ground ? [{ value: 'colour' as const, label: 'Colour' }] : []
   const none = !!glitch && noGl // no glitch to save: never a whole K1N0 under its name
 
   const toggleLoop = (l: AnimLoop) =>
@@ -275,8 +278,8 @@ export function AnimationBench({ glitches = false }: { glitches?: boolean }) {
         </div>
         </div>
         <PhoneTabs value={shown} onChange={setTab} options={glitch
-          ? [{ value: 'pick', label: 'Kind' }, { value: 'adjust', label: 'Adjust' }, { value: 'save', label: 'Save' }]
-          : [{ value: 'pick', label: 'Motion' }, { value: 'save', label: 'Save' }]} />
+          ? [{ value: 'pick', label: 'Kind' }, { value: 'adjust', label: 'Adjust' }, ...colour, { value: 'save', label: 'Save' }]
+          : [{ value: 'pick', label: 'Motion' }, ...colour, { value: 'save', label: 'Save' }]} />
         {reduced && <p className="lab-note lab-keep">Your system asks for reduced motion, so playback starts paused. Press Play to opt in, or use the scrubber. Export still works.</p>}
         {!live && <p className="lab-note lab-keep">Pick a motion or a recipe to bring K1N0 to life.</p>}
       </div>
@@ -284,7 +287,7 @@ export function AnimationBench({ glitches = false }: { glitches?: boolean }) {
       <div className="lab-controls">
         {glitch && noGl && <p className="lab-note">This browser cannot draw the glitch: it needs WebGL. Loop still works.</p>}
         {glitch && (
-          <section className="lab-panel lab-section ab-panel" data-off={shown === 'save' || undefined} aria-label="Glitch">
+          <section className="lab-panel lab-section ab-panel" data-off={shown === 'save' || shown === 'colour' || undefined} aria-label="Glitch">
             <h2 className="lab-section__title">Glitch</h2>
             <Group id="pick" tab={shown}>
               <GlitchTiles design={design} glitch={glitch} onPick={kind => setGlitch({ kind })} />
@@ -305,7 +308,7 @@ export function AnimationBench({ glitches = false }: { glitches?: boolean }) {
             </Group>
           </section>
         )}
-        {!glitch && <section className="lab-panel lab-section ab-panel" data-off={shown === 'save' || undefined} aria-label="Motion">
+        {!glitch && <section className="lab-panel lab-section ab-panel" data-off={shown === 'save' || shown === 'colour' || undefined} aria-label="Motion">
           <h2 className="lab-section__title">Motion</h2>
           <p className="lab-note">The motion of the whole figure, the same as the Look in the K Editor (where each block gets its own effect too).</p>
           <div className="tv-fx">
@@ -345,6 +348,8 @@ export function AnimationBench({ glitches = false }: { glitches?: boolean }) {
             </>
           )}
         </section>}
+
+        <Group id="colour" tab={shown}><GroundPanel /></Group>
 
         <section className="lab-panel lab-section ab-panel ab-save" data-off={shown !== 'save' || undefined} aria-label="Export">
           <h2 className="lab-section__title">Export</h2>

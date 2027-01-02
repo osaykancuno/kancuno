@@ -259,7 +259,7 @@ export class KRenderer {
   private cubeOff = Array.from({ length: 7 }, () => new Vector3())
   private voxBase: Float32Array | null = null // xyz + scale per voxel
   private voxOff: Float32Array | null = null
-  private field: { mesh: InstancedMesh; base: Float32Array; off: Float32Array } | null = null
+  private field: { mesh: InstancedMesh; base: Float32Array; off: Float32Array; far: InstancedMesh[] } | null = null
   private tmpV = new Vector3()
   private tmpC = new Color()
   private scaleM = new Matrix4()
@@ -271,6 +271,8 @@ export class KRenderer {
   private static barGeo: BufferGeometry
   private static cubeGeo: BufferGeometry
   private static voxelGeo: BufferGeometry
+  private static farGeo: BufferGeometry // the same block with far fewer faces, and with the fewest
+  private static boxGeo: BufferGeometry
   private static thinGeo: BufferGeometry
   private static wordGeo: BufferGeometry // a block whose picture is on its top only
 
@@ -290,6 +292,8 @@ export class KRenderer {
     KRenderer.barGeo ??= new RoundedBoxGeometry(BAR_SIZE[0], BAR_SIZE[1], BAR_SIZE[2], 4, 0.1)
     KRenderer.cubeGeo ??= new RoundedBoxGeometry(CUBE_SIZE[0], CUBE_SIZE[1], CUBE_SIZE[2], 4, 0.085)
     KRenderer.voxelGeo ??= new RoundedBoxGeometry(1, 1, 1, 2, 0.14)
+    KRenderer.farGeo ??= new RoundedBoxGeometry(1, 1, 1, 1, 0.14)
+    KRenderer.boxGeo ??= new BoxGeometry(1, 1, 1)
     KRenderer.thinGeo ??= new BoxGeometry(1, 1, 1)
     KRenderer.wordGeo ??= (() => {
       const g = KRenderer.cubeGeo.clone(), uv = g.attributes.uv, face = uv.count / 6 // right, left, top, bottom, front, back
@@ -512,7 +516,7 @@ export class KRenderer {
     this.rain = null
     this.voxBase = null
     this.voxOff = null
-    if (this.field) { this.scene.remove(this.field.mesh); this.field = null }
+    this.dropField()
   }
 
   // A planar texture across a part's box (seen from above, like a print on the clay)
@@ -806,10 +810,15 @@ export class KRenderer {
     }
   }
 
-  // A voxel field on the floor around the K (K Motion, Touch), in ink with a few head colours
+  private dropField() {
+    if (this.field) this.scene.remove(this.field.mesh, ...this.field.far)
+    this.field = null
+  }
+  // A voxel field on the floor around the K (K Motion, Touch), in ink with a few head colours. The blocks near K1N0 make
+  // way; past them it goes on, still, as far as the eye sees, until the fog has taken it into the background
   private buildField(d: KDesign) {
-    if (this.field) { this.scene.remove(this.field.mesh); this.field = null }
-    const n = 22
+    this.dropField()
+    const n = 30
     const step = 0.5
     const list: [number, number][] = []
     for (let gz = 0; gz < n; gz++) for (let gx = 0; gx < n; gx++) {
@@ -821,18 +830,21 @@ export class KRenderer {
     const mat = this.track(new MeshStandardMaterial({ color: 0xffffff, roughness: 0.52 }))
     const mesh = this.track(new InstancedMesh(KRenderer.voxelGeo, mat, list.length))
     const base = new Float32Array(list.length * 4)
+    const edge = (n * step) / 2, out: [number, number][] = [], END = 27 // where the fog is whole, from any side
+    for (let x = step / 2 - END; x < END; x += step) for (let z = step / 2 - END; z < END; z += step) if ((Math.abs(x) > edge || Math.abs(z) > edge) && x * x + z * z < END * END) out.push([x, z])
+    const round = (c: [number, number]) => c[0] * c[0] + c[1] * c[1] < 170 // past this nobody sees that an edge is round: twelve faces a block
+    const rings = [out.filter(round), out.filter(c => !round(c))]
+    const far = rings.map((r, k) => this.track(new InstancedMesh(k ? KRenderer.boxGeo : KRenderer.farGeo, mat, r.length)))
     const ink = d.form === 'pixel' ? '#0f0d0a' : d.body.fill.a
     const tones = [d.head.cubes[3], d.head.cubes[5], d.head.cubes[0]]
-    list.forEach(([x, zz], i) => {
-      const sz = 0.3 + hash(i * 2.7) * 0.08
-      base.set([x, sz / 2, zz, sz], i * 4)
-      const r = hash(i * 9.1 + 5)
-      mesh.setColorAt(i, col(r < 0.08 ? tones[0] : r < 0.16 ? tones[1] : r < 0.2 ? '#fbc500' : r < 0.6 ? ink : tones[2]))
-    })
+    const size = (i: number) => 0.3 + hash(i * 2.7) * 0.08
+    const tone = (i: number) => { const r = hash(i * 9.1 + 5); return col(r < 0.08 ? tones[0] : r < 0.16 ? tones[1] : r < 0.2 ? '#fbc500' : r < 0.6 ? ink : tones[2]) }
+    list.forEach(([x, zz], i) => { const sz = size(i); base.set([x, sz / 2, zz, sz], i * 4); mesh.setColorAt(i, tone(i)) })
+    rings.forEach((r, j) => r.forEach(([x, zz], k) => { const i = k + 5000 * (j + 1), sz = size(i); far[j].setMatrixAt(k, this.m.makeScale(sz, sz, sz).setPosition(x, sz / 2, zz)); far[j].setColorAt(k, tone(i)) }))
     mesh.castShadow = mesh.receiveShadow = true
-    mesh.frustumCulled = false
-    this.field = { mesh, base, off: new Float32Array(list.length * 3) }
-    this.scene.add(mesh)
+    for (const m of [mesh, ...far]) m.frustumCulled = false
+    this.field = { mesh, base, off: new Float32Array(list.length * 3), far }
+    this.scene.add(mesh, ...far)
   }
 
   setTouch(opts: TouchOptions | null) {
@@ -840,7 +852,7 @@ export class KRenderer {
     this.touch = opts
     if (fieldChanged) {
       if (opts?.field && this.built) this.buildField(this.built)
-      else if (this.field) { this.scene.remove(this.field.mesh); this.field = null }
+      else this.dropField()
     }
   }
 
@@ -1121,7 +1133,7 @@ export class KRenderer {
       mesh.instanceMatrix.needsUpdate = true
     }
     if (this.voxels && this.voxBase && this.voxOff && this.touch) placeAll(this.voxels, this.voxBase, this.voxOff)
-    if (this.field) placeAll(this.field.mesh, this.field.base, this.field.off)
+    if (this.field) { placeAll(this.field.mesh, this.field.base, this.field.off); for (const m of this.field.far) m.visible = field } // on nothing, or in a picture, there is no horizon to fade into
 
     // No selection tint on the clay: the brand colours (the ink above all) must read the same
     // on every part. The selected part shows in the Layers panel instead.

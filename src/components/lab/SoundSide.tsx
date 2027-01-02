@@ -12,6 +12,7 @@ import { bestStart, dropTrack, heardAt, openTrack, play, sounding, stop, TRACK_A
 import { useLab } from '@/lib/lab/store'
 import { videoSupport } from '@/lib/lab/video'
 import { Group, PhoneTabs, Range, Section, Seg } from './controls'
+import GroundPanel from './GroundPanel'
 import { KPreview, stageOf, useClip, type Spot } from './KArt'
 import { MintPanel } from './MintDialog'
 import Views from './Views'
@@ -76,7 +77,7 @@ export default function SoundSide() {
   const [asked, setFrom] = useState(0)
   const [opts, setOpts] = useState<Opts>(DEFAULT)
   const [on, setOn] = useState(false)
-  const [tab, setTab] = useState<'track' | 'move' | 'save'>('track') // phones: one group of controls at a time
+  const [tab, setTab] = useState<'track' | 'move' | 'colour' | 'save'>('track') // phones: one group of controls at a time
   const [busy, setBusy] = useState<'' | 'read' | 'video' | 'png'>('')
   const [progress, setProgress] = useState(0)
   const [status, setStatus] = useState('')
@@ -232,7 +233,7 @@ export default function SoundSide() {
           </div>
         </div>
         <input ref={file} type="file" accept={TRACK_ACCEPT} hidden onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; void take(f) }} />
-        {track && <PhoneTabs value={tab} onChange={setTab} options={[{ value: 'track', label: 'Track' }, { value: 'move', label: 'Move' }, { value: 'save', label: 'Save' }]} />}
+        {track && <PhoneTabs value={tab} onChange={setTab} options={[{ value: 'track', label: 'Track' }, { value: 'move', label: 'Move' }, ...(roomOf(design) ? [] : [{ value: 'colour' as const, label: 'Colour' }]), { value: 'save', label: 'Save' }]} />}
       </div>
 
       <div className="lab-controls">
@@ -268,6 +269,8 @@ export default function SoundSide() {
             <p className="lab-note">{roomOf(design) ? 'Your picture is behind it: change it in ' : 'Your cover behind it, or your artwork on it: '}<Link href="/wrap?mode=behind">Image Wrap</Link>.</p>
           </Section>
         </Group>}
+
+        {track && <Group id="colour" tab={tab}><GroundPanel /></Group>}
 
         {track && <Group id="save" tab={tab}>
           <Section title="Export">

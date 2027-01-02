@@ -9,6 +9,7 @@ import { HIDDEN, refuse, videoSupport } from '@/lib/lab/video'
 import type { KRenderer, TouchMode, TouchOptions } from '@/lib/lab/k3d'
 import { attachOrbit, CAM_DEFAULT, camEq, isDefaultCam, keyCam, type Cam, type Orbit } from '@/lib/lab/orbit'
 import { Group, PhoneTabs, Range, Section, Seg } from './controls'
+import GroundPanel from './GroundPanel'
 import { stageOf, useClip, useReducedMotion } from './KArt'
 import { MintPanel } from './MintDialog'
 import { Zt } from './Zt'
@@ -59,7 +60,7 @@ export default function TouchField() {
   const [failed, setFailed] = useState(false)
   const [status, setStatus] = useState('')
   const [recording, setRecording] = useState(0) // seconds left
-  const [tab, setTab] = useState<'effect' | 'recipes' | 'save'>('effect') // phones: one group of controls at a time
+  const [tab, setTab] = useState<'effect' | 'recipes' | 'colour' | 'save'>('effect') // phones: one group of controls at a time
   const [hand, setHand] = useState<'push' | 'turn'>('push') // what a one-finger drag does
   const orbit = useRef<Orbit | null>(null)
   const live = useRef({ design, opts, demo, reduce, hand, pointer: false, kx: 0, ky: 0, key: false, cam: null as Cam | null, dirty: true, rec: false })
@@ -249,7 +250,7 @@ export default function TouchField() {
           <Zt>{'Drag pushes the blocks. Turn K1N0 with Turn, right-drag, Shift+drag or two fingers; scroll to zoom.'}</Zt>{' '}
           Keyboard: arrows move, Shift+arrows turn, Esc lets go.
         </p>
-        <PhoneTabs value={tab} onChange={setTab} options={[{ value: 'effect', label: 'Effect' }, { value: 'recipes', label: 'Recipes' }, { value: 'save', label: 'Record' }]} />
+        <PhoneTabs value={tab} onChange={setTab} options={[{ value: 'effect', label: 'Effect' }, { value: 'recipes', label: 'Recipes' }, ...(roomOf(design) ? [] : [{ value: 'colour' as const, label: 'Colour' }]), { value: 'save', label: 'Record' }]} />
       </div>
 
       <div className="lab-controls">
@@ -260,7 +261,7 @@ export default function TouchField() {
           <Range label="Strength" min={0.2} max={2.5} step={0.05} value={opts.strength} format={v => v.toFixed(2)} onChange={strength => set({ strength })} />
           <Range label="Return" min={1} max={16} step={0.5} value={opts.ease} format={v => `${v.toFixed(1)}/s`} onChange={ease => set({ ease })} />
           <Seg label="Moves" value={opts.parts} options={[{ value: 'all', label: 'Whole figure' }, { value: 'head', label: 'Head' }, { value: 'body', label: 'Body' }]} onChange={parts => set({ parts })} />
-          <label className="lab-check"><input type="checkbox" checked={opts.field} onChange={e => set({ field: e.target.checked })} /> Voxel field around K1N0</label>
+          <label className="lab-check"><input type="checkbox" checked={opts.field} onChange={e => set({ field: e.target.checked })} /> Blocks all around K1N0</label>
           <label className="lab-check"><input type="checkbox" checked={demo && !reduce} disabled={reduce} onChange={e => setDemo(e.target.checked)} /> Demo when idle{reduce ? ' (off: reduced motion)' : ''}</label>
         </Section>
         </Group>
@@ -275,6 +276,8 @@ export default function TouchField() {
           <p className="lab-note">“Home feel” is the exact push of the kancuno.com home page.</p>
         </Section>
         </Group>
+
+        <Group id="colour" tab={tab}><GroundPanel /></Group>
 
         <Group id="save" tab={tab}>
         <Section title="Capture">
