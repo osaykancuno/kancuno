@@ -11,10 +11,15 @@ fs.rmSync(OUT, { recursive: true, force: true }) // nothing left from an earlier
 fs.mkdirSync(path.join(OUT, 'chain'), { recursive: true })
 fs.writeFileSync(path.join(OUT, 'package.json'), '{"type":"commonjs"}')
 const CHAIN = fs.readdirSync(path.join(PROJECT, 'src/lib/lab/chain')).map(f => 'chain/' + f.replace(/\.ts$/, ''))
-for (const f of ['onchain', 'design', 'base', 'orbit', ...CHAIN]) {
-  const src = fs.readFileSync(path.join(PROJECT, 'src/lib/lab', f + '.ts'), 'utf8')
+const files = ['onchain', 'design', ...CHAIN] // and whatever they need, so that a new file of theirs is never forgotten
+for (let i = 0; i < files.length; i++) {
+  const f = files[i], src = fs.readFileSync(path.join(PROJECT, 'src/lib/lab', f + '.ts'), 'utf8')
   const js = ts.transpileModule(src, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText
   fs.writeFileSync(path.join(OUT, f + '.js'), js)
+  for (const [, to] of js.matchAll(/require\("(\.[^"]+)"\)/g)) {
+    const need = path.posix.join(path.posix.dirname(f), to)
+    if (!files.includes(need) && fs.existsSync(path.join(PROJECT, 'src/lib/lab', need + '.ts'))) files.push(need)
+  }
 }
 // a drop made on OpenSea and sold out, in the place of the K1N0 Pass: how passes are found must work on a real one
 const DROP = '0x0ed49f5a196dba3c6cecfe6a451c6a4f4663e4df'
