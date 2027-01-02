@@ -5,9 +5,9 @@
 // animation frame under one history key per stroke, so a stroke is a single undo step.
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import { BRAND } from '@/lib/lab/base'
-import { GRID_SIZES, type KDesign } from '@/lib/lab/design'
+import { GRID_SIZES, roomOf, type KDesign } from '@/lib/lab/design'
 import { exportJson, exportPng, exportSvg } from '@/lib/lab/export'
-import { axisOf, figureMap, FREE, withFigure } from '@/lib/lab/pixel'
+import { axisOf, figureMap, FREE, resized, withFigure } from '@/lib/lab/pixel'
 import { renderSvg } from '@/lib/lab/render'
 import { isHex } from '@/lib/lab/validate'
 import { useLab } from '@/lib/lab/store'
@@ -28,18 +28,6 @@ const TOOLS: { id: Tool; label: string; key: string }[] = [
 function normalize(cells: string[], size: number): string[] {
   const out = cells.slice(0, size * size)
   while (out.length < size * size) out.push('')
-  return out
-}
-
-function resample(cells: string[], from: number, to: number): string[] {
-  const out: string[] = new Array(to * to).fill('')
-  for (let y = 0; y < to; y++) {
-    const sy = Math.min(from - 1, Math.floor(((y + 0.5) * from) / to))
-    for (let x = 0; x < to; x++) {
-      const sx = Math.min(from - 1, Math.floor(((x + 0.5) * from) / to))
-      out[y * to + x] = cells[sy * from + sx] ?? ''
-    }
-  }
   return out
 }
 
@@ -122,7 +110,7 @@ export default function PixelForge() {
   useEffect(() => {
     if (!ready) return
     const cells = around(design)
-    if (!isPixel || cells.some((c, i) => c !== design.grid.cells[i])) swap(d => ({ ...d, form: 'pixel', grid: { ...d.grid, cells: around(d), v: 2 } }))
+    if (!isPixel || cells.some((c, i) => c !== design.grid.cells[i])) swap(d => ({ ...d, form: 'pixel', grid: { ...d.grid, cells: around(d), v: 2 } }), true)
   }, [ready, design, isPixel, swap])
   const size = design.grid.size
 
@@ -350,13 +338,17 @@ export default function PixelForge() {
 
   // ── Design actions ──────────────────────────────────────────────────────
   const clear = () => set(d => { d.grid.cells = around(d, []); return d })
-  const changeSize = (to: number) =>
-    set(d => {
-      const map = figureMap(d.grid.size), drawn = normalize(d.grid.cells, d.grid.size).map((c, i) => (map[i] === FREE ? c : '')) // only the drawing is enlarged
-      d.grid.cells = around(d, resample(drawn, d.grid.size, to), to)
-      d.grid.size = to
-      return d
-    })
+  // back to the size it was drawn at, with nothing added meanwhile: the drawing is the one that was there, edges too
+  const drawnAt = useRef<{ size: number; cells: string[]; became: string } | null>(null)
+  const changeSize = (to: number) => {
+    const was = drawnAt.current, now = design.grid.cells.join(), back = was && was.size === to && was.became === now ? was.cells : null
+    const cells = around(design, back ?? resized(design.grid.cells, size, to), to)
+    if (!was || was.became !== now) drawnAt.current = { size, cells: design.grid.cells.slice(), became: cells.join() }
+    else if (!back) drawnAt.current = { ...was, became: cells.join() }
+    set(d => { d.grid.cells = cells; d.grid.size = to; return d })
+  }
+  /** what is saved is what is seen here: a photograph that stands behind the clay K1N0 is not part of it */
+  const own = roomOf(design) ? { ...design, img: null } : design
 
   const run = async (label: string, fn: () => unknown) => {
     if (busy) return
@@ -412,8 +404,8 @@ export default function PixelForge() {
         <div className="lab-bar">
           <button type="button" className="lab-btn lab-btn--sm" onClick={undo} disabled={!canUndo} title="Undo (Ctrl+Z)">Undo</button>
           <button type="button" className="lab-btn lab-btn--sm" onClick={redo} disabled={!canRedo} title="Redo (Ctrl+Shift+Z)">Redo</button>
-          <button type="button" className="lab-btn lab-btn--sm lab-btn--primary" disabled={!isPixel} aria-disabled={busy} onClick={() => run('PNG', () => exportPng(design, 2048))}>PNG</button>
-          <button type="button" className="lab-btn lab-btn--sm" disabled={!isPixel} aria-disabled={busy} onClick={() => run('SVG', () => exportSvg(design))}>SVG</button>
+          <button type="button" className="lab-btn lab-btn--sm lab-btn--primary" disabled={!isPixel} aria-disabled={busy} onClick={() => run('PNG', () => exportPng(own, 2048))}>PNG</button>
+          <button type="button" className="lab-btn lab-btn--sm" disabled={!isPixel} aria-disabled={busy} onClick={() => run('SVG', () => exportSvg(own))}>SVG</button>
           <button type="button" className="lab-btn lab-btn--sm" disabled={!isPixel} aria-disabled={busy} onClick={() => run('JSON', () => exportJson(design))}>JSON</button>
         </div>
         <p className="lab-status" role="status">{status}</p>

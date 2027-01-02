@@ -45,6 +45,16 @@ export function figureMap(size: number): Int8Array {
   return out
 }
 
+/** a drawing brought to another size: K1N0 is what everything is measured from, so a hat stays on its head. When it takes
+ *  more of the new grid, what is beyond the edge is cut */
+export function resized(cells: readonly string[], from: number, to: number): string[] {
+  const map = figureMap(from), k = scaleOf(from) / scaleOf(to), cx = axisOf(from) + 0.5, nx = axisOf(to) + 0.5
+  return Array.from({ length: to * to }, (_, i) => {
+    const x = Math.floor(((i % to) + 0.5 - nx) * k + cx), y = Math.floor((Math.floor(i / to) + 0.5 - to / 2) * k + from / 2), j = y * from + x
+    return x >= 0 && y >= 0 && x < from && y < from && map[j] === FREE ? cells[j] ?? '' : ''
+  })
+}
+
 const light = (hex: string) => { const v = parseInt(hex.slice(1), 16); return (((v >> 16) & 255) * 0.3 + ((v >> 8) & 255) * 0.59 + (v & 255) * 0.11) / 255 }
 /** a drawing with K1N0 in its place, whatever was there. On a dark background its black parts are cream, as in the logo */
 export function withFigure(cells: readonly string[], size: number, cubes: readonly string[], body: string, ground?: string): string[] {

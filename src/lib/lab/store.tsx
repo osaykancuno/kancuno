@@ -23,12 +23,13 @@ function reducer(s: Hist, a: Action): Hist {
     case 'set':
       if (a.merge) return { ...s, present: a.design, future: [] }
       return { past: [...s.past, s.present].slice(-LIMIT), present: a.design, future: [] }
+    // clay or pixels is where one is, not something one did: Undo in another tool never brings Pixel Forge's K1N0 there
     case 'undo':
       if (!s.past.length) return s
-      return { past: s.past.slice(0, -1), present: s.past[s.past.length - 1], future: [s.present, ...s.future] }
+      return { past: s.past.slice(0, -1), present: { ...s.past[s.past.length - 1], form: s.present.form }, future: [s.present, ...s.future] }
     case 'redo':
       if (!s.future.length) return s
-      return { past: [...s.past, s.present], present: s.future[0], future: s.future.slice(1) }
+      return { past: [...s.past, s.present], present: { ...s.future[0], form: s.present.form }, future: s.future.slice(1) }
     case 'hydrate':
       return { past: [], present: a.design, future: [] }
     case 'swap':
@@ -42,7 +43,7 @@ interface LabApi {
   // `key` coalesces rapid edits of the same control (e.g. a slider drag) into one undo step
   set: (u: Updater, key?: string) => void
   /** changes the design without an undo step (leaving Pixel Forge gives the clay back) */
-  swap: (u: (d: KDesign) => KDesign) => void
+  swap: (u: (d: KDesign) => KDesign, same?: boolean) => void // same: in the middle of a change, whose steps go on being one
   undo: () => void
   redo: () => void
   canUndo: boolean
@@ -110,7 +111,7 @@ export function LabProvider({ children }: { children: ReactNode }) {
     last.current = key ? { key, at: now } : null
     dispatch({ type: 'set', design: next, merge })
   }, [])
-  const swap = useCallback((u: (d: KDesign) => KDesign) => { last.current = null; dispatch({ type: 'swap', design: u(cloneDesign(present.current)) }) }, [])
+  const swap = useCallback((u: (d: KDesign) => KDesign, same = false) => { if (!same) last.current = null; dispatch({ type: 'swap', design: u(cloneDesign(present.current)) }) }, [])
   const undo = useCallback(() => { last.current = null; dispatch({ type: 'undo' }) }, [])
   const redo = useCallback(() => { last.current = null; dispatch({ type: 'redo' }) }, [])
   const reset = useCallback(() => set(defaultDesign()), [set])

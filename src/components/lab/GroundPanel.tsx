@@ -12,6 +12,6 @@ export default function GroundPanel() {
     const y = withArt(x, art => { art.bg = 0 })
     return { ...y, bg: { ...y.bg, visible: true, fill: { kind: 'solid', a } }, anim: { ...y.anim, loops: y.anim.loops.filter(l => l !== 'rain' && l !== 'scan') } }
   }, 'ground')
-  if (roomOf(d)) return null
+  if (roomOf(d) && d.form !== 'pixel') return null // Pixel Forge draws on the plain one
   return <Section title="Background"><ColorPick label="Colour" value={d.bg.fill.a} onChange={paint} /></Section>
 }

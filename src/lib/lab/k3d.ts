@@ -811,7 +811,7 @@ export class KRenderer {
   }
 
   private dropField() {
-    if (this.field) this.scene.remove(this.field.mesh, ...this.field.far)
+    for (const m of this.field ? [this.field.mesh, ...this.field.far] : []) { this.scene.remove(m); m.dispose(); (m.material as Material).dispose() }
     this.field = null
   }
   // A voxel field on the floor around the K (K Motion, Touch), in ink with a few head colours. The blocks near K1N0 make
