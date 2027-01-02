@@ -1,5 +1,6 @@
 // The K design: one JSON document that every K.LAB tool reads and writes.
-import { BRAND, CANVAS, FIGURE_BOX, HEAD_DEFAULT, K1N0_PALETTE, onBar } from './base'
+import { BRAND, HEAD_DEFAULT, K1N0_PALETTE } from './base'
+import { withFigure } from './pixel'
 import { CAM_DEFAULT, type Cam } from './orbit'
 import type { KImage } from './image'
 import type { Look } from './onchain'
@@ -41,7 +42,7 @@ export interface KDesign {
     depth: number // 0..1 shadow strength (3D) / offset shadow (flat)
     seed: number
   }
-  grid: { size: number; gap: number; cells: string[] } // Pixel Forge: size*size cells, '' = empty
+  grid: { size: number; gap: number; cells: string[]; v?: 2 } // Pixel Forge: size*size cells, '' = empty. v 2: with the K1N0 that stays as it is
   anim: { loops: AnimLoop[]; period: number } // K Motion, period in seconds
   cam: Cam // 3D view: where the visitor turned the K to (exports keep it)
   img: KImage | null // Image Wrap: a picture printed on the 3D K (vector form only), or the room behind it
@@ -104,9 +105,6 @@ const artMoves = (a: KArtFx | undefined) => !!a && (a.motion > 0 || [2, 5, 12].i
 export const moves = (d: KDesign) => d.anim.loops.length > 0 || artMoves(artOf(d)) || !!clipOf(d)
 
 export const GRID_SIZES = [24, 32, 48, 64] as const
-// Head pitch in cells per grid size (even, so the brick offset is a whole cell)
-const PITCH: Record<number, number> = { 24: 4, 32: 4, 48: 6, 64: 8 }
-
 const solid = (a: string): Fill => ({ kind: 'solid', a })
 // Palette colours too dark to sit behind the ink X (it would vanish into them)
 const DARK: readonly string[] = [BRAND.ink, '#1d2a6b', '#6b3e26']
@@ -120,63 +118,8 @@ function shade(hex: string, k: number): string {
 }
 const part = (fill: Fill, extra: Partial<PartStyle> = {}): PartStyle => ({ visible: true, line: false, fill, ...extra })
 
-// The K as true pixel art on a size x size grid. Point-sampling the vector loses the
-// 1-unit gaps between head squares, so the head is built on whole cells instead:
-// squares (k-1) wide with a 1-cell gap, rows touching, the brick offset exactly k/2.
-// Only the X is sampled from the vector form (4x4 supersampling per cell).
-const gridCache = new Map<string, string[]>()
-export function presetGrid(size: number, cubes: string[] = HEAD_DEFAULT, body: string = BRAND.ink): string[] {
-  const key = `${size}|${cubes.join()}|${body}`
-  let grid = gridCache.get(key)
-  if (!grid) {
-    grid = buildGrid(size, cubes, body)
-    if (gridCache.size > 64) gridCache.clear()
-    gridCache.set(key, grid)
-  }
-  return grid.slice()
-}
-
-function buildGrid(size: number, cubes: string[], body: string): string[] {
-  const out: string[] = new Array(size * size).fill('')
-  const k = PITCH[size] ?? Math.max(2, 2 * Math.round(size / 16)) // head pitch in cells
-  const w = k - 1 // square side in cells
-  const fx = k / 12 // cells per canvas unit, horizontally
-  const fy = (3 * w) / 30 // cells per canvas unit, vertically (head height 30 → 3 squares)
-  const top = Math.round((size - FIGURE_BOX.h * fy) / 2)
-  const headLeft = Math.round((size - (3 * k - 1)) / 2)
-  const cx = headLeft + (3 * k - 1) / 2 // the X is centred under the head, as in the artwork
-  const set = (x: number, y: number, c: string) => {
-    if (x >= 0 && y >= 0 && x < size && y < size) out[y * size + x] = c
-  }
-  // X: supersampled coverage
-  const S = 4
-  for (let gy = 0; gy < size; gy++) {
-    for (let gx = 0; gx < size; gx++) {
-      let hit = 0
-      for (let sy = 0; sy < S; sy++) {
-        for (let sx = 0; sx < S; sx++) {
-          const ux = CANVAS / 2 + (gx + (sx + 0.5) / S - cx) / fx
-          const uy = FIGURE_BOX.y + (gy + (sy + 0.5) / S - top) / fy
-          if (onBar(ux, uy)) hit++
-        }
-      }
-      if (hit / (S * S) >= 0.42) set(gx, gy, body)
-    }
-  }
-  // Head: two, three, two
-  const cols = [[1, 3], [0, 2, 4], [1, 3]] // in half-pitch steps
-  let i = 0
-  cols.forEach((row, r) => {
-    row.forEach(c => {
-      const x0 = headLeft + (c * k) / 2
-      const y0 = top + r * w
-      for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) set(x0 + x, y0 + y, cubes[i])
-      i++
-    })
-  })
-  return out
-}
-
+/** The grid Pixel Forge opens on: K1N0 in pixels (pixel.ts), nothing around it yet */
+export const presetGrid = (size: number, cubes: readonly string[] = HEAD_DEFAULT, body: string = BRAND.ink): string[] => withFigure([], size, cubes, body)
 
 export function defaultDesign(): KDesign {
   return {
@@ -188,7 +131,7 @@ export function defaultDesign(): KDesign {
     body: part(solid(BRAND.ink)),
     head: { ...part(solid(BRAND.ink)), cubes: [...HEAD_DEFAULT], useFill: false },
     fx: { glow: 0, glitch: 0, pixel: 0, grain: 0, scan: 0, depth: 0, seed: 8362 },
-    grid: { size: 32, gap: 0, cells: presetGrid(32) },
+    grid: { size: 48, gap: 0, cells: presetGrid(48), v: 2 },
     anim: { loops: [], period: 2.4 },
     cam: { ...CAM_DEFAULT },
     img: null,

@@ -4,7 +4,8 @@ import { clampCam } from './orbit'
 import { IMAGE_DEFAULT, isImageSrc, KS_MAX, KS_MIN } from './image'
 import { parseSeven } from './seven'
 import { STUFFS } from './stuff'
-import { ANIM_LOOPS, defaultDesign, GRID_SIZES, presetGrid, type AnimLoop, type Fill, type KDesign, type PartStyle, type PatternKind } from './design'
+import { withFigure, withoutOldFigure } from './pixel'
+import { ANIM_LOOPS, defaultDesign, GRID_SIZES, type AnimLoop, type Fill, type KDesign, type PartStyle, type PatternKind } from './design'
 
 const HEX = /^#[0-9a-fA-F]{6}$/
 const PATTERNS: PatternKind[] = ['stripes', 'dots', 'checker', 'scan', 'grid']
@@ -64,11 +65,10 @@ export function parseDesign(input: unknown): KDesign {
   if (isObj(input.grid)) {
     const size = (GRID_SIZES as readonly number[]).includes(input.grid.size as number) ? (input.grid.size as number) : 32
     const raw = Array.isArray(input.grid.cells) ? input.grid.cells : null
-    d.grid = {
-      size,
-      gap: num(input.grid.gap, 0, 0, 0.4),
-      cells: raw && raw.length === size * size ? raw.map(c => (isHex(c) ? c.toLowerCase() : '')) : presetGrid(size),
-    }
+    const gap = num(input.grid.gap, 0, 0, 0.4), cells = raw && raw.length === size * size ? raw.map(c => (isHex(c) ? c.toLowerCase() : '')) : []
+    const around = input.grid.v === 2 ? cells : withoutOldFigure(cells, size)
+    // a grid with nothing drawn around the old K1N0 begins again, larger
+    d.grid = input.grid.v !== 2 && !around.some(Boolean) ? { ...d.grid, gap } : { size, gap, cells: withFigure(around, size, d.head.cubes, d.body.fill.a, d.bg.visible ? d.bg.fill.a : undefined), v: 2 }
   }
   if (isObj(input.anim)) {
     const loops = Array.isArray(input.anim.loops) ? input.anim.loops.filter((l): l is AnimLoop => ANIM_LOOPS.includes(l as AnimLoop)) : []

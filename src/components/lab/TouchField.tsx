@@ -288,7 +288,7 @@ export default function TouchField() {
             <button type="button" className="lab-btn" onClick={snapshot} disabled={failed}>PNG still</button>
           </div>
           <p className="lab-status" role="status">{status}</p>
-          <p className="lab-note">K1N0 comes from your current design: change it in the K Editor or Pixel Forge (pixels become voxels here).</p>
+          <p className="lab-note">Give K1N0 other colours in the K Editor.</p>
           <MintPanel />
         </Section>
         </Group>

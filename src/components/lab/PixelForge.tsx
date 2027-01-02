@@ -1,18 +1,21 @@
 'use client'
-// Pixel Forge (T.02): draw K1N0 pixel by pixel.
+// Pixel Forge (T.02): pixel art around K1N0. K1N0 itself stands in the middle and nobody can change it (pixel.ts): no
+// tool writes on its cells nor on the empty ones right around it.
 // Painting happens in a local draft (ref + canvas); the design is committed at most once per
 // animation frame under one history key per stroke, so a stroke is a single undo step.
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react'
-import { BRAND, SWATCHES } from '@/lib/lab/base'
-import { GRID_SIZES, presetGrid, type KDesign } from '@/lib/lab/design'
+import { BRAND } from '@/lib/lab/base'
+import { GRID_SIZES, type KDesign } from '@/lib/lab/design'
 import { exportJson, exportPng, exportSvg } from '@/lib/lab/export'
+import { axisOf, figureMap, FREE, withFigure } from '@/lib/lab/pixel'
 import { renderSvg } from '@/lib/lab/render'
 import { isHex } from '@/lib/lab/validate'
 import { useLab } from '@/lib/lab/store'
+import { ColorPick, Range, Section } from './controls'
+import GroundPanel from './GroundPanel'
 import { Zt } from './Zt'
 
 type Tool = 'pencil' | 'eraser' | 'fill' | 'eyedropper'
-type PaletteMode = 'k' | 'free'
 
 const RES = 960 // canvas pixels; divisible by 16, 24, 32 and 48
 const TOOLS: { id: Tool; label: string; key: string }[] = [
@@ -21,15 +24,6 @@ const TOOLS: { id: Tool; label: string; key: string }[] = [
   { id: 'fill', label: 'Fill', key: 'G' },
   { id: 'eyedropper', label: 'Pick', key: 'I' },
 ]
-const K_PALETTE: { name: string; hex: string }[] = [
-  { name: 'Yellow', hex: BRAND.yellow },
-  { name: 'Ink', hex: BRAND.ink },
-  { name: 'Pink', hex: BRAND.pink },
-  { name: 'Purple', hex: BRAND.purple },
-  { name: 'Cream', hex: BRAND.cream },
-]
-const K_HEXES: string[] = K_PALETTE.map(c => c.hex)
-
 // ── Pure grid helpers ──────────────────────────────────────────────────────
 function normalize(cells: string[], size: number): string[] {
   const out = cells.slice(0, size * size)
@@ -50,12 +44,12 @@ function resample(cells: string[], from: number, to: number): string[] {
 }
 
 function floodFill(cells: string[], size: number, x: number, y: number, value: string): boolean {
-  const target = cells[y * size + x]
-  if (target === value) return false
+  const target = cells[y * size + x], map = figureMap(size) // K1N0 is a wall: the colour goes around it
+  if (target === value || map[y * size + x] !== FREE) return false
   const stack = [y * size + x]
   while (stack.length) {
     const i = stack.pop() as number
-    if (cells[i] !== target) continue
+    if (cells[i] !== target || map[i] !== FREE) continue
     cells[i] = value
     const cx = i % size
     const cy = (i - cx) / size
@@ -84,7 +78,9 @@ function* linePoints(x0: number, y0: number, x1: number, y1: number): Generator<
   }
 }
 
-const bodyColour = (d: KDesign) => (d.body.fill.kind === 'solid' && isHex(d.body.fill.a) ? d.body.fill.a : BRAND.ink)
+/** the drawing with K1N0 in its place, in the colours of the design */
+const around = (d: KDesign, cells = d.grid.cells, size = d.grid.size) => withFigure(cells, size, d.head.cubes, d.body.fill.a, d.bg.visible ? d.bg.fill.a : undefined)
+const KEPT = 'K1N0 stays as it is: draw around it.'
 
 interface Stroke {
   id: number
@@ -100,12 +96,11 @@ interface Stroke {
 }
 
 export default function PixelForge() {
-  const { design, set, swap, undo, redo, canUndo, canRedo } = useLab()
+  const { design, set, swap, undo, redo, canUndo, canRedo, ready } = useLab()
   const [tool, setTool] = useState<Tool>('pencil')
   const [mirror, setMirror] = useState(true)
   const [showGrid, setShowGrid] = useState(true)
-  const [mode, setMode] = useState<PaletteMode>('k')
-  const [color, setColor] = useState<string>(BRAND.ink)
+  const [color, setColor] = useState<string>(BRAND.purple)
   const [status, setStatus] = useState('')
   const [cursorMsg, setCursorMsg] = useState('')
   const [busy, setBusy] = useState(false)
@@ -119,11 +114,16 @@ export default function PixelForge() {
 
   const isPixel = design.form === 'pixel'
 
-  // Leaving Pixel Forge: the other tools get the clay K1N0 back. The grid stays saved
-  // ("Edit my saved grid" brings it back here).
-  const leave = useRef({ swap, isPixel })
-  leave.current = { swap, isPixel }
-  useEffect(() => () => { if (leave.current.isPixel) leave.current.swap(d => ({ ...d, form: 'vector' })) }, [])
+  // Here K1N0 is pixels; leaving, the other tools get the clay one back. The drawing stays saved.
+  const leave = useRef(swap)
+  leave.current = swap
+  useEffect(() => () => leave.current(d => (d.form === 'pixel' ? { ...d, form: 'vector' } : d)), [])
+  // and K1N0 is always whole and in the design's colours: after Undo, an opened file, another background
+  useEffect(() => {
+    if (!ready) return
+    const cells = around(design)
+    if (!isPixel || cells.some((c, i) => c !== design.grid.cells[i])) swap(d => ({ ...d, form: 'pixel', grid: { ...d.grid, cells: around(d), v: 2 } }))
+  }, [ready, design, isPixel, swap])
   const size = design.grid.size
 
   // The SVG shows bg and effects; the canvas on top draws the pixels live.
@@ -165,7 +165,8 @@ export default function PixelForge() {
       ctx.strokeStyle = 'rgba(251, 197, 0, 0.45)'
       ctx.setLineDash([8, 8])
       ctx.beginPath()
-      ctx.moveTo(RES / 2, 0); ctx.lineTo(RES / 2, RES)
+      const axis = (axisOf(n) + 0.5) * cell
+      ctx.moveTo(axis, 0); ctx.lineTo(axis, RES)
       ctx.stroke()
       ctx.setLineDash([])
     }
@@ -197,21 +198,20 @@ export default function PixelForge() {
   const paintColor = tool === 'eraser' ? '' : color
 
   const put = useCallback((draft: string[], n: number, x: number, y: number, tl: Tool, col: string): boolean => {
-    const value = tl === 'eraser' ? '' : col
+    const value = tl === 'eraser' ? '' : col, map = figureMap(n)
     let changed = false
     const write = (px: number) => {
       const i = y * n + px
-      if (draft[i] !== value) { draft[i] = value; changed = true }
+      if (px >= 0 && px < n && map[i] === FREE && draft[i] !== value) { draft[i] = value; changed = true }
     }
     write(x)
-    if (mirror) write(n - 1 - x)
+    if (mirror) write(2 * axisOf(n) - x)
     return changed
   }, [mirror])
 
   const pick = useCallback((v: string) => {
     if (!v) { setTool('eraser'); return }
     setColor(v)
-    if (!K_HEXES.includes(v)) setMode('free')
     setTool('pencil')
   }, [])
 
@@ -265,6 +265,7 @@ export default function PixelForge() {
     e.currentTarget.setPointerCapture(e.pointerId)
     const draft = normalize(grid, size)
     if (tool === 'eyedropper') { pick(draft[c[1] * size + c[0]]); return }
+    setStatus(figureMap(size)[c[1] * size + c[0]] === FREE ? '' : KEPT)
     const s: Stroke = { id: ++strokeSeq.current, tool, draft, last: c, dirty: false, raf: 0, ended: false, pointer: { id: e.pointerId, type: e.pointerType }, before: grid, sent: false }
     strokeRef.current = s
     if (tool === 'fill') s.dirty = floodFill(draft, size, c[0], c[1], paintColor)
@@ -280,6 +281,7 @@ export default function PixelForge() {
     const c = cellAt(e)
     const prev = hoverRef.current
     hoverRef.current = e.pointerType === 'mouse' ? c : null
+    e.currentTarget.style.cursor = c && tool !== 'eyedropper' && figureMap(size)[c[1] * size + c[0]] !== FREE ? 'not-allowed' : ''
     const s = strokeRef.current
     if (s && !s.ended && s.tool !== 'fill' && c && (c[0] !== s.last[0] || c[1] !== s.last[1])) {
       for (const [x, y] of linePoints(s.last[0], s.last[1], c[0], c[1])) {
@@ -330,7 +332,7 @@ export default function PixelForge() {
     else if (e.key === ' ' || e.key === 'Enter') {
       e.preventDefault()
       paintAtCursor()
-      setCursorMsg(`Painted column ${x + 1}, row ${y + 1}`)
+      setCursorMsg(tool !== 'eyedropper' && figureMap(size)[y * size + x] !== FREE ? KEPT : `Painted column ${x + 1}, row ${y + 1}`)
       return
     } else {
       const k = e.key.toLowerCase()
@@ -347,28 +349,14 @@ export default function PixelForge() {
   }
 
   // ── Design actions ──────────────────────────────────────────────────────
-  const startFromPreset = () =>
-    set(d => {
-      d.form = 'pixel'
-      d.grid.cells = presetGrid(d.grid.size, d.head.cubes, bodyColour(d))
-      return d
-    })
-  const useExistingGrid = () => set(d => { d.form = 'pixel'; d.grid.cells = normalize(d.grid.cells, d.grid.size); return d })
-  const backToVector = () => set(d => { d.form = 'vector'; return d })
-  const resetPreset = () => set(d => { d.grid.cells = presetGrid(d.grid.size, d.head.cubes, bodyColour(d)); return d })
-  const clearGrid = () => set(d => { d.grid.cells = new Array(d.grid.size * d.grid.size).fill(''); return d })
+  const clear = () => set(d => { d.grid.cells = around(d, []); return d })
   const changeSize = (to: number) =>
     set(d => {
-      d.grid.cells = resample(normalize(d.grid.cells, d.grid.size), d.grid.size, to)
+      const map = figureMap(d.grid.size), drawn = normalize(d.grid.cells, d.grid.size).map((c, i) => (map[i] === FREE ? c : '')) // only the drawing is enlarged
+      d.grid.cells = around(d, resample(drawn, d.grid.size, to), to)
       d.grid.size = to
       return d
     })
-  const setBg = (hex: string) => set(d => { d.bg = { ...d.bg, visible: true, fill: { kind: 'solid', a: hex } }; return d })
-
-  const chooseMode = (m: PaletteMode) => {
-    setMode(m)
-    if (m === 'k' && !K_HEXES.includes(color)) setColor(BRAND.ink)
-  }
 
   const run = async (label: string, fn: () => unknown) => {
     if (busy) return
@@ -383,15 +371,12 @@ export default function PixelForge() {
     }
   }
 
-  const swatches = mode === 'k' ? K_HEXES : SWATCHES
-  const bgNow = design.bg.fill.kind === 'solid' ? design.bg.fill.a.toLowerCase() : ''
-
   return (
     <div className="lab-tool">
       <header className="lab-tool__head">
         <span className="lab-label">T.02</span>
         <h1 className="lab-tool__title">Pixel Forge</h1>
-        <p className="lab-note">Draw K1N0 pixel by pixel.</p>
+        <p className="lab-note"><Zt>Pixel art around K1N0. K1N0 itself stays as it is.</Zt></p>
       </header>
 
       <div className="lab-tool__stagewrap">
@@ -417,14 +402,6 @@ export default function PixelForge() {
             onFocus={() => { focusedRef.current = true; redraw() }}
             onBlur={() => { focusedRef.current = false; redraw() }}
           />
-          {!isPixel && (
-            <div className="pf-start">
-              <p className="lab-label">Vector design loaded</p>
-              <p className="lab-note">Your vector K1N0 stays untouched until you choose.</p>
-              <button type="button" className="lab-btn lab-btn--primary" onClick={startFromPreset}><span><Zt>Start from the K1N0 preset</Zt></span></button>
-              {design.grid.cells.some(Boolean) && <button type="button" className="lab-btn lab-btn--ghost lab-btn--sm" onClick={useExistingGrid}>Edit my saved grid</button>}
-            </div>
-          )}
         </div>
         <p id="pf-kbd-note" className="lab-sr">
           Keyboard: focus the canvas, move the cursor cell with the arrow keys, press Space or Enter to paint with the current tool. B, E, G, I select tools and M toggles mirror while the canvas is focused.
@@ -471,86 +448,21 @@ export default function PixelForge() {
           </div>
         </section>
 
-        <section className="lab-panel lab-section" aria-label="Colour">
-          <div className="pf-headrow">
-            <h2 className="lab-section__title">Colour</h2>
-            <span className="lab-seg" role="group" aria-label="Palette">
-              <button type="button" aria-pressed={mode === 'k'} onClick={() => chooseMode('k')}>Original palette</button>
-              <button type="button" aria-pressed={mode === 'free'} onClick={() => chooseMode('free')}>Any colour</button>
-            </span>
-          </div>
-          <div className="lab-row">
-            <span className="pf-chip" title={`Current colour ${color}`} role="img" aria-label={`Current colour ${color}`}>
-              <span style={{ background: tool === 'eraser' ? 'transparent' : color }} />
-            </span>
-            <span className="lab-label">{tool === 'eraser' ? 'Eraser' : color}</span>
-            {mode === 'free' && (
-              <label className="lab-color">
-                <input type="color" value={color} aria-label="Custom colour" onChange={e => { setColor(e.target.value); if (tool === 'eraser' || tool === 'eyedropper') setTool('pencil') }} />
-                Custom
-              </label>
-            )}
-          </div>
-          <div className="lab-swatches" role="group" aria-label="Swatches">
-            {swatches.map(hex => (
-              <button
-                key={hex}
-                type="button"
-                className="lab-swatch"
-                style={{ background: hex }}
-                aria-pressed={color.toLowerCase() === hex.toLowerCase()}
-                aria-label={K_PALETTE.find(c => c.hex === hex)?.name ?? hex}
-                title={K_PALETTE.find(c => c.hex === hex)?.name ?? hex}
-                onClick={() => { setColor(hex); if (tool === 'eraser' || tool === 'eyedropper') setTool('pencil') }}
-              />
-            ))}
-          </div>
-        </section>
+        <Section title="Colour">
+          <ColorPick label="Colour" value={color} onChange={c => { setColor(c); if (tool === 'eraser' || tool === 'eyedropper') setTool('pencil') }} />
+        </Section>
 
-        <section className="lab-panel lab-section" aria-label="Grid">
-          <h2 className="lab-section__title">Grid</h2>
+        <GroundPanel />
+
+        <Section title="Grid" aside={<button type="button" className="lab-btn lab-btn--sm lab-btn--ghost" onClick={clear}>Clear</button>}>
           <div className="lab-row">
             <label className="lab-label" htmlFor="pf-size">Size</label>
             <select id="pf-size" className="lab-select" value={size} onChange={e => changeSize(Number(e.target.value))}>
               {GRID_SIZES.map(s => <option key={s} value={s}>{s} x {s}</option>)}
             </select>
           </div>
-          <label className="lab-range">
-            <span className="lab-label">Gap</span>
-            <input
-              type="range"
-              min={0}
-              max={0.4}
-              step={0.01}
-              value={design.grid.gap}
-              onChange={e => { const v = Number(e.target.value); set(d => { d.grid.gap = v; return d }, 'pf-gap') }}
-            />
-            <output>{Math.round(design.grid.gap * 100)}%</output>
-          </label>
-          <div className="lab-row">
-            <button type="button" className="lab-btn lab-btn--sm" onClick={resetPreset}><span><Zt>Reset to the K1N0 preset</Zt></span></button>
-            <button type="button" className="lab-btn lab-btn--sm lab-btn--ghost" onClick={clearGrid}>Clear</button>
-            {isPixel && <button type="button" className="lab-btn lab-btn--sm lab-btn--ghost" onClick={backToVector}>Back to vector</button>}
-          </div>
-        </section>
-
-        <section className="lab-panel lab-section" aria-label="Background">
-          <h2 className="lab-section__title">Background</h2>
-          <div className="lab-swatches" role="group" aria-label="Background colour">
-            {(mode === 'k' ? K_HEXES : SWATCHES).map(hex => (
-              <button
-                key={hex}
-                type="button"
-                className="lab-swatch"
-                style={{ background: hex }}
-                aria-pressed={design.bg.visible && bgNow === hex.toLowerCase()}
-                aria-label={`Background ${K_PALETTE.find(c => c.hex === hex)?.name ?? hex}`}
-                title={`Background ${K_PALETTE.find(c => c.hex === hex)?.name ?? hex}`}
-                onClick={() => setBg(hex)}
-              />
-            ))}
-          </div>
-        </section>
+          <Range label="Gap" min={0} max={0.4} step={0.01} value={design.grid.gap} format={v => `${Math.round(v * 100)}%`} onChange={v => set(d => { d.grid.gap = v; return d }, 'pf-gap')} />
+        </Section>
       </div>
     </div>
   )

@@ -16,7 +16,7 @@ const CARDS = {
   lab: ['K1N0 · CC0', ['One symbol.', 'Infinite variations.'], 'An open character. Make it yours.', 'k1n0.art'],
   manifesto: ['Manifesto', ['The K1N0 manifesto'], 'A form waiting in the dark.', 'k1n0.art/manifesto'],
   editor: ['T.01', ['K Editor'], 'Any colour on any block, in 3D.', 'k1n0.art/editor'],
-  pixel: ['T.02', ['Pixel Forge'], 'Draw K1N0 pixel by pixel.', 'k1n0.art/pixel'],
+  pixel: ['T.02', ['Pixel Forge'], 'Pixel art around K1N0.', 'k1n0.art/pixel'],
   animate: ['T.03', ['K Motion'], 'Make K1N0 move: by itself, under your finger, with your music.', 'k1n0.art/animate'],
   svg: ['T.04', ['SVG Suite'], 'K1N0 in clean lines, plus the base files.', 'k1n0.art/svg'],
   mask: ['T.05', ['K MASK'], 'Open your camera. Put on K1N0.', 'k1n0.art/mask'],
@@ -104,13 +104,13 @@ async function draw(name) {
     },
     pixel() {
       settle('tools'); hero.visible = false
-      const n = 32, grid = presetGrid(n), cell = 10.6 / n, geo = new T.BoxGeometry(cell * 0.88, 0.42, cell * 0.88)
+      const n = 48, grid = presetGrid(n), cell = 10.6 / 41, geo = new T.BoxGeometry(cell * 0.88, 0.42, cell * 0.88)
       const cells = grid.map((c, i) => [c, i % n, Math.floor(i / n)]).filter(([c, , y]) => c && c !== 'transparent' && y >= 0)
       const mesh = new T.InstancedMesh(geo, clay('#ffffff'), cells.length); mesh.castShadow = mesh.receiveShadow = true
       const o = new T.Object3D(), col = new T.Color()
       cells.forEach(([c, x, y], k) => {
         const h = Math.abs(Math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1 // the last pixels are still landing
-        const late = x > 17 && y > 17 && h > 0.6 ? 0.5 + (h - 0.6) * 4.5 : 0
+        const late = x > 26 && y > 31 && h > 0.6 ? 0.5 + (h - 0.6) * 4.5 : 0
         o.position.set((x - n / 2 + 0.5) * cell, 0.22 + late, (y - n / 2 + 0.5) * cell); o.rotation.set(0, 0, 0); o.updateMatrix()
         mesh.setMatrixAt(k, o.matrix); mesh.setColorAt(k, col.set(c))
       })
