@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { wake } from '@/lib/lab/audio'
 import { levelsAt, STRIDE } from '@/lib/lab/bands'
-import { roomOf, type KDesign } from '@/lib/lab/design'
+import { roomOf, stillOf, type KDesign } from '@/lib/lab/design'
 import { canvasToBlob, downloadBlob, slug } from '@/lib/lab/export'
 import { CAM_DEFAULT, isDefaultCam, type Cam } from '@/lib/lab/orbit'
 import { bestStart, dropTrack, heardAt, openTrack, play, sounding, stop, TRACK_ACCEPT, trackNow, type Track } from '@/lib/lab/sound'
@@ -15,7 +15,6 @@ import { Group, PhoneTabs, Range, Section, Seg } from './controls'
 import { KPreview, stageOf, useClip, type Spot } from './KArt'
 import { MintPanel } from './MintDialog'
 import Views from './Views'
-import { Zt } from './Zt'
 
 const KEY = 'klab:sound:v1'
 const LENGTHS = ['15', '30', '60'] as const
@@ -43,7 +42,7 @@ function Dancer({ design, track, from, span, on, opts, paused, onCam, onSpot, la
   const levels = track ? levelsAt(track.levels, from + t, new Float32Array(STRIDE), opts.height, opts.light ? 1 : 0) : null
   return (
     <>
-      <KPreview design={design} uid="sd" paused={paused} time={t} levels={levels} onCam={onCam} onSpot={onSpot} label={label} />
+      <KPreview design={design} uid="sd" paused={paused} time={t} moving={on} levels={levels} onCam={onCam} onSpot={onSpot} label={label} />
       {track && <span className="lab-stage__note" aria-hidden="true">{clock(from + t)}</span>}
     </>
   )
@@ -187,7 +186,7 @@ export default function SoundSide() {
     try {
       const { withShared } = await import('@/lib/lab/k3d')
       const { frameOf } = await import('@/lib/lab/design')
-      const c = document.createElement('canvas'), d = pictured, f = frameOf(d, 2048)
+      const c = document.createElement('canvas'), d = stillOf(pictured), f = frameOf(d, 2048)
       c.width = f.w
       c.height = f.h
       await withShared(async r => {
@@ -262,10 +261,10 @@ export default function SoundSide() {
 
         {track && <Group id="move" tab={tab}>
           <Section title="How it moves">
-            <Range label="Height" min={0.2} max={1.6} step={0.05} value={opts.height} onChange={height => change({ height })} />
+            <Range label="Strength" min={0.2} max={1.6} step={0.05} value={opts.height} onChange={height => change({ height })} />
             <Views />
             <label className="lab-check"><input type="checkbox" checked={opts.light} onChange={e => change({ light: e.target.checked })} /> The blocks light up with it</label>
-            <p className="lab-note"><Zt>Seven blocks, seven parts of the sound: the bass in the two front blocks, the voices in the centre, the highest notes at the back. K1N0 also keeps its own motion, chosen in Loop.</Zt></p>
+            <p className="lab-note">The bass is in the front blocks, the voice in the centre, the high notes at the back.</p>
             <p className="lab-note">{roomOf(design) ? 'Your picture is behind it: change it in ' : 'Your cover behind it, or your artwork on it: '}<Link href="/wrap?mode=behind">Image Wrap</Link>.</p>
           </Section>
         </Group>}
@@ -280,7 +279,7 @@ export default function SoundSide() {
             {busy === 'video' && <div className="ab-progress" role="progressbar" aria-label="Video export" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}><span style={{ width: `${Math.round(progress * 100)}%` }} /></div>}
             <p className="lab-status" role="status">{onTrack ? '' : status}</p>
             {!onTrack && error && <p className="lab-error" role="alert">{error}</p>}
-            <p className="lab-note">{steady ? 'The video is drawn picture by picture, 1080 px and thirty a second, with your music under it. Keep this page open until it is ready.' : canVideo ? `The video is recorded while the music plays: it takes ${Math.round(span)} seconds. Keep this page open.` : 'This browser cannot record a video with sound. Open this page in Chrome or Safari.'}</p>
+            <p className="lab-note">{steady ? '1080 px, with your music. Keep this page open until it is ready.' : canVideo ? `The video is recorded while the music plays: it takes ${Math.round(span)} seconds. Keep this page open.` : 'This browser cannot record a video with sound. Open this page in Chrome or Safari.'}</p>
             <MintPanel />
           </Section>
         </Group>}

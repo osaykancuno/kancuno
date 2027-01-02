@@ -8,6 +8,7 @@ export const LEVEL_FPS = 40
 export const STRIDE = 14
 
 const N = 2048
+const STIFF = 26, DAMP = 0.72, STEPS = 4
 
 /** both halves of a complex FFT in place, N a power of two */
 function fft(re: Float32Array, im: Float32Array, cos: Float32Array, sin: Float32Array, rev: Uint16Array) {
@@ -60,23 +61,52 @@ export async function analyse(mono: Float32Array, rate: number, pause?: (done: n
   const top = db.map(v => { const s = Float32Array.from(v).sort(); return s[Math.min(s.length - 1, Math.floor(s.length * 0.97))] })
   const loudest = Math.max(...top)
   const out = new Float32Array(frames * STRIDE)
-  const dt = 1 / LEVEL_FPS, fall = Math.exp(-dt / 0.15), slow = 1 - Math.exp(-dt / 0.4), up = 1 - Math.exp(-dt / 0.12), down = 1 - Math.exp(-dt / 0.7)
+  const dt = 1 / LEVEL_FPS, fall = Math.exp(-dt / 0.14), slow = 1 - Math.exp(-dt / 0.4), up = 1 - Math.exp(-dt / 0.12), down = 1 - Math.exp(-dt / 0.7)
   const heard = loudest > -75 // an empty track moves nothing
   for (let block = 0; heard && block < 7; block++) {
     const n = BLOCK_BAND[block], v = db[n]
     const high = Math.max(top[n], loudest - 45, -72), low = high - 26
-    let mean = 0, y = 0, light = 0
+    let mean = 0, pull = 0, y = 0, speed = 0, light = 0
     for (let f = 0; f < frames; f++) {
       const x = Math.min(1, Math.max(0, (v[f] - low) / (high - low)))
       const hit = Math.max(0, x - mean) // what just came in, more than what goes on
       mean += (x - mean) * slow
-      y = Math.max(Math.min(1, 0.3 * x * x + 1.05 * hit), y * fall)
+      pull = Math.max(Math.min(1, 0.3 * x * x + 1.05 * hit), pull * fall)
+      // the block has a weight: the music pulls it as on a spring, so it never jumps from one place to another
+      for (let s = 0; s < STEPS; s++) { speed += ((pull - y) * STIFF * STIFF - 2 * DAMP * STIFF * speed) * (dt / STEPS); y += speed * (dt / STEPS) }
       light += (y - light) * (y > light ? up : down) // never fast enough to flash
-      out[f * STRIDE + block] = y
+      out[Math.max(0, f - 1) * STRIDE + block] = Math.min(1, Math.max(0, y)) // a moment early: a spring answers late
       out[f * STRIDE + 7 + block] = light
     }
+    out[(frames - 1) * STRIDE + block] = Math.min(1, Math.max(0, y))
   }
   return out
+}
+
+// ── The dance ─────────────────────────────────────────────────────────────────
+// The blocks touch: each row of the head goes a little under the one in front of it. Moved each on its own they cut
+// through each other, over an X that stayed still. So K1N0 dances as one body: the beat lifts and swells all of it, the
+// head opens a little as it comes and closes after, and a block that rises carries the ones it touches.
+const TOUCH = [[0, 2], [0, 3], [1, 3], [1, 4], [2, 5], [3, 5], [3, 6], [4, 6]] as const // [the one behind, the one in front]
+const OVER = 0.05 // the one behind never comes higher than this over the one in front: at rest it is 0.1 lower
+const AWAY = 0.3 // and the one in front never leaves it further down than this: no air under the blocks
+const RISE = 0.44 // how far a block goes by itself, the block being 0.8 tall
+
+/** how high each block stands; then for the whole body: how high, how large, how much the head is open */
+export interface Dance { off: Float32Array; lift: number; size: number; open: number }
+export const atRest = (): Dance => ({ off: new Float32Array(7), lift: 0, size: 1, open: 0 })
+/** the heights of a moment → where everything stands */
+export function dance(levels: ArrayLike<number>, to: Dance = atRest()): Dance {
+  let all = 0
+  for (let i = 0; i < 7; i++) all += levels[i] / 7
+  const { off } = to
+  for (let i = 0; i < 7; i++) off[i] = RISE * (0.7 * levels[i] + 0.3 * all)
+  for (let pass = 0; pass < 4; pass++) for (const [b, f] of TOUCH) { off[f] = Math.max(off[f], off[b] - OVER); off[b] = Math.max(off[b], off[f] - AWAY) }
+  const beat = Math.max(0.65 * levels[5] + 0.35 * levels[6], all) // a voice alone moves it too
+  to.lift = 0.36 * beat
+  to.size = 1 + 0.06 * beat
+  to.open = 0.15 * beat
+  return to
 }
 
 /** the levels at a moment, between one measure and the next */

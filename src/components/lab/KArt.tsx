@@ -1,7 +1,7 @@
 'use client'
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { clipNow, findClip, turn } from '@/lib/lab/clip'
-import { clipOf, moves, roomOf, shapeOf, type KDesign, type PartId } from '@/lib/lab/design'
+import { clipOf, moves, roomOf, shapeOf, stillOf, type KDesign, type PartId } from '@/lib/lab/design'
 import { renderSvg, svgDataUrl } from '@/lib/lab/render'
 import { renderFrame } from '@/lib/lab/export'
 import type { Glitch } from '@/lib/lab/glitch'
@@ -89,6 +89,7 @@ interface PreviewProps {
   paused?: boolean
   forceMotion?: boolean // the visitor pressed Play: animate even under reduced motion
   time?: number // fixed time (scrubbing), overrides the clock
+  moving?: boolean // with `time`: it is the clock of something playing (K Motion, Sound), not a moment held still
   label?: string
   // 3D only. With onCam the view is part of the design (tools: exports keep it);
   // orbit alone turns the view locally (the landing hero).
@@ -105,11 +106,13 @@ interface PreviewProps {
 
 // Live preview of a design: the 3D clay K (default) or the flat mark, by design.view.
 export function KPreview(props: PreviewProps) {
-  const { design, animate = false, paused = false, forceMotion = false, time, glitch } = props
+  const { design, animate = false, paused = false, forceMotion = false, time, moving = false, glitch } = props
   const ref = useRef<HTMLDivElement>(null)
   const reduce = useReducedMotion()
-  const d = useDeferredValue(design) // controls stay responsive while the preview catches up
-  const run = animate && !paused && (!reduce || forceMotion) && time === undefined && (moves(d) || !!glitch)
+  const now = useDeferredValue(design) // controls stay responsive while the preview catches up
+  const run = animate && !paused && (!reduce || forceMotion) && time === undefined && (moves(now) || !!glitch)
+  const still = time === undefined ? !run : !moving
+  const d = useMemo(() => (still ? stillOf(now) : now), [still, now])
   const clock = useLoopTime(ref, run)
   useClip(design, animate && !paused && (!reduce || forceMotion) && time === undefined)
   const t = time ?? (animate && (!reduce || forceMotion) ? clock : 0)

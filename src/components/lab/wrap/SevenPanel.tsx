@@ -75,7 +75,7 @@ export default function SevenPanel({ kind, take, busy, at, onAt: setAt }: { kind
         <Seg label="Letters" value={s.font} options={SEVEN_FONTS} onChange={font => patch(x => { x.font = font })} />
         <Seg label="Ink" value={s.ink ? 'one' : 'auto'} options={[{ value: 'auto', label: 'What reads best' }, { value: 'one', label: 'One colour' }]} onChange={v => patch(x => { x.ink = v === 'one' ? readsOn(block(0)) : '' })} />
         {s.ink && <ColorPick label="Colour" value={s.ink} onChange={c => patch(x => { x.ink = c }, 'word-ink')} />}
-        <p className="lab-note">A word, a few letters, a sign: up to {WORD_MAX} on each block. With spaces it breaks into lines. Written by hand? Photograph your words and use Five.</p>
+        <p className="lab-note">Up to {WORD_MAX} letters on each block. A space breaks the line.</p>
       </Section>
     </>
   )
@@ -112,7 +112,7 @@ export default function SevenPanel({ kind, take, busy, at, onAt: setAt }: { kind
       )}
       <p className="lab-status" role="status">{reading || done}</p>
       {error && <p className="lab-error" role="alert">{error}</p>}
-      <p className="lab-note">A series, a contact sheet, five moments of one day. Four go on the black blocks, one across the X; the three colours of K1N0 stay. Choose a place, then drag and size its picture on K1N0, or here; Fit puts it back. A place left empty stays as it is. They stay in this browser.</p>
+      <p className="lab-note">Four go on the black blocks, one on the X. Drag a picture on K1N0 to place it.</p>
       <input ref={file} type="file" accept={IMAGE_ACCEPT} multiple hidden onChange={e => { const files = [...(e.target.files ?? [])]; e.target.value = ''; if (files.length) void fill(files, many.current ? null : at) }} />
     </Section>
   )

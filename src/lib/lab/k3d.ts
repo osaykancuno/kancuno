@@ -17,10 +17,11 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 import { CopyShader } from 'three/examples/jsm/shaders/CopyShader.js'
 import { FullScreenQuad, Pass } from 'three/examples/jsm/postprocessing/Pass.js'
 import { CANVAS } from './base'
-import { artOf, clipOf, frameOf, periodOf, roomOf, wrapped, type Fill, type KDesign, type PartId } from './design'
+import { artOf, clipOf, frameOf, periodOf, roomOf, stillOf, wrapped, type Fill, type KDesign, type PartId } from './design'
 import { CAM_DEFAULT, type Cam } from './orbit'
 import { ART_FRAG, ART_FRAG_HEAD, ART_VERT, ART_VERT_HEAD, ART_VERT_WP } from './art-shader'
 import { GLITCH_SHADER, setGlitch, type Glitch } from './glitch'
+import { atRest, dance } from './bands'
 import { clipNow, findClip, type Clip } from './clip'
 import { composeImage, findFull, fullOf, IMAGE_DEFAULT, loadedImage, loadImage, signOf, type KImage } from './image'
 import { FIGURE_OVER, ROOM_UNDER } from './room-shader'
@@ -264,6 +265,7 @@ export class KRenderer {
   private scaleM = new Matrix4()
   private offs: number[] = new Array(7).fill(0)
   private squash: number[] = new Array(7).fill(1)
+  private pose = atRest()
 
   // Shared geometry, like the home world
   private static barGeo: BufferGeometry
@@ -1055,9 +1057,15 @@ export class KRenderer {
     if (has('spin')) turn = ph * TAU // a full turn, seamless
     if (art.motion === 1) lift += u5 * 0.6
     if (art.motion === 2) turn += 0.09 * Math.sin(TAU * ph)
+    // K Motion, Sound: the whole body goes with the beat
+    const pose = o.levels ? dance(o.levels, this.pose) : null
+    if (pose) lift += pose.lift
     this.figure.position.set(0, lift, 0)
     this.figure.rotation.set(tilt, turn, 0)
-    this.figure.scale.setScalar(art.motion === 3 ? 1 + 0.06 * u5 : 1)
+    this.figure.scale.setScalar((art.motion === 3 ? 1 + 0.06 * u5 : 1) * (pose?.size ?? 1))
+
+    // the head opens from its centre block
+    const open = pose?.open ?? 0, ox = (i: number) => HEAD[i].x * open, oz = (i: number) => (HEAD[3].y - HEAD[i].y) * open
 
     // Head wave and blink
     const offs = this.offs.fill(0)
@@ -1075,12 +1083,11 @@ export class KRenderer {
       const jx = this.artMove(art.fx[i] ?? 0, ph, i)
       offs[i] += c.userData.row === 2 ? Math.max(jx[1], xm[1]) : jx[1]
       const to = this.cubeOff[i]
-      // K Motion, Sound: each block rises with its own part of the music, and lights up a little
-      const loud = o.levels?.[i] ?? 0
-      offs[i] += loud * 0.85
-      this.lit(c, loud, !!o.levels)
+      // K Motion, Sound: each block rises with its own part of the music, as far as the ones it touches let it, and lights up
+      if (pose) offs[i] += pose.off[i]
+      this.lit(c, o.levels?.[i + 7] ?? 0, !!o.levels) // the seven lights come after the seven heights: slower, they never flash
       offs[i] += Math.max(to.y, held - [0.1, 0.2, 0][c.userData.row as number])
-      this.m.makeTranslation(to.x + jx[0], offs[i], to.z).multiply(c.userData.base as Matrix4)
+      this.m.makeTranslation(to.x + jx[0] + ox(i), offs[i], to.z + oz(i)).multiply(c.userData.base as Matrix4)
       if (squash[i] !== 1) this.m.multiply(this.scaleM.makeScale(1, squash[i], 1))
       c.matrix.copy(this.m)
       c.matrixWorldNeedsUpdate = true
@@ -1095,8 +1102,8 @@ export class KRenderer {
       base.forEach((b, k) => {
         const i = owner[k]
         const to = i >= 100 ? this.barOff[i - 100] : this.cubeOff[i]
-        const [x, y] = i >= 100 ? [xm[0], xm[1] + to.y] : [this.artMove(art.fx[i] ?? 0, ph, i)[0], offs[i]]
-        this.m.makeTranslation(to.x + x, y, to.z).multiply(b)
+        const [x, y, z] = i >= 100 ? [xm[0], xm[1] + to.y, 0] : [this.artMove(art.fx[i] ?? 0, ph, i)[0] + ox(i), offs[i], oz(i)]
+        this.m.makeTranslation(to.x + x, y, to.z + z).multiply(b)
         mesh.setMatrixAt(k, this.m)
       })
       mesh.instanceMatrix.needsUpdate = true
@@ -1183,7 +1190,8 @@ export class KRenderer {
     if (!on) { if (u.rest) { m.emissive.copy(u.rest.e); m.emissiveIntensity = u.rest.k; delete u.rest } return }
     u.rest ??= { e: m.emissive.clone(), k: m.emissiveIntensity }
     if (m.map) { if (m.emissiveMap !== m.map) { m.emissiveMap = m.map; m.needsUpdate = true } m.emissive.setHex(0xffffff) } else m.emissive.copy(m.color)
-    m.emissiveIntensity = Math.max(u.rest.k, v * 0.55)
+    // a block with no light of its own has black at strength 1: that is not a light to keep
+    m.emissiveIntensity = Math.max(u.rest.e.r + u.rest.e.g + u.rest.e.b > 0 ? u.rest.k : 0, v * 0.55)
   }
 
   /** The same glitch on a picture drawn elsewhere (the flat mark), left on this canvas; false: nothing to change now */
@@ -1311,7 +1319,7 @@ export function renderThumb(d: KDesign, size: number): Promise<string> {
     await r.prepare(d)
     const f = frameOf(d, size)
     r.setSize(f.w, f.h)
-    r.render(d, 0)
+    r.render(stillOf(d), 0)
     const url = r.canvas.toDataURL('image/png')
     if (thumbCache.size > 80) thumbCache.clear()
     thumbCache.set(key, url)

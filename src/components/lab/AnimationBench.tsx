@@ -1,6 +1,6 @@
 'use client'
 import { useDeferredValue, useEffect, useRef, useState } from 'react'
-import { ANIM_LOOPS, artOf, clipOf, frameOf, moves, periodOf, SPEED_PERIODS, withArt, type AnimLoop, type KArtFx, type KDesign } from '@/lib/lab/design'
+import { ANIM_LOOPS, artOf, clipOf, frameOf, moves, periodOf, SPEED_PERIODS, stillOf, withArt, type AnimLoop, type KArtFx, type KDesign } from '@/lib/lab/design'
 import { AMOUNTS, GLITCH_DEFAULT, GLITCHES, parseGlitch, peakOf, type Glitch, type GlitchKind } from '@/lib/lab/glitch'
 import { MOTIONS, SPEEDS } from '@/lib/lab/onchain'
 import { useSession } from '@/lib/lab/session'
@@ -43,7 +43,7 @@ function GlitchTiles({ design, glitch, onPick }: { design: KDesign; glitch: Glit
       const P = periodOf(d), c = document.createElement('canvas')
       for (let i = 0; i < GLITCHES.length && alive; i++) {
         const g: Glitch = { kind: GLITCHES[i].kind, amount, seed }
-        try { await renderFrame(d, peakOf(g, P) * P, 200, c, g) } catch { return }
+        try { await renderFrame(stillOf(d), peakOf(g, P) * P, 200, c, g) } catch { return }
         const el = tiles.current[i]
         if (!alive || !el) return
         const ctx = el.getContext('2d')
@@ -226,7 +226,7 @@ export function AnimationBench({ glitches = false }: { glitches?: boolean }) {
   })
 
   const exportStill = () => guard('png', 'Rendering PNG', async () => {
-    const c = await renderFrame(design, t, 1024, undefined, glitch)
+    const c = await renderFrame(stillOf(design), t, 1024, undefined, glitch)
     setStatus(`PNG ${downloadBlob(await canvasToBlob(c), `${file}.png`)}.`)
   })
 

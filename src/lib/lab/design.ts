@@ -66,6 +66,12 @@ function artFromLook(l: Look): KArtFx {
 }
 /** The NFT's effects a design shows in every tool: its own (Open remix) or its K1N0 look (K1N0 mode) */
 export const artOf = (d: KDesign): KArtFx => d.art ?? (d.look ? artFromLook(d.look) : ART_NONE)
+/** A design standing still (a stopped preview, a PNG, a thumbnail): a scan is light that passes, and one that does not
+ *  move is only a white line across the picture */
+export function stillOf(d: KDesign): KDesign {
+  const a = artOf(d), beam = a.bg === 12, loop = d.anim.loops.includes('scan')
+  return beam || loop ? { ...d, art: beam ? { ...a, bg: 0 } : d.art, anim: loop ? { ...d.anim, loops: d.anim.loops.filter(l => l !== 'scan') } : d.anim } : d
+}
 /** One loop in seconds: a K1N0 plays at its look's speed, a free remix at its own period */
 export const periodOf = (d: KDesign) => (d.look ? SPEED_PERIODS[d.look.speed] ?? d.anim.period : d.anim.period)
 /** Change the NFT's effects of a design: a K1N0 keeps them in its look (what the contract can hold),

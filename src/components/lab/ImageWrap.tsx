@@ -13,12 +13,13 @@ import { askAgain, fullSide, holdFull, IMAGE_ACCEPT, IMAGE_DEFAULT, KS_MAX, KS_M
 import { forget, keep } from '@/lib/lab/kept'
 import { FRAME, isHome, sevenDefault } from '@/lib/lab/seven'
 import { videoSupport } from '@/lib/lab/video'
-import { clipOf, defaultDesign, frameOf, moves, roomOf, wrapped, type KDesign, type Wrapped } from '@/lib/lab/design'
+import { clipOf, defaultDesign, frameOf, moves, roomOf, stillOf, wrapped, type KDesign, type Wrapped } from '@/lib/lab/design'
 import { BODY_BOX3D, S } from '@/lib/lab/layout3d'
 import { CAM_DEFAULT, isDefaultCam } from '@/lib/lab/orbit'
 import { KPreview, stageOf, useReducedMotion } from './KArt'
 import { Group, PhoneTabs, Range, Section, Seg } from './controls'
 import Framing, { regionOf } from './wrap/Framing'
+import GroundPanel from './wrap/GroundPanel'
 import ZoomPill from './wrap/ZoomPill'
 import { MintPanel } from './MintDialog'
 import Views from './Views'
@@ -261,7 +262,7 @@ export default function ImageWrap() {
 
   const savePicture = (type: 'image/png' | 'image/jpeg', figure = false) => guard(figure ? 'Rendering K1N0' : 'Rendering', async () => {
     const long = mode === 'back' ? await roomSide(pictured) : 2048
-    const c = await renderFrame(pictured, 0, long, undefined, null, figure)
+    const c = await renderFrame(stillOf(pictured), 0, long, undefined, null, figure)
     const jpg = type === 'image/jpeg'
     const name = `${slug(d.name)}-${figure ? 'over' : picName}.${jpg ? 'jpg' : 'png'}`
     const { width, height } = c
@@ -298,7 +299,7 @@ export default function ImageWrap() {
 
   const tabs: { value: 'place' | 'colour' | 'save'; label: string }[] = mode === 'on' ? [{ value: 'place', label: 'Place' }, { value: 'colour', label: 'Colour' }, { value: 'save', label: 'Save' }]
     : mode === 'back' ? [{ value: 'place', label: 'Place' }, { value: 'colour', label: 'Light' }, { value: 'save', label: 'Save' }]
-    : [{ value: 'place', label: mode === 'pics' ? 'Pictures' : 'Words' }, { value: 'save', label: 'Save' }]
+    : [{ value: 'place', label: mode === 'pics' ? 'Pictures' : 'Words' }, { value: 'colour', label: 'Background' }, { value: 'save', label: 'Save' }]
 
   return (
     <div className="lab-tool lab-near iw">
@@ -351,7 +352,7 @@ export default function ImageWrap() {
           )}
         </div>
         <p className="lab-note" style={{ textAlign: 'center' }}>
-          <Zt>{room ? 'Drag to move or turn K1N0, scroll to size it.' : worn ? (hand === 'move' ? 'Drag your picture on K1N0 to place it, scroll or pinch to size it. Fit puts it back. Turn: a drag turns K1N0.' : 'Drag K1N0 to turn it, scroll to zoom. Picture: a drag moves your picture on it.') : mode === 'words' ? 'Drag K1N0 to turn it, scroll to zoom.' : 'Drop, paste or choose a file. Drag K1N0 to turn it, scroll to zoom.'}</Zt>
+          <Zt>{room ? 'Drag to move or turn K1N0, scroll to size it.' : worn ? (hand === 'move' ? 'Drag your picture to place it, scroll or pinch to size it.' : 'Drag K1N0 to turn it, scroll to zoom.') : mode === 'words' ? 'Drag K1N0 to turn it, scroll to zoom.' : 'Drop, paste or choose a file. Drag K1N0 to turn it, scroll to zoom.'}</Zt>
         </p>
         <p className="lab-status" role="status" style={{ textAlign: 'center' }}>{onStage ? status : ''}</p>
         {!empty && onStage && error && <p className="lab-error" role="alert" style={{ textAlign: 'center' }}>{error}</p>}
@@ -373,7 +374,7 @@ export default function ImageWrap() {
               <span>Choose a picture or a short video</span>
               <span className="lab-note">PNG, JPG, WebP, GIF, AVIF, MP4 or MOV. Or drop it on K1N0, or paste it (Ctrl+V).</span>
             </button>
-            {mode === 'back' && <p className="lab-note">For photographers, and for any work that must stay whole: no crop, no filter, and it is saved as large as it came. <Zt>K1N0 stands in front of it with its own shadow, in its original colours or in yours.</Zt></p>}
+            {mode === 'back' && <p className="lab-note"><Zt>Your picture stays whole, as large as it came. K1N0 stands in front of it with its shadow.</Zt></p>}
             <p className="lab-note">Your file stays in this browser: nothing is uploaded. Use work you own or may use.</p>
             {error && <p className="lab-error" role="alert">{error}</p>}
           </Section>
@@ -405,7 +406,7 @@ export default function ImageWrap() {
                   <Range label="Move ←→" min={0} max={1} step={0.005} value={img.kx} format={v => `${Math.round(v * 100)}%`} onChange={kx => patch({ kx }, 'img-kx')} />
                   <Range label="Move ↑↓" min={0} max={1} step={0.005} value={img.ky} format={v => `${Math.round(v * 100)}%`} onChange={ky => patch({ ky }, 'img-ky')} />
                   <Views zoom={false} />
-                  <p className="lab-note"><Zt>Drag K1N0 on your picture to keep clear of what matters in it; two fingers or the wheel size it. Turn: a drag turns it.</Zt></p>
+                  <p className="lab-note"><Zt>Drag K1N0 to keep clear of what matters. Two fingers or the wheel size it.</Zt></p>
                 </>
               ) : (
                 <>
@@ -440,7 +441,7 @@ export default function ImageWrap() {
               <Range label="Brightness" min={-1} max={1} step={0.01} value={img.bright} format={v => `${Math.round(v * 100)}`} onChange={bright => patch({ bright }, 'img-b')} />
               <Range label="Contrast" min={-1} max={1} step={0.01} value={img.contrast} format={v => `${Math.round(v * 100)}`} onChange={contrast => patch({ contrast }, 'img-c')} />
               <Range label="Saturation" min={0} max={2} step={0.01} value={img.sat} format={v => `${Math.round(v * 100)}%`} onChange={sat => patch({ sat }, 'img-s')} />
-              <p className="lab-note">Lab colours maps the picture to five K1N0 colours: ink, yellow, pink, purple and cream. Duotone uses the X colour and the centre square.</p>
+              <p className="lab-note">Lab colours: five of the Lab. Duotone: the X and the centre block.</p>
             </Section>
           </Group>
         )}
@@ -449,21 +450,23 @@ export default function ImageWrap() {
             <Section title="Light on K1N0">
               <Range label="Shadow" min={0} max={1} step={0.01} value={img.shade} onChange={shade => patch({ shade }, 'img-shade')} />
               <Range label="Light" min={-180} max={180} step={5} value={img.sun} format={v => `${Math.round(v)}°`} onChange={sun => patch({ sun }, 'img-sun')} />
-              <p className="lab-note">Turn the light until the shadow falls as the others do in your picture. The picture itself is never touched.</p>
+              <p className="lab-note">Turn the light until the shadow falls as the others do in your picture.</p>
               <div className="lab-row">
                 <button type="button" className="lab-btn lab-btn--sm" aria-disabled={isOriginal(d) || undefined} onClick={() => !isOriginal(d) && set(x => { const o = defaultDesign(); return { ...x, body: o.body, head: o.head, look: o.look, art: undefined, stuff: null, anim: { ...x.anim, loops: [] } } })}><Zt>Original K1N0</Zt></button>
               </div>
-              <p className="lab-note"><Zt>The K1N0 here is the one in the Lab: give it other colours or a material in the K Editor, and it comes back here with them.</Zt></p>
+              <p className="lab-note"><Zt>Change its colours in the K Editor: it comes back here with them.</Zt></p>
             </Section>
           </Group>
         )}
 
         {(mode === 'pics' || mode === 'words') && (
-          <Group id="place" tab={tab === 'save' ? 'save' : 'place'}>
+          <Group id="place" tab={tab}>
             <SevenPanel kind={mode} at={block} onAt={setBlock} take={sevenTake} busy={!!busy} />
             <Section title="The view"><Views /></Section>
           </Group>
         )}
+
+        {mode !== 'back' && <Group id={empty ? tab : 'colour'} tab={tab}><GroundPanel /></Group>}
 
         {!empty && (
           <Group id="save" tab={tab}>
@@ -484,10 +487,10 @@ export default function ImageWrap() {
               <p className="lab-status" role="status">{onStage ? '' : status}</p>
               {!onStage && error && <p className="lab-error" role="alert">{error}</p>}
               {clipHere && canVideo && <label className="lab-check"><input type="checkbox" checked={withSound} onChange={e => setWithSound(e.target.checked)} /> Keep the sound of the video</label>}
-              {mode === 'back' && !clip && <p className="lab-note">{size ? `${size.w} × ${size.h} px, ` : ''}your picture whole, with no crop and no filter. <Zt>K1N0 only is K1N0 with its shadow, same size and place, on nothing: lay it over your own file in any program.</Zt></p>}
-              {clipHere && <p className="lab-note">The video is made picture by picture: it may take a little longer than the clip. Keep this page open. PNG is the frame you see.</p>}
+              {mode === 'back' && !clip && <p className="lab-note">{size ? `${size.w} × ${size.h} px, ` : ''}your picture whole. <Zt>K1N0 only: K1N0 and its shadow on nothing, to lay over your own file.</Zt></p>}
+              {clipHere && <p className="lab-note">It may take a little longer than the clip. Keep this page open.</p>}
               <MintPanel note="Your work stays yours, off-chain" />
-              {mode !== 'back' && <p className="lab-note">The design JSON carries {mode === 'words' ? 'the words' : 'the picture'}, so it opens the same in any tool. The flat SVG keeps the colours of the figure.</p>}
+              {mode !== 'back' && <p className="lab-note">JSON keeps your work, to open it again in any tool.</p>}
             </Section>
           </Group>
         )}

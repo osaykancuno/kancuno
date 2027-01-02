@@ -1,5 +1,5 @@
 // Browser-only export helpers (call from event handlers, never during render).
-import { frameOf, roomOf, type KDesign } from './design'
+import { frameOf, roomOf, stillOf, type KDesign } from './design'
 import type { Glitch } from './glitch'
 import { findFull, fullOf } from './image'
 import { renderSvg } from './render'
@@ -121,7 +121,7 @@ export async function roomSide(d: KDesign): Promise<number> {
 export const roomSideNow = (d: KDesign): number => { const im = roomOf(d), c = im && !im.clip ? fullOf(im.src) : null; return c ? Math.max(c.width, c.height) : 0 }
 
 export async function exportPng(d: KDesign, size = 2048, t = 0) {
-  const c = await renderFrame(d, t, size)
+  const c = await renderFrame(stillOf(d), t, size)
   return downloadBlob(await canvasToBlob(c), `${slug(d.name)}.png`)
 }
 

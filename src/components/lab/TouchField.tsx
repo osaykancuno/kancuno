@@ -3,7 +3,7 @@
 // home page's physics. Tune the effect, then record a clip or save a still.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLab } from '@/lib/lab/store'
-import { moves, roomOf } from '@/lib/lab/design'
+import { moves, roomOf, stillOf } from '@/lib/lab/design'
 import { downloadBlob, slug } from '@/lib/lab/export'
 import { HIDDEN, refuse, videoSupport } from '@/lib/lab/video'
 import type { KRenderer, TouchMode, TouchOptions } from '@/lib/lab/k3d'
@@ -121,7 +121,7 @@ export default function TouchField() {
         if (moved < 1e-4 && !loops && !L.dirty && !L.rec && shown === L.design) return
         shown = L.design
         L.dirty = false
-        k.render(L.design, t, { cam: L.cam })
+        k.render(L.reduce ? stillOf(L.design) : L.design, t, { cam: L.cam })
       }
       raf = requestAnimationFrame(frame)
     }, () => { if (alive) setFailed(true) })
@@ -174,7 +174,7 @@ export default function TouchField() {
     const k = r.current
     if (!k) return
     try {
-      k.render(live.current.design, 0, { cam: live.current.cam }) // render and read in the same task
+      k.render(stillOf(live.current.design), 0, { cam: live.current.cam }) // render and read in the same task
       setStatus(`PNG ${downloadBlob(await k.toBlob(), `${slug(design.name)}-touch.png`)}.`)
     } catch { setStatus('Could not save the PNG.') }
   }
