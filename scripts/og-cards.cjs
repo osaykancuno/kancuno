@@ -17,10 +17,10 @@ const CARDS = {
   manifesto: ['Manifesto', ['The K1N0 manifesto'], 'A form waiting in the dark.', 'k1n0.art/manifesto'],
   editor: ['T.01', ['K Editor'], 'Any colour on any block, in 3D.', 'k1n0.art/editor'],
   pixel: ['T.02', ['Pixel Forge'], 'Draw K1N0 pixel by pixel.', 'k1n0.art/pixel'],
-  animate: ['T.03', ['K Motion'], 'Make K1N0 move, by itself or under your finger.', 'k1n0.art/animate'],
+  animate: ['T.03', ['K Motion'], 'Make K1N0 move: by itself, under your finger, with your music.', 'k1n0.art/animate'],
   svg: ['T.04', ['SVG Suite'], 'K1N0 in clean lines, plus the base files.', 'k1n0.art/svg'],
   mask: ['T.05', ['K MASK'], 'Open your camera. Put on K1N0.', 'k1n0.art/mask'],
-  wrap: ['T.06', ['Image Wrap'], 'Dress K1N0 in your own picture.', 'k1n0.art/wrap'],
+  wrap: ['T.06', ['Image Wrap'], 'Your photo, video or words: on K1N0, or whole behind it.', 'k1n0.art/wrap'],
   ekho: ['T.07', ['Ekho'], 'The collections you carry light its head.', 'k1n0.art/ekho'],
   aura: ['T.08', ['Aura'], 'Keep your PFP. K1N0 stands next to it.', 'k1n0.art/aura'],
   kanvas: ['T.09', ['Kanvas'], 'Paint right on K1N0, in 3D.', 'k1n0.art/kanvas'],
@@ -148,7 +148,8 @@ async function draw(name) {
         g.fillStyle = '#fff6dc'; g.beginPath(); g.arc(n * 0.5, n * 0.47, n * 0.17, 0, 7); g.fill()
         g.fillStyle = '#1d2a6b'; g.fillRect(0, n * 0.62, n, n)
         for (let i = 0; i < 11; i++) { g.fillStyle = i % 2 ? '#3ff2ff' : '#ff7a1a'; const w = n * (0.62 - i * 0.03); g.fillRect(n * 0.5 - w / 2 + (i % 3 - 1) * 30, n * (0.65 + i * 0.032), w, 12) }
-      }))
+      }), part => part.kind !== 'cube' || [0, 1, 2, 4].includes(part.i)) // its three colours stay
+      mats.centre.color.set('#fc98ca'); mats.f1.color.set('#c8f04a'); mats.f2.color.set('#c8f04a') // the ones it is known by
       shot(NEAR, AT)
     },
     ekho() {

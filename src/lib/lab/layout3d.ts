@@ -48,7 +48,7 @@ function boxOf(polys: Pt[][], pad = 1): Box {
 
 export const HEAD_POLYS = HEAD3D.map((_, i) => cubeFootprint(i))
 /** The black base of K1N0's head (back row and the two side blocks): with the X, what Image Wrap dresses.
- *  The other three (centre, front left, front right) are its colours and always keep them. */
+ *  The other three (centre, front left, front right) are its colours and always keep them: no picture covers them. */
 export const BASE_CUBES = [0, 1, 2, 4] as const
 export const BAR_POLYS = [barFootprint(0), barFootprint(1)]
 export const FIG_BOX3D = boxOf([...HEAD_POLYS, ...BAR_POLYS])

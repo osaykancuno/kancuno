@@ -3,9 +3,9 @@
 // Time-driven like render.ts: frame N of a loop is render(d, N / fps), so exports loop seamlessly.
 import {
   AdditiveBlending, BoxGeometry, CanvasTexture, ClampToEdgeWrapping, Color, CustomBlending, DirectionalLight, Fog, Group, HemisphereLight, InstancedMesh, LinearFilter, Matrix4,
-  Mesh, MeshBasicMaterial, MeshStandardMaterial, NeutralToneMapping, Object3D, OneFactor, PCFSoftShadowMap,
+  HalfFloatType, Mesh, MeshBasicMaterial, MeshStandardMaterial, NeutralToneMapping, NoColorSpace, Object3D, OneFactor, PCFSoftShadowMap,
   PerspectiveCamera, PlaneGeometry, PMREMGenerator, Quaternion, Raycaster, RepeatWrapping, Scene,
-  ShadowMaterial, SRGBColorSpace, Vector2, Vector3, WebGLRenderer, type BufferGeometry, type Material, type Texture,
+  ShadowMaterial, SRGBColorSpace, Vector2, Vector3, WebGLRenderer, WebGLRenderTarget, ZeroFactor, type BufferGeometry, type Camera, type Material, type Texture,
 } from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
@@ -14,15 +14,20 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js'
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
-import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js'
+import { CopyShader } from 'three/examples/jsm/shaders/CopyShader.js'
+import { FullScreenQuad, Pass } from 'three/examples/jsm/postprocessing/Pass.js'
 import { CANVAS } from './base'
-import { artOf, periodOf, type Fill, type KDesign, type PartId } from './design'
+import { artOf, clipOf, frameOf, periodOf, roomOf, wrapped, type Fill, type KDesign, type PartId } from './design'
 import { CAM_DEFAULT, type Cam } from './orbit'
 import { ART_FRAG, ART_FRAG_HEAD, ART_VERT, ART_VERT_HEAD, ART_VERT_WP } from './art-shader'
 import { GLITCH_SHADER, setGlitch, type Glitch } from './glitch'
-import { composeImage, loadedImage, loadImage, type KImage } from './image'
+import { clipNow, findClip, type Clip } from './clip'
+import { composeImage, findFull, fullOf, IMAGE_DEFAULT, loadedImage, loadImage, signOf, type KImage } from './image'
+import { FIGURE_OVER, ROOM_UNDER } from './room-shader'
+import { drawWord, fontsReady, PIC_PLACES, type KSeven } from './seven'
+import { bronzeOf, STUFF_BODY, STUFF_FRAG, STUFF_HEAD, stuffNumber } from './stuff'
 import { under } from '@/lib/world/under'
-import { BAR_ANGLE, BAR_SIZE, BAR_Y, BODY_BOX3D, CUBE_SIZE, FIG_BOX3D, FLAT_CENTER, HEAD3D as HEAD, HEAD_BOX3D, LEVEL, S } from './layout3d'
+import { BAR_ANGLE, BAR_SIZE, BAR_Y, BASE_CUBES, BODY_BOX3D, CUBE_SIZE, FIG_BOX3D, FLAT_CENTER, HEAD3D as HEAD, HEAD_BOX3D, LEVEL, S } from './layout3d'
 import { hash } from './render'
 import { isHex } from './validate'
 
@@ -153,6 +158,27 @@ const FLOOR_FRAG = /* glsl */ `#include <dithering_fragment>
 
 type Picked = PartId | 'pixels'
 
+/** With a picture behind it K1N0 is an object in a photograph: its edges are smooth, whatever the canvas is */
+class SoftScene extends Pass {
+  private rt: WebGLRenderTarget
+  private copy = new FullScreenQuad(new ShaderPass(CopyShader).material)
+  constructor(private scene: Scene, private camera: Camera, w: number, h: number) {
+    super()
+    this.needsSwap = false
+    this.rt = new WebGLRenderTarget(w, h, { type: HalfFloatType, samples: w * h > 2.4e6 ? 2 : 4 })
+  }
+  setSize(w: number, h: number) { this.rt.samples = w * h > 2.4e6 ? 2 : 4; this.rt.setSize(w, h) }
+  render(r: WebGLRenderer, _write: WebGLRenderTarget, read: WebGLRenderTarget) {
+    r.setRenderTarget(this.rt)
+    r.clear()
+    r.render(this.scene, this.camera)
+    ;(this.copy.material as ShaderPass['material']).uniforms.tDiffuse.value = this.rt.texture
+    r.setRenderTarget(read)
+    this.copy.render(r)
+  }
+  dispose() { this.rt.dispose(); this.copy.material.dispose(); this.copy.dispose() }
+}
+
 
 // K Motion, Touch: the pointer pushes the blocks, with the home page's physics (radius 1.9, strength 1.1, ease 6)
 export type TouchMode = 'push' | 'lift' | 'pull' | 'ripple'
@@ -179,7 +205,15 @@ export class KRenderer {
   private fxPass: ShaderPass
   private glitchPass: ShaderPass // K Motion, Glitch: over the finished picture
   private glitchQuad: FullScreenQuad
-  private size = 512
+  private size = 512 // the side of the square K1N0 is framed in
+  private w = 512 // the canvas: that square, or the shape of the picture behind K1N0
+  private h = 512
+  private scenePass: RenderPass
+  private outPass: OutputPass
+  // a picture behind K1N0 (Image Wrap): the figure alone, smooth and over nothing, then the picture under it
+  private room: { soft: SoftScene; over: ShaderPass; under: ShaderPass; pic: HTMLCanvasElement | null; own: HTMLCanvasElement | null; tex: CanvasTexture | null; key: string; tint: Color; seen: number } | null = null
+  /** false: K1N0 and its shadow alone, in their place, for who puts them on the picture elsewhere */
+  showRoom = true
   private fog = new Fog(0xfbc500, 18, 40)
 
   // Built per design
@@ -191,6 +225,7 @@ export class KRenderer {
   private voxels: InstancedMesh | null = null
   private rain: InstancedMesh | null = null
   private disposables: { dispose(): void }[] = []
+  private films: { clip: Clip; draw: () => unknown; t: Texture; seen: number }[] = [] // a video worn by K1N0
   private ghosts: Mesh[] = [] // the Riso finish: the figure printed again, a little off register
 
   // The NFT's effects: uniforms shared by every material of the figure, updated per frame
@@ -202,8 +237,17 @@ export class KRenderer {
 
   // Await what a design needs before rendering it offscreen (exports, thumbnails)
   async prepare(d: KDesign) {
-    if (d.img) await loadImage(d.img.src).catch(() => undefined)
+    const clip = clipOf(d)
+    await Promise.all([
+      d.img && loadImage(d.img.src).catch(() => undefined),
+      clip && findClip(clip),
+      !clip && roomOf(d) && findFull(d.img!.src),
+      d.seven?.on === 'pics' && Promise.all(d.seven.pics.map(p => p && loadImage(p).catch(() => undefined))),
+      d.seven?.on === 'words' && this.letters(d.seven),
+    ])
   }
+  private ready = '' // the letters of this font are here
+  private letters(s: KSeven) { return fontsReady(s).then(() => { this.ready = s.font }) }
 
   // K Motion, Touch: state
   private touch: TouchOptions | null = null
@@ -226,6 +270,7 @@ export class KRenderer {
   private static cubeGeo: BufferGeometry
   private static voxelGeo: BufferGeometry
   private static thinGeo: BufferGeometry
+  private static wordGeo: BufferGeometry // a block whose picture is on its top only
 
   private o = new Object3D()
   private m = new Matrix4()
@@ -244,6 +289,11 @@ export class KRenderer {
     KRenderer.cubeGeo ??= new RoundedBoxGeometry(CUBE_SIZE[0], CUBE_SIZE[1], CUBE_SIZE[2], 4, 0.085)
     KRenderer.voxelGeo ??= new RoundedBoxGeometry(1, 1, 1, 2, 0.14)
     KRenderer.thinGeo ??= new BoxGeometry(1, 1, 1)
+    KRenderer.wordGeo ??= (() => {
+      const g = KRenderer.cubeGeo.clone(), uv = g.attributes.uv, face = uv.count / 6 // right, left, top, bottom, front, back
+      for (let i = 0; i < uv.count; i++) if (Math.floor(i / face) !== 2) uv.setXY(i, 0.01, 0.01) // the corner: the block's plain colour
+      return g
+    })()
 
     const scene = this.scene
     this.light()
@@ -284,7 +334,8 @@ export class KRenderer {
     scene.fog = this.fog
 
     this.composer = new EffectComposer(r)
-    this.composer.addPass(new RenderPass(scene, this.camera))
+    this.scenePass = new RenderPass(scene, this.camera)
+    this.composer.addPass(this.scenePass)
     this.bloom = new UnrealBloomPass(new Vector2(512, 512), 0, 0.55, 1.0) // threshold 1: only emissive parts glow
     // On a transparent canvas (background hidden, Aura, badges) the pass would lay an even veil over the
     // whole square: there the glow carries its own coverage instead (as bright as it is, in display values).
@@ -297,7 +348,8 @@ export class KRenderer {
     this.composer.addPass(this.bloom)
     this.fxPass = new ShaderPass(FX_SHADER)
     this.composer.addPass(this.fxPass)
-    this.composer.addPass(new OutputPass())
+    this.outPass = new OutputPass()
+    this.composer.addPass(this.outPass)
     this.glitchPass = new ShaderPass(GLITCH_SHADER)
     this.glitchPass.enabled = false
     this.composer.addPass(this.glitchPass)
@@ -305,32 +357,122 @@ export class KRenderer {
     this.setSize(512)
   }
 
-  setSize(px: number) {
-    this.size = Math.max(16, Math.round(px))
-    const sm = this.size > 700 ? 2048 : 1024 // small previews and thumbs do not need a 2K shadow map
+  /** the canvas in points: a square, or the frame of a picture behind K1N0 (frameOf) */
+  setSize(w: number, h = w) {
+    this.w = Math.max(16, Math.round(w))
+    this.h = Math.max(16, Math.round(h))
+    this.size = Math.min(this.w, this.h)
+    const sm = Math.max(this.w, this.h) > 700 ? 2048 : 1024 // small previews and thumbs do not need a 2K shadow map
     if (this.key.shadow.mapSize.x !== sm) {
       this.key.shadow.mapSize.set(sm, sm)
       this.key.shadow.map?.dispose()
       this.key.shadow.map = null
     }
-    this.renderer.setSize(this.size, this.size, false)
+    this.renderer.setSize(this.w, this.h, false)
     this.composer.setPixelRatio(1)
-    this.composer.setSize(this.size, this.size)
-    this.bloom.resolution.set(this.size, this.size)
-    this.fxPass.uniforms.uRes.value.set(this.size, this.size)
+    this.composer.setSize(this.w, this.h)
+    this.bloom.resolution.set(this.w, this.h)
+    this.fxPass.uniforms.uRes.value.set(this.w, this.h)
     this.artU.uPx.value = this.size / 100
-    this.artU.uRes.value.set(this.size, this.size)
+    this.artU.uRes.value.set(this.w, this.h)
+    this.camKey = ''
+  }
+
+  // ── A picture behind K1N0 ───────────────────────────────────
+  private openRoom(on: boolean) {
+    if (on === !!this.room) return
+    if (!on) {
+      const r = this.room!
+      for (const p of [r.soft, r.over, r.under]) { this.composer.removePass(p); p.dispose() }
+      r.tex?.dispose()
+      this.room = null
+      this.scenePass.enabled = this.outPass.enabled = true
+      this.camKey = ''
+      return
+    }
+    const soft = new SoftScene(this.scene, this.camera, this.w, this.h)
+    const over = new ShaderPass(FIGURE_OVER), under = new ShaderPass(ROOM_UNDER)
+    // scene, bloom, older effects, the figure in display colours, the glitch of K Motion, the picture under it all
+    this.composer.insertPass(soft, 0)
+    this.composer.insertPass(over, this.composer.passes.indexOf(this.glitchPass))
+    this.composer.addPass(under)
+    this.scenePass.enabled = this.outPass.enabled = false
+    this.room = { soft, over, under, pic: null, own: null, tex: null, key: '', tint: new Color(0x808080), seen: -1 }
+    this.camKey = ''
+  }
+
+  /** The picture at the size of the canvas: point for point when it is saved as large as it came */
+  private hangRoom(im: KImage, under: string) {
+    const room = this.room!
+    const clip = im.clip ? clipNow(im.clip) : null
+    if (im.clip && !clip) void findClip(im.clip).then(c => { if (c) this.onAsset?.() })
+    const from = clip ? clip.el : fullOf(im.src) ?? loadedImage(im.src)
+    if (!clip && !fullOf(im.src)) void findFull(im.src).then(c => { if (c) this.onAsset?.() })
+    if (!clip && !loadedImage(im.src)) loadImage(im.src).then(() => this.onAsset?.(), () => undefined)
+    const key = `${signOf(im.src)}|${clip?.id ?? ''}|${!!from}|${from instanceof HTMLCanvasElement}|${this.w}x${this.h}`
+    const moved = !!clip && clip.el.readyState >= 2 && clip.el.currentTime !== room.seen
+    if (key !== room.key || moved) {
+      const whole = from instanceof HTMLCanvasElement && from.width === this.w && from.height === this.h
+      // the visitor's own picture is only ever read: anything else is drawn on a canvas of ours
+      let c = whole ? (from as HTMLCanvasElement) : room.own
+      if (!whole) {
+        if (!c || c.width !== this.w || c.height !== this.h) { c = room.own = document.createElement('canvas'); c.width = this.w; c.height = this.h }
+        const g = c.getContext('2d')!
+        g.imageSmoothingQuality = 'high'
+        if (!clip) g.clearRect(0, 0, this.w, this.h)
+        if (from && !(clip && clip.el.readyState < 2)) g.drawImage(from, 0, 0, this.w, this.h)
+      }
+      if (clip) room.seen = clip.el.currentTime
+      if (key !== room.key) {
+        const s = document.createElement('canvas') // the light of the place, on the sides of the blocks: as the floor's colour does
+        s.width = s.height = 8
+        const g = s.getContext('2d', { willReadFrequently: true })!
+        g.fillStyle = under
+        g.fillRect(0, 0, 8, 8)
+        g.imageSmoothingQuality = 'high'
+        g.drawImage(c!, 0, 0, 8, 8)
+        const px = g.getImageData(0, 0, 8, 8).data, sum = [0, 0, 0], one = new Color()
+        for (let i = 0; i < px.length; i += 4) { one.setRGB(px[i] / 255, px[i + 1] / 255, px[i + 2] / 255, SRGBColorSpace); sum[0] += one.r; sum[1] += one.g; sum[2] += one.b }
+        room.tint.setRGB(sum[0] / 64, sum[1] / 64, sum[2] / 64)
+      }
+      if (!room.tex || room.pic !== c) {
+        room.tex?.dispose()
+        room.tex = new CanvasTexture(c!)
+        room.tex.colorSpace = NoColorSpace // its own numbers, as they are
+        room.tex.generateMipmaps = false
+        room.tex.minFilter = LinearFilter
+        room.pic = c
+      }
+      room.tex.needsUpdate = true
+      room.key = key
+    }
+    const u = room.under.uniforms
+    u.tRoom.value = room.tex
+    u.uUnder.value.set(...(under.match(/[0-9a-f]{2}/gi) ?? ['0', '0', '0']).map(v => parseInt(v, 16) / 255))
+    room.under.enabled = this.showRoom
   }
 
   /** The NFT's block effect and the K1N0's finish on one material of the figure (half = the block's half size) */
-  private artify(mat: Material, half: [number, number, number], fx: number, edge: Color) {
+  private artify(mat: Material, half: [number, number, number], fx: number, edge: Color, seed = 0) {
     const own = { uHalf: { value: new Vector3(...half) }, uFx: { value: fx }, uEdge: { value: edge } }
+    const stuff = this.built?.stuff
+    if (stuff && mat instanceof MeshStandardMaterial && !mat.transparent) {
+      const b = STUFF_BODY[stuff]
+      mat.roughness = b.roughness
+      mat.metalness = b.metalness
+      mat.envMap = this.scene.environment // its own, so that it can mirror more than the clay does
+      mat.envMapIntensity = b.mirror
+      if (stuff === 'bronze') { mat.color.copy(bronzeOf(mat.color)); mat.emissiveIntensity *= 0.4 }
+      Object.assign(own, { uStuff: { value: stuffNumber(stuff) }, uSeed: { value: new Vector3(seed * 3.7, seed * 1.9, seed * 5.3) } }) // no two blocks from the same piece
+    }
+    const solid = 'uStuff' in own
     mat.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, this.artU, own)
       sh.vertexShader = ART_VERT_HEAD + '\n' + sh.vertexShader.replace('#include <begin_vertex>', ART_VERT).replace('#include <worldpos_vertex>', ART_VERT_WP)
-      sh.fragmentShader = ART_FRAG_HEAD + '\n' + sh.fragmentShader.replace('#include <dithering_fragment>', ART_FRAG)
+      sh.fragmentShader = ART_FRAG_HEAD + '\n' + (solid ? STUFF_HEAD + '\n' : '') + sh.fragmentShader.replace('#include <dithering_fragment>', ART_FRAG)
+      if (solid) sh.fragmentShader = sh.fragmentShader.replace('#include <metalnessmap_fragment>', STUFF_FRAG)
     }
-    mat.customProgramCacheKey = () => 'k1n0-art'
+    mat.customProgramCacheKey = () => (solid ? 'k1n0-art-solid' : 'k1n0-art')
   }
 
   /** Riso: a flat copy of a block in the front-left colour, drawn behind it and shifted on the screen */
@@ -362,6 +504,7 @@ export class KRenderer {
     this.bars = []
     this.cubes = []
     this.ghosts = []
+    this.films = []
     this.edges = null
     this.voxels = null
     this.rain = null
@@ -430,16 +573,52 @@ export class KRenderer {
 
     // Image Wrap: the picture on the targeted parts (vector form). Print = one picture across
     // the K seen from above (its region is the targeted parts' footprint); tile = on every block.
-    const im = d.form === 'vector' && d.img ? d.img : null
+    const how = d.form === 'vector' ? wrapped(d) : null
+    const im = how === 'on' ? d.img : null
+    const clip = im?.clip ? clipNow(im.clip) : null
+    if (im?.clip && !clip) void findClip(im.clip).then(c => { if (c) this.onAsset?.() })
     const pic = im ? loadedImage(im.src) : null
     if (im && !pic) loadImage(im.src).then(() => this.onAsset?.(), () => undefined)
+    const seven = how === 'pics' || how === 'words' ? d.seven! : null
+    const base: readonly number[] = BASE_CUBES // the three colours of K1N0 stay: a picture dresses the others and the X
     const wants = (p: 'head' | 'body') => !!pic && (im!.target === 'all' || im!.target === p)
     const printBox = im ? (im.target === 'head' ? HEAD_BOX3D : im.target === 'body' ? BODY_BOX3D : FIG_BOX3D) : FIG_BOX3D
     let printTex: Texture | null = null
+    const duo: [string, string] = [d.body.fill.a, d.head.cubes[3]]
+    const films = new Map<string, Texture>()
     const imageTex = (o: KImage, w: number, h: number, under: string): Texture => {
-      const t = this.track(new CanvasTexture(composeImage(pic!, o, w, h, under, [d.body.fill.a, d.head.cubes[3]])))
+      if (clip) { // a video: smaller, one texture for all the blocks of a size, drawn again at every new frame
+        const k = Math.min(1, 640 / Math.max(w, h)), key = `${w}x${h}${under}`, had = films.get(key)
+        if (had) return had
+        const c = document.createElement('canvas')
+        const draw = () => composeImage(clip.el.readyState >= 2 ? clip.el : pic!, o, w * k, h * k, under, duo, c)
+        draw()
+        const t = this.track(new CanvasTexture(c))
+        t.colorSpace = SRGBColorSpace
+        t.generateMipmaps = false
+        t.minFilter = LinearFilter
+        films.set(key, t)
+        this.films.push({ clip, draw, t, seen: clip.el.currentTime })
+        return t
+      }
+      const t = this.track(new CanvasTexture(composeImage(pic!, o, w, h, under, duo)))
       t.colorSpace = SRGBColorSpace
       t.anisotropy = 4
+      return t
+    }
+    /** Five, Words: this block's own picture (on every face; across the X) or its own word (on its top) */
+    const ownTex = (i: number | 'x', block: string): Texture | null => {
+      const n = (PIC_PLACES as readonly (number | 'x')[]).indexOf(i), p = seven?.pics[n], w = i === 'x' ? '' : seven?.words[i]
+      let c: HTMLCanvasElement
+      if (how === 'words' && w?.trim()) c = drawWord(seven!, w, block, 512)
+      else if (how === 'pics' && p) {
+        const el = loadedImage(p)
+        if (!el) { loadImage(p).then(() => this.onAsset?.(), () => undefined); return null }
+        c = composeImage(el, { ...IMAGE_DEFAULT, ...seven!.frames[n], src: p, w: el.naturalWidth, h: el.naturalHeight }, 800, i === 'x' ? (800 * BODY_BOX3D.h) / BODY_BOX3D.w : 800, block)
+      } else return null
+      const t = this.track(new CanvasTexture(c))
+      t.colorSpace = SRGBColorSpace
+      t.anisotropy = 8
       return t
     }
     const imageMaterial = (part: 'head' | 'body', under: string, w = 1, h = 1): MeshStandardMaterial => {
@@ -487,17 +666,21 @@ export class KRenderer {
       this.voxels = mesh
       this.figure.add(mesh)
     } else {
+      let xTex: Texture | null = null // one picture across the two bars
       if (d.body.visible) {
         ;[BAR_ANGLE, -BAR_ANGLE].forEach((a, i) => {
           this.o.position.set(0, BAR_Y, z(0))
           this.o.rotation.set(0, a, 0)
           this.o.scale.set(1, 1, 1)
           this.o.updateMatrix()
-          const pictured = wants('body')
-          const { mat, textured } = pictured
+          const mine = d.body.line ? null : (xTex ??= ownTex('x', d.body.fill.kind === 'solid' ? d.body.fill.a : '#0f0d0a'))
+          const pictured = wants('body') || !!mine
+          const { mat, textured } = mine
+            ? { mat: this.track(new MeshStandardMaterial({ color: 0xffffff, roughness: 0.52, metalness: 0, map: mine })), textured: true }
+            : pictured
             ? { mat: imageMaterial('body', d.body.fill.kind === 'solid' ? d.body.fill.a : '#0f0d0a', BAR_SIZE[0], BAR_SIZE[2]), textured: im!.mode === 'print' }
             : this.partMaterial(d.body.fill, fin === 5 ? k1 : fin === 6 && d.body.fill.kind === 'solid' ? mixHex(d.body.fill.a, k2, 0.6) : null, d.body.line, glow, figBox)
-          const region = pictured ? printBox : figBox
+          const region = mine ? BODY_BOX3D : pictured ? printBox : figBox
           const geo = textured ? this.planarUV(KRenderer.barGeo, this.o.matrix, region) : KRenderer.barGeo
           const line = d.body.line && !pictured
           const mesh = new Mesh(geo, mat)
@@ -505,7 +688,7 @@ export class KRenderer {
           mesh.matrix.copy(this.o.matrix)
           mesh.userData = { part: 'body', base: this.o.matrix.clone(), i }
           if (!i) under(mesh)
-          this.artify(mat, [BAR_SIZE[0] / 2, BAR_SIZE[1] / 2, BAR_SIZE[2] / 2], art.fx[7] ?? 0, fin === 1 ? col(k2) : mat.color.clone())
+          this.artify(mat, [BAR_SIZE[0] / 2, BAR_SIZE[1] / 2, BAR_SIZE[2] / 2], art.fx[7] ?? 0, fin === 1 ? col(k2) : mat.color.clone(), 8 + i)
           if (fin === 12 && !line) this.ghost(mesh, k2) // a neon tube is glass: no solid print behind it
           mesh.castShadow = !line
           mesh.receiveShadow = true
@@ -522,19 +705,22 @@ export class KRenderer {
           this.o.updateMatrix()
           const own = d.head.useFill ? null : d.head.cubes[i]
           const colour = own && fin === 6 && ![3, 5, 6].includes(i) ? mixHex(own, k3, 0.6) : own
-          const pictured = wants('head')
-          const { mat, textured } = pictured
+          const mine = d.head.line ? null : ownTex(i, colour ?? (d.head.fill.kind === 'solid' ? d.head.fill.a : '#0f0d0a'))
+          const pictured = (wants('head') && base.includes(i)) || !!mine
+          const { mat, textured } = mine
+            ? { mat: this.track(new MeshStandardMaterial({ color: 0xffffff, roughness: 0.52, metalness: 0, map: mine })), textured: false }
+            : pictured
             ? { mat: imageMaterial('head', colour ?? (d.head.fill.kind === 'solid' ? d.head.fill.a : '#0f0d0a')), textured: im!.mode === 'print' }
             : this.partMaterial(d.head.fill, colour, d.head.line, glow, headBox)
           const region = pictured ? printBox : headBox
-          const geo = textured ? this.planarUV(KRenderer.cubeGeo, this.o.matrix, region) : KRenderer.cubeGeo
+          const geo = textured ? this.planarUV(KRenderer.cubeGeo, this.o.matrix, region) : mine && how === 'words' ? KRenderer.wordGeo : KRenderer.cubeGeo
           const line = d.head.line && !pictured
           const mesh = new Mesh(geo, mat)
           mesh.matrixAutoUpdate = false
           mesh.matrix.copy(this.o.matrix)
           mesh.userData = { part: 'head', base: this.o.matrix.clone(), i, row: h.level }
           const edge = own ?? (d.head.fill.kind === 'solid' ? d.head.fill.a : k1)
-          this.artify(mat, [CUBE_SIZE[0] / 2, CUBE_SIZE[1] / 2, CUBE_SIZE[2] / 2], art.fx[i] ?? 0, col(fin === 1 && dark(edge) ? k1 : edge))
+          this.artify(mat, [CUBE_SIZE[0] / 2, CUBE_SIZE[1] / 2, CUBE_SIZE[2] / 2], art.fx[i] ?? 0, col(fin === 1 && dark(edge) ? k1 : edge), i + 1)
           if (fin === 12 && !line) this.ghost(mesh, k2) // a neon tube is glass: no solid print behind it
           mesh.castShadow = !line
           mesh.receiveShadow = true
@@ -746,10 +932,19 @@ export class KRenderer {
 
   // ── Per frame ───────────────────────────────────────────────
   private camKey = ''
-  private placeCamera(c: Cam) {
-    const key = `${c.yaw}|${c.pitch}|${c.zoom}`
+  private placeCamera(c: Cam, room: KImage | null = null) {
+    const key = `${c.yaw}|${c.pitch}|${c.zoom}${room ? `|${room.kx}|${room.ky}|${room.ks}|${room.sun}` : ''}`
     if (key === this.camKey) return
     this.camKey = key
+    if (room) { // K1N0 in its square, the square anywhere on the picture: the same view, never cut at its edges
+      const q = room.ks * Math.min(this.w, this.h)
+      this.camera.setViewOffset(q, q, q / 2 - room.kx * this.w, q / 2 - room.ky * this.h, this.w, this.h)
+      this.artU.uPx.value = q / 100
+      c = { ...c, zoom: 1 }
+    } else if (this.camera.view?.enabled) { this.camera.clearViewOffset(); this.artU.uPx.value = this.size / 100 }
+    // in a photograph the light stays where it is while K1N0 is turned
+    const a = room ? ((c.yaw + room.sun) * Math.PI) / 180 : 0
+    this.key.position.set(-7 * Math.cos(a) - 4.9 * Math.sin(a), 18, 7 * Math.sin(a) - 4.9 * Math.cos(a))
     const yaw = (c.yaw * Math.PI) / 180
     const pitch = (c.pitch * Math.PI) / 180
     const r = DIST / (c.zoom || 1)
@@ -772,21 +967,29 @@ export class KRenderer {
   private keyWaiting = false
   private builtKey = ''
   private keyOf(d: KDesign): string {
-    const waiting = !!d.img && !loadedImage(d.img.src) // rebuild once the picture has decoded
+    // rebuild once a picture has decoded, a video has opened, the letters have come
+    const how = wrapped(d), s = d.seven
+    const waiting = (how === 'on' && (!loadedImage(d.img!.src) || (!!d.img!.clip && !clipNow(d.img!.clip)))) || (how === 'pics' && s!.pics.some(p => p && !loadedImage(p))) || (how === 'words' && this.ready !== s!.font)
+    if (how === 'words' && waiting) void this.letters(s!).then(() => this.onAsset?.())
     if (d === this.keyFor && waiting === this.keyWaiting && this.keyStr) return this.keyStr
     this.keyFor = d
     this.keyWaiting = waiting
-    const img = d.img ? { ...d.img, src: d.img.src.length + d.img.src.slice(-48), ok: !waiting } : 0
+    const img = how === 'on' ? { ...d.img, src: signOf(d.img!.src), ok: !waiting } : how === 'pics' ? [s!.pics.map(p => p && signOf(p) + !!loadedImage(p)), s!.frames] : how === 'words' ? [s!.words, s!.font, s!.ink, waiting] : 0
     const a = artOf(d)
-    this.keyStr = JSON.stringify([d.form, d.body, d.head, d.fx.glow, d.anim.loops.includes('rain') || a.bg === 5, d.form === 'pixel' ? d.grid : 0, img, a.fx, a.finish])
+    this.keyStr = JSON.stringify([d.form, d.body, d.head, d.fx.glow, d.anim.loops.includes('rain') || a.bg === 5, d.form === 'pixel' ? d.grid : 0, img, a.fx, a.finish, d.stuff ?? 0])
     return this.keyStr
   }
 
-  render(d: KDesign, t = 0, o: { selected?: PartId | null; cam?: Cam | null; glitch?: Glitch | null } = {}) {
+  render(d: KDesign, t = 0, o: { selected?: PartId | null; cam?: Cam | null; glitch?: Glitch | null; spot?: Partial<KImage> | null; levels?: ArrayLike<number> | null } = {}) {
     const bk = this.keyOf(d)
     if (bk !== this.builtKey || !this.built) { this.build(d); this.builtKey = bk }
     this.built = d
-    this.placeCamera(o.cam ?? d.cam ?? CAM_DEFAULT)
+    const behind = roomOf(d), room = behind && o.spot ? { ...behind, ...o.spot } : behind
+    this.openRoom(!!room)
+    if (room) this.hangRoom(room, d.bg.fill.a)
+    for (const f of this.films) if (f.clip.el.readyState >= 2 && f.clip.el.currentTime !== f.seen) { f.seen = f.clip.el.currentTime; f.draw(); f.t.needsUpdate = true }
+    this.placeCamera(o.cam ?? d.cam ?? CAM_DEFAULT, room)
+    const field = d.bg.visible && !room // the floor of K1N0: a picture takes its place
     const has = (l: KDesign['anim']['loops'][number]) => d.anim.loops.includes(l)
     const P = periodOf(d) > 0 ? periodOf(d) : 1
     const ph = (((t % P) + P) % P) / P
@@ -795,7 +998,7 @@ export class KRenderer {
 
     // Background / floor
     const scene = this.scene
-    if (!d.bg.visible) {
+    if (!field) {
       scene.background = null
       this.renderer.setClearColor(0x000000, 0)
       this.floor.visible = false
@@ -827,21 +1030,21 @@ export class KRenderer {
       }
       this.floor.visible = true
     }
-    const bgc = d.bg.visible ? col(d.bg.fill.a) : this.tmpC.setHex(0xfbc500)
+    const bgc = room ? this.tmpC.copy(this.room!.tint) : d.bg.visible ? col(d.bg.fill.a) : this.tmpC.setHex(0xfbc500)
     // Spotlight: the room is dark around the light on K1N0, the horizon too
-    if (d.bg.visible && art.bg === 11) { bgc.multiplyScalar(0.38); scene.background = bgc.clone() }
+    if (field && art.bg === 11) { bgc.multiplyScalar(0.38); scene.background = bgc.clone() }
     this.floorU.uBg.value = art.bg
     this.floorU.uK1.value.copy(col(d.head.cubes[3]))
     const L = col(d.bg.visible ? d.bg.fill.a : '#fbc500')
     this.floorU.uPat.value.setHex(0.2126 * L.r + 0.7152 * L.g + 0.0722 * L.b < 0.17 ? 0xffffff : 0x0f0d0a) // setHex already turns sRGB into linear
     this.hemi.groundColor.copy(bgc)
     this.fog.color.copy(bgc)
-    scene.fog = d.bg.visible ? this.fog : null // a transparent canvas has no horizon to fade into
+    scene.fog = field ? this.fog : null // a transparent canvas has no horizon to fade into
     // on a transparent canvas the shadow is plain black: a tinted shadow at low alpha comes out as a
     // yellow glow once the canvas is read back (premultiplied alpha)
-    if (d.bg.visible) this.catcher.material.color.copy(bgc).multiplyScalar(0.28)
+    if (field) this.catcher.material.color.copy(bgc).multiplyScalar(0.28)
     else this.catcher.material.color.setHex(0x000000)
-    this.catcher.material.opacity = art.finish === 3 ? 0.8 : 0.22 + d.fx.depth * 0.38
+    this.catcher.material.opacity = room ? room.shade * 0.72 : art.finish === 3 ? 0.8 : 0.22 + d.fx.depth * 0.38
 
     // Motion of the whole figure
     let lift = 0
@@ -872,6 +1075,10 @@ export class KRenderer {
       const jx = this.artMove(art.fx[i] ?? 0, ph, i)
       offs[i] += c.userData.row === 2 ? Math.max(jx[1], xm[1]) : jx[1]
       const to = this.cubeOff[i]
+      // K Motion, Sound: each block rises with its own part of the music, and lights up a little
+      const loud = o.levels?.[i] ?? 0
+      offs[i] += loud * 0.85
+      this.lit(c, loud, !!o.levels)
       offs[i] += Math.max(to.y, held - [0.1, 0.2, 0][c.userData.row as number])
       this.m.makeTranslation(to.x + jx[0], offs[i], to.z).multiply(c.userData.base as Matrix4)
       if (squash[i] !== 1) this.m.multiply(this.scaleM.makeScale(1, squash[i], 1))
@@ -944,7 +1151,7 @@ export class KRenderer {
     }
     const u = this.fxPass.uniforms
     // at most ~3 pixels across a head block, so the K keeps its shape
-    u.uPixel.value = d.fx.pixel > 0 ? Math.max(2, (this.size / 100) * (1 + d.fx.pixel * 2.6)) : art.finish === 7 ? Math.max(2, this.size / 50) : 0
+    u.uPixel.value = d.fx.pixel > 0 ? Math.max(2, this.artU.uPx.value * (1 + d.fx.pixel * 2.6)) : art.finish === 7 ? Math.max(2, this.artU.uPx.value * 2) : 0
     u.uGlitch.value = glitch
     u.uGrain.value = d.fx.grain
     u.uScan.value = d.fx.scan
@@ -956,11 +1163,27 @@ export class KRenderer {
     this.artU.uFin.value = art.finish
     this.artU.uLd.value.copy(this.key.position).normalize().transformDirection(this.camera.matrixWorldInverse)
     this.bloom.enabled = this.bloom.strength > 0.001
-    this.bloom.compositeMaterial.uniforms.uClear.value = d.bg.visible ? 0 : 1
-    this.bloom.blendMaterial.blending = d.bg.visible ? AdditiveBlending : CustomBlending
+    this.bloom.compositeMaterial.uniforms.uClear.value = field || room ? 0 : 1
+    this.bloom.blendMaterial.blending = field ? AdditiveBlending : CustomBlending
+    // over a picture the glow is laid apart (room-shader.ts): here it adds nothing
+    Object.assign(this.bloom.blendMaterial, room ? { blendSrc: ZeroFactor, blendDst: OneFactor } : { blendSrc: OneFactor, blendDst: OneFactor })
+    if (this.room) {
+      const v = this.room.over.uniforms
+      v.uGlow.value = this.bloom.enabled ? 1 : 0
+      v.tGlow.value = this.bloom.enabled ? this.bloom.renderTargetsHorizontal[0].texture : null
+    }
     this.fxPass.enabled = u.uPixel.value > 0 || glitch > 0 || d.fx.grain > 0 || d.fx.scan > 0 || u.uBand.value >= 0
     this.glitchPass.enabled = !!o.glitch && setGlitch(this.glitchPass.uniforms, o.glitch, d, ph, P)
     this.composer.render()
+  }
+
+  /** Sound: a block gives its own colour off as light, as loud as its part of the music (never a flash: bands.ts) */
+  private lit(c: Mesh, v: number, on: boolean) {
+    const m = c.material as MeshStandardMaterial, u = c.userData as { rest?: { e: Color; k: number } }
+    if (!on) { if (u.rest) { m.emissive.copy(u.rest.e); m.emissiveIntensity = u.rest.k; delete u.rest } return }
+    u.rest ??= { e: m.emissive.clone(), k: m.emissiveIntensity }
+    if (m.map) { if (m.emissiveMap !== m.map) { m.emissiveMap = m.map; m.needsUpdate = true } m.emissive.setHex(0xffffff) } else m.emissive.copy(m.color)
+    m.emissiveIntensity = Math.max(u.rest.k, v * 0.55)
   }
 
   /** The same glitch on a picture drawn elsewhere (the flat mark), left on this canvas; false: nothing to change now */
@@ -1000,6 +1223,13 @@ export class KRenderer {
     return 'bg'
   }
 
+  /** after a large picture: its memory goes back at once */
+  rest() {
+    this.showRoom = true
+    this.openRoom(false)
+    this.setSize(512)
+  }
+
   toBlob(type = 'image/png'): Promise<Blob> {
     return new Promise((res, rej) => this.canvas.toBlob(b => (b ? res(b) : rej(new Error('Export failed.'))), type))
   }
@@ -1031,11 +1261,12 @@ export class KRenderer {
   }
   // the browser took the GPU away (a phone does it to a page in the background) and gave it back: three.js brings
   // its own state back, not what was drawn into textures; then the owner draws again
-  private restored = () => { this.light(); this.onAsset?.() }
+  private restored = () => { this.light(); this.builtKey = ''; if (this.room) this.room.key = ''; this.onAsset?.() }
   get lost() { return this.renderer.getContext().isContextLost() }
 
   dispose() {
     this.canvas.removeEventListener('webglcontextrestored', this.restored)
+    this.openRoom(false)
     this.clearBuild()
     this.floor.material.map?.dispose()
     this.floor.geometry.dispose()
@@ -1078,7 +1309,8 @@ export function renderThumb(d: KDesign, size: number): Promise<string> {
   if (hit) return Promise.resolve(hit)
   return withShared(async r => {
     await r.prepare(d)
-    r.setSize(size)
+    const f = frameOf(d, size)
+    r.setSize(f.w, f.h)
     r.render(d, 0)
     const url = r.canvas.toDataURL('image/png')
     if (thumbCache.size > 80) thumbCache.clear()

@@ -2,13 +2,15 @@
 import Link from 'next/link'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { HEAD } from '@/lib/lab/base'
-import { artOf, cloneDesign, periodOf, PRESETS, remix, SPEED_PERIODS, type Fill, type KArtFx, type KDesign, type PartId } from '@/lib/lab/design'
-import { exportGlb, exportJson, exportPng, exportSvg, smallDevice } from '@/lib/lab/export'
-import { parseDesignText } from '@/lib/lab/validate'
+import { artOf, cloneDesign, periodOf, PRESETS, remix, roomOf, SPEED_PERIODS, type Fill, type KArtFx, type KDesign, type PartId } from '@/lib/lab/design'
+import { downloadBlob, exportGlb, exportJson, exportPng, exportSvg, slug, smallDevice } from '@/lib/lab/export'
+import { remixUrl } from '@/lib/lab/share'
+import { STUFFS, type Stuff } from '@/lib/lab/stuff'
+import { DESIGN_MAX, parseDesignText } from '@/lib/lab/validate'
 import { CAM_DEFAULT, isDefaultCam } from '@/lib/lab/orbit'
 import { useLab } from '@/lib/lab/store'
 import { useSession } from '@/lib/lab/session'
-import { KPreview, KThumb } from './KArt'
+import { KPreview, KThumb, stageOf } from './KArt'
 import { ColorPick, FillEditor, Group, PhoneTabs, Range, Section, Seg } from './controls'
 import K1N0Studio, { toK1N0 } from './K1N0Studio'
 import { BG_FX, FINISHES, HEAD_FX, lookFromDesign, mintCheck, MOTIONS, SPEEDS } from '@/lib/lab/onchain'
@@ -45,6 +47,7 @@ export default function KEditor() {
   const tab = tabs.some(t => t.value === picked) ? picked : 'layers'
   const [cube, setCube] = useState(3)
   const [pngSize, setPngSize] = useState(2048)
+  const [printed, setPrinted] = useState(100) // mm, the printed K1N0 from feet to head
   const [small, setSmall] = useState(false)
   useEffect(() => setSmall(smallDevice()), [])
   const [status, setStatus] = useState('')
@@ -67,7 +70,7 @@ export default function KEditor() {
   const onImport = async (f: File | undefined) => {
     setError('')
     if (!f) return
-    if (f.size > 2_800_000) { setError('File too large for a K1N0 design.'); return }
+    if (f.size > DESIGN_MAX) { setError('File too large for a K1N0 design.'); return }
     try {
       set(parseDesignText(await f.text()))
       setStatus(`Loaded “${f.name}”.`)
@@ -89,6 +92,13 @@ export default function KEditor() {
       setError(e instanceof Error ? e.message : 'Export failed.')
     }
   }
+
+  const print = (kind: 'stl' | '3mf') => run(kind === 'stl' ? 'STL' : '3MF', async () => {
+    const { solidsOf, toStl, to3mf } = await import('@/lib/lab/print3d')
+    const s = solidsOf(d, printed)
+    if (!s.length) throw new Error('Show the head or the body first: there is nothing to print.')
+    downloadBlob(kind === 'stl' ? new Blob([toStl(s)], { type: 'model/stl' }) : new Blob([to3mf(s, d.name)], { type: 'model/3mf' }), `${slug(d.name)}-${printed}mm.${kind}`)
+  })
 
   const visibleFor = (id: PartId) => d[id].visible
   const toMintMode = () => {
@@ -119,8 +129,8 @@ export default function KEditor() {
       </div>
 
       <div className="lab-tool__stagewrap">
-        <div className="lab-stage">
-          <KPreview design={d} uid="ke" selected={pixel ? null : part} onPick={pick} animate onCam={c => set(x => ({ ...x, cam: c }), 'cam')} />
+        <div className="lab-stage" {...stageOf(d)}>
+          <KPreview design={d} uid="ke" selected={pixel ? null : part} onPick={pick} animate onCam={c => set(x => ({ ...x, cam: c }), 'cam')} onSpot={s => set(x => (x.img ? { ...x, img: { ...x.img, ...s } } : x), 'cam')} />
         </div>
         <div className="lab-bar">
           <div className="lab-seg" role="group" aria-label="View">
@@ -189,7 +199,13 @@ export default function KEditor() {
 
         <Group id="layers" tab={tab}>
         <Section title={PARTS.find(p => p.id === part)!.name}>
-          {part === 'bg' && (
+          {part === 'bg' && roomOf(d) && (
+            <div className="lab-row">
+              <p className="lab-note" style={{ flex: '1 1 200px' }}>A picture is behind K1N0, in the place of its background: it comes from <Link href="/wrap?mode=behind">Image Wrap</Link>.</p>
+              <button type="button" className="lab-btn lab-btn--sm" onClick={() => patch(x => { x.img = null })}>Remove the picture</button>
+            </div>
+          )}
+          {part === 'bg' && !roomOf(d) && (
             <FillEditor k="bg" fill={d.bg.fill} onChange={(f, key) => patch(x => { x.bg.fill = f; x.bg.visible = true }, key)} />
           )}
 
@@ -240,7 +256,7 @@ export default function KEditor() {
         </Group>
 
         <Group id="look" tab={tab}>
-        <Section title="Look" aside={<button type="button" className="lab-btn lab-btn--sm lab-btn--ghost" onClick={() => patch(x => { x.art = undefined })} disabled={!d.art && !d.look}>All off</button>}>
+        <Section title="Look" aside={<button type="button" className="lab-btn lab-btn--sm lab-btn--ghost" onClick={() => patch(x => { x.art = undefined; x.stuff = null })} disabled={!d.art && !d.look && !d.stuff}>All off</button>}>
           <p className="lab-note"><Zt>Every effect, on any colour: one for the background and one for each block, a motion and a finish for the whole K1N0.</Zt></p>
           <div className="tv-fx">
             <label className="tv-fx__row">
@@ -271,7 +287,17 @@ export default function KEditor() {
                 {FINISHES.map((n, i) => <option key={n} value={i}>{n}</option>)}
               </select>
             </label>
+            {!pixel && (
+              <label className="tv-fx__row">
+                <span>Material</span>
+                <select value={d.stuff ?? ''} onChange={e => patch(x => { x.stuff = (e.target.value || null) as Stuff | null; if (x.stuff) x.view = '3d' })}>
+                  <option value="">Clay</option>
+                  {STUFFS.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
+                </select>
+              </label>
+            )}
           </div>
+          {d.stuff && <p className="lab-note">A material is for your own pictures, videos and models: solid, in 3D, every block in its own colour (bronze is one metal, dark or polished).{art.finish > 0 ? ' The finish goes over it: choose Clay there to see the material alone.' : ''}</p>}
           <Seg label="Speed" value={String(speed)} options={SPEEDS.map((n, i) => ({ value: String(i), label: n }))} onChange={v => patch(x => { x.anim.period = SPEED_PERIODS[Number(v)]; if (x.look) x.look.speed = Number(v) })} />
           <p className="lab-note">Recipes, extra loops and GIF or video export: <Link href="/animate">K Motion</Link>.</p>
         </Section>
@@ -305,6 +331,19 @@ export default function KEditor() {
         </Section>
         </Group>
 
+        {!pixel && (
+          <Group id="save" tab={tab}>
+          <Section title="3D print">
+            <Range label="Size, mm" min={50} max={250} step={5} value={printed} format={String} onChange={setPrinted} />
+            <div className="lab-row">
+              <button type="button" className="lab-btn" onClick={() => print('stl')}>STL</button>
+              <button type="button" className="lab-btn" onClick={() => print('3mf')}>3MF in colour</button>
+            </div>
+            <p className="lab-note"><Zt>{`K1N0 in one piece, ${printed} mm from the feet to the head, lying flat: no supports. STL is one colour, for any printer; 3MF keeps the colours of the blocks, for printers with more than one filament. CC0: print it, cast it, carve it.`}</Zt></p>
+          </Section>
+          </Group>
+        )}
+
         <Group id="save" tab={tab}>
         <Section title="Save & export">
           <div className="lab-row">
@@ -323,12 +362,17 @@ export default function KEditor() {
             <button type="button" className="lab-btn" onClick={() => run('GLB', () => exportGlb(d))} title="The 3D model, for AR and 3D apps">GLB 3D</button>
             <button type="button" className="lab-btn" onClick={() => run('SVG', () => exportSvg(d))} title="The flat vector version">SVG flat</button>
             <button type="button" className="lab-btn" onClick={() => run('JSON', () => exportJson(d))} title="Reload it later or share it">JSON</button>
+            {!pixel && <button type="button" className="lab-btn" onClick={() => run('Copy of the remix link', async () => {
+              const url = remixUrl(d)
+              if (!url) throw new Error('This K1N0 does not fit in a link: share its JSON.')
+              await navigator.clipboard.writeText(url).catch(() => { throw new Error('The link could not be copied in this browser.') })
+            })} title="A link that opens this K1N0 for the next person to go on from">Remix link</button>}
             <button type="button" className="lab-btn lab-btn--ghost" onClick={() => file.current?.click()}>Import JSON</button>
             <input ref={file} type="file" accept=".json,application/json" hidden onChange={e => onImport(e.target.files?.[0])} />
           </div>
           <p className="lab-status" aria-live="polite">{status}</p>
           {error && <p className="lab-error" role="alert">{error}</p>}
-          <p className="lab-note">PNG follows the view (3D or flat). Your design is saved in this browser.</p>
+          <p className="lab-note">PNG follows the view (3D or flat). Your design is saved in this browser. Remix link opens this K1N0 in front of anyone, to go on from{d.img || d.seven?.on ? ', without your pictures and words' : ''}.</p>
           {!chain ? <SoonLine /> : <div className="mcheck" data-state="free">
             <p className="mcheck__title"><i aria-hidden="true" /><span>An open remix is yours to export, not to reveal</span></p>
             <p className="lab-note"><Zt>To reveal it as a K1N0, switch to K1N0 mode: your colours move to the nearest of the 16, the X and the other blocks turn black, the view stays. The look keeps the effects of the background and the three coloured blocks, the motion, the finish and the speed; Lab effects, loops and effects on the X and the black blocks are left out (Undo brings them back).</Zt></p>

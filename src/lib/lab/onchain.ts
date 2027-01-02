@@ -3,7 +3,7 @@
 // background, centre block, front left and front right blocks; plus a look the holder can change
 // (an effect per colour, speed, 3D view).
 // Pure and dependency-free (type imports only), shared by the site and the contract tests.
-import { SPEED_PERIODS, type KDesign } from './design'
+import { SPEED_PERIODS, wrapped, type KDesign } from './design'
 
 // The supply: K1N0 #0 to #8362, 8,363 in all. #0 and #1 are the genesis, minted by the artist; every
 // other one, #2 to #8362 (8,361), is revealed from a K1N0 Pass.
@@ -160,7 +160,9 @@ export function mintCheck(d: KDesign): MintCheck {
   if (fx.glow || fx.glitch || fx.pixel || fx.grain || fx.scan || fx.depth) notMinted.push('Older Lab effects')
   if (d.anim.loops.length) notMinted.push('Extra loops')
   if (d.art && [0, 1, 2, 4, 7].some(i => d.art!.fx[i])) notMinted.push('Effects on the X and the black blocks')
-  if (d.img) notMinted.push('Picture')
+  const wears = wrapped(d)
+  if (wears) notMinted.push(wears === 'words' ? 'Words' : wears === 'pics' ? 'Pictures' : 'Picture')
+  if (d.stuff) notMinted.push('Material')
   return { colours, exact: !changes.length && !problems.length, changes, problems, notMinted }
 }
 
@@ -198,6 +200,8 @@ export function designFromColours(c: Colours, base: KDesign, look: Look = LOOK_D
     anim: { ...base.anim, loops: [] },
     cam: { yaw: look.yaw, pitch: look.pitch, zoom: look.zoom / 100 },
     img: null,
+    seven: null,
+    stuff: null,
     art: undefined, // in K1N0 mode the look holds the effects
     look: { ...look, fx: [...look.fx] as Look['fx'] }, // K1N0 mode
   }

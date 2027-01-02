@@ -1,9 +1,10 @@
 'use client'
 // One K design shared by every K.LAB tool (it carries across routes), with undo/redo
 // and a local save in this browser. Slider drags coalesce into one history step.
-import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react'
 import { cloneDesign, defaultDesign, type KDesign } from './design'
 import { parseDesign } from './validate'
+import { readRemix, REMIX_EVENT } from './share'
 import { coloursFrom, designFromColours, validColours } from './onchain'
 
 const KEY = 'klab:design:v1'
@@ -47,6 +48,8 @@ interface LabApi {
   canUndo: boolean
   canRedo: boolean
   reset: () => void
+  /** the design this browser kept has been read: what a link asks for can be done to it */
+  ready: boolean
 }
 
 const Ctx = createContext<LabApi | null>(null)
@@ -54,6 +57,7 @@ const Ctx = createContext<LabApi | null>(null)
 export function LabProvider({ children }: { children: ReactNode }) {
   const [h, dispatch] = useReducer(reducer, undefined, () => ({ past: [], present: defaultDesign(), future: [] }))
   const hydrated = useRef(false)
+  const [ready, setReady] = useState(false)
   const last = useRef<{ key: string; at: number } | null>(null)
   const present = useRef(h.present)
   present.current = h.present
@@ -78,7 +82,17 @@ export function LabProvider({ children }: { children: ReactNode }) {
         history.replaceState(null, '', window.location.pathname + window.location.search)
       } catch { /* not K1N0 colours: ignore */ }
     }
+    // a K1N0 somebody shared, to go on from (#r=…): it comes from anyone, so it is read as any file is
+    const shared = readRemix(window.location.hash)
+    if (shared) {
+      try {
+        dispatch({ type: 'set', design: parseDesign(shared), merge: false })
+        window.dispatchEvent(new Event(REMIX_EVENT))
+      } catch { /* not a K1N0: ignore */ }
+      history.replaceState(null, '', window.location.pathname + window.location.search)
+    }
     hydrated.current = true
+    setReady(true)
   }, [])
 
   useEffect(() => {
@@ -117,8 +131,8 @@ export function LabProvider({ children }: { children: ReactNode }) {
   }, [undo, redo])
 
   const api = useMemo<LabApi>(
-    () => ({ design: h.present, set, swap, undo, redo, canUndo: h.past.length > 0, canRedo: h.future.length > 0, reset }),
-    [h, set, swap, undo, redo, reset],
+    () => ({ design: h.present, set, swap, undo, redo, canUndo: h.past.length > 0, canRedo: h.future.length > 0, reset, ready }),
+    [h, set, swap, undo, redo, reset, ready],
   )
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>
 }

@@ -1,14 +1,16 @@
 'use client'
 import { useDeferredValue, useEffect, useRef, useState } from 'react'
-import { ANIM_LOOPS, artOf, moves, periodOf, SPEED_PERIODS, withArt, type AnimLoop, type KArtFx, type KDesign } from '@/lib/lab/design'
+import { ANIM_LOOPS, artOf, clipOf, frameOf, moves, periodOf, SPEED_PERIODS, withArt, type AnimLoop, type KArtFx, type KDesign } from '@/lib/lab/design'
 import { AMOUNTS, GLITCH_DEFAULT, GLITCHES, parseGlitch, peakOf, type Glitch, type GlitchKind } from '@/lib/lab/glitch'
 import { MOTIONS, SPEEDS } from '@/lib/lab/onchain'
 import { useSession } from '@/lib/lab/session'
 import { useLab } from '@/lib/lab/store'
 import { canvasToBlob, downloadBlob, exportJson, renderFrame, slug, stayAwake } from '@/lib/lab/export'
 import { exportVideo, videoSupport } from '@/lib/lab/video'
+import { wake } from '@/lib/lab/audio'
+import { allow, clipNow, findClip } from '@/lib/lab/clip'
 import { Group, PhoneTabs } from './controls'
-import { KPreview, useReducedMotion } from './KArt'
+import { KPreview, stageOf, useReducedMotion } from './KArt'
 import { CAM_DEFAULT, isDefaultCam } from '@/lib/lab/orbit'
 import { MintPanel } from './MintDialog'
 
@@ -45,8 +47,9 @@ function GlitchTiles({ design, glitch, onPick }: { design: KDesign; glitch: Glit
         const el = tiles.current[i]
         if (!alive || !el) return
         const ctx = el.getContext('2d')
+        const s = Math.min(c.width, c.height) // the middle of it, when K1N0 has a picture of another shape behind
         ctx?.clearRect(0, 0, 200, 200)
-        ctx?.drawImage(c, 0, 0)
+        ctx?.drawImage(c, (c.width - s) / 2, (c.height - s) / 2, s, s, 0, 0, 200, 200)
         await new Promise(r => setTimeout(r, 0))
       }
     }, 250)
@@ -96,6 +99,15 @@ export function AnimationBench({ glitches = false }: { glitches?: boolean }) {
   const [status, setStatus] = useState('')
   const [canVideo, setCanVideo] = useState(false)
   const [noGl, setNoGl] = useState(false) // the glitch is drawn by the graphics card, the flat mark is not
+  const [film, setFilm] = useState(false) // a video of Image Wrap plays in this design: it has its own length, and it is recorded while it plays
+  const clip = clipOf(design)
+  useEffect(() => {
+    if (!clip) { setFilm(false); return }
+    let alive = true
+    void findClip(clip).then(c => { if (alive) setFilm(!!c) })
+    return () => { alive = false }
+  }, [clip])
+  const stage = useRef<HTMLDivElement>(null)
   const abort = useRef<AbortController | null>(null)
   const cancelRef = useRef<HTMLButtonElement>(null)
   const lastAnnounced = useRef(-1)
@@ -169,8 +181,9 @@ export function AnimationBench({ glitches = false }: { glitches?: boolean }) {
     const frames = Math.max(2, Math.min(200, Math.round(period * fps)))
     const eff = frames / period
     const canvas = document.createElement('canvas')
+    const { w, h } = frameOf(design, gifSize)
     const bytes = await encodeGif({
-      width: gifSize, height: gifSize, frames, fps: eff, signal: ac.signal,
+      width: w, height: h, frames, fps: eff, signal: ac.signal,
       onProgress: p => announce(p, pct => `Encoding GIF… ${pct}%`),
       getFrame: async i => {
         await renderFrame(design, i / eff, gifSize, canvas, glitch)
@@ -178,17 +191,30 @@ export function AnimationBench({ glitches = false }: { glitches?: boolean }) {
         if (!ctx) throw new Error('Canvas is not available in this browser.')
         ctx.globalCompositeOperation = 'destination-over'
         ctx.fillStyle = '#0d0b08'
-        ctx.fillRect(0, 0, gifSize, gifSize)
+        ctx.fillRect(0, 0, w, h)
         ctx.globalCompositeOperation = 'source-over'
-        return ctx.getImageData(0, 0, gifSize, gifSize).data
+        return ctx.getImageData(0, 0, w, h).data
       },
     })
     const blob = new Blob([bytes as BlobPart], { type: 'image/gif' })
     const did = downloadBlob(blob, `${file}.gif`)
-    setStatus(`GIF ${did}: ${gifSize} px, ${(blob.size / 1e6).toFixed(1)} MB.${blob.size > 5e6 ? ' X on a phone takes GIFs up to 5 MB: choose 720px, or the video.' : ''}`)
+    setStatus(`GIF ${did}: ${w === h ? gifSize : `${w} × ${h}`} px, ${(blob.size / 1e6).toFixed(1)} MB.${blob.size > 5e6 ? ' X on a phone takes GIFs up to 5 MB: choose 720px, or the video.' : ''}`)
   })
 
   const exportVid = () => guard('video', 'Preparing video', async ac => {
+    if (film) {
+      allow(clip) // these two while the finger is on the page
+      void wake()
+      const { recordLive, secondsOf } = await import('@/lib/lab/record')
+      const { soundOf } = await import('@/lib/lab/sound')
+      const c = clipNow(clip!)!, buffer = await soundOf(c)
+      const out = await recordLive(design, {
+        seconds: secondsOf(design), sound: buffer ? { buffer, from: design.img?.from ?? 0 } : null, glitch, stage: stage.current, signal: ac.signal,
+        onProgress: p => announce(p, pct => `Recording video… ${pct}%`),
+      })
+      setStatus(`Video ${downloadBlob(out.blob, `${file}.${out.ext}`)}: as long as your clip, ${(out.blob.size / 1e6).toFixed(1)} MB.`)
+      return
+    }
     const { blob, ext } = await exportVideo(design, {
       signal: ac.signal,
       glitch,
@@ -215,14 +241,16 @@ export function AnimationBench({ glitches = false }: { glitches?: boolean }) {
   return (
     <>
       <div className="lab-tool__stagewrap ab-stagewrap">
-        <div className="lab-stage">
+        <div ref={stage} className="lab-stage" {...stageOf(design)}>
           {/* one preview (one WebGL context): live while playing, the scrubbed frame when paused */}
           <KPreview
             design={design}
             uid="ab"
             animate
+            paused={film && busy === 'video'}
             forceMotion={showLive}
             onCam={c => set(d => ({ ...d, cam: c }), 'cam')}
+            onSpot={s => set(d => (d.img ? { ...d, img: { ...d.img, ...s } } : d), 'cam')}
             time={showLive ? undefined : t}
             glitch={glitch}
             label={showLive ? `${design.name}, animated` : `${design.name}, paused at ${t.toFixed(2)} seconds`}
@@ -329,7 +357,7 @@ export function AnimationBench({ glitches = false }: { glitches?: boolean }) {
             </div>
           </div>
           <div className="ab-export">
-            <button type="button" className="lab-btn lab-btn--primary" disabled={!live || none} aria-disabled={!!busy} onClick={() => { if (!busy) exportGif() }}>GIF</button>
+            <button type="button" className="lab-btn lab-btn--primary" disabled={!live || none || film} aria-disabled={!!busy} onClick={() => { if (!busy) exportGif() }}>GIF</button>
             {canVideo && <button type="button" className="lab-btn" disabled={!live || none} aria-disabled={!!busy} onClick={() => { if (!busy) exportVid() }}>Video</button>}
             <button type="button" className="lab-btn" disabled={none} aria-disabled={!!busy} onClick={() => { if (!busy) exportStill() }}>PNG still</button>
             <button type="button" className="lab-btn" aria-disabled={!!busy} onClick={() => { if (busy) return; exportJson(design); setStatus('JSON saved.') }}>JSON</button>
@@ -337,7 +365,7 @@ export function AnimationBench({ glitches = false }: { glitches?: boolean }) {
           </div>
           {busy && busy !== 'png' && <div className="ab-progress" role="progressbar" aria-label={busy === 'gif' ? 'GIF export' : 'Video export'} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}><span style={{ width: `${Math.round(progress * 100)}%` }} /></div>}
           <p className="lab-status" role="status">{status}</p>
-          <p className="lab-note">{!live ? 'Pick a motion or a recipe to export a GIF or a video.' : 'GIF and video are one seamless loop; video plays it twice.'} {glitch ? 'The PNG is the glitch at its strongest: pause and move the bar for another moment.' : 'The PNG uses the scrubber position.'}</p>
+          <p className="lab-note">{film ? 'Your clip plays in this design: the video is recorded while it plays, as long as the clip. A GIF is for a picture.' : !live ? 'Pick a motion or a recipe to export a GIF or a video.' : 'GIF and video are one seamless loop; video plays it twice.'} {glitch ? 'The PNG is the glitch at its strongest: pause and move the bar for another moment.' : 'The PNG uses the scrubber position.'}</p>
           <MintPanel />
         </section>
       </div>

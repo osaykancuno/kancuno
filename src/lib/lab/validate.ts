@@ -1,7 +1,9 @@
 // Imported K design JSON is untrusted: rebuild a clean design from the defaults,
 // copying only known fields with checked types, clamped numbers and #rrggbb colours.
 import { clampCam } from './orbit'
-import { IMAGE_DEFAULT, isImageSrc } from './image'
+import { IMAGE_DEFAULT, isImageSrc, KS_MAX, KS_MIN } from './image'
+import { parseSeven } from './seven'
+import { STUFFS } from './stuff'
 import { ANIM_LOOPS, defaultDesign, GRID_SIZES, presetGrid, type AnimLoop, type Fill, type KDesign, type PartStyle, type PatternKind } from './design'
 
 const HEX = /^#[0-9a-fA-F]{6}$/
@@ -90,8 +92,18 @@ export function parseDesign(input: unknown): KDesign {
       contrast: num(m.contrast, 0, -1, 1),
       sat: num(m.sat, 1, 0, 2),
       palette: m.palette === 'brand' || m.palette === 'duo' ? m.palette : 'off',
+      back: bool(m.back, false),
+      kx: num(m.kx, D.kx, 0, 1),
+      ky: num(m.ky, D.ky, 0, 1),
+      ks: num(m.ks, D.ks, KS_MIN, KS_MAX),
+      shade: num(m.shade, D.shade, 0, 1),
+      sun: num(m.sun, 0, -180, 180),
     }
+    if (typeof m.clip === 'string' && /^[a-z0-9]{6,24}$/.test(m.clip)) { d.img.clip = m.clip; d.img.from = num(m.from, 0, 0, 36_000) }
+    if (!(d.img.w > 0 && d.img.h > 0)) d.img.back = false // a room needs its size
   }
+  d.seven = parseSeven(input.seven)
+  d.stuff = STUFFS.find(x => x.value === input.stuff)?.value ?? null
   if (isObj(input.cam)) {
     const c = input.cam
     d.cam = clampCam({ yaw: num(c.yaw, d.cam.yaw, -360, 360), pitch: num(c.pitch, d.cam.pitch, 0, 90), zoom: num(c.zoom, d.cam.zoom, 0.1, 5) })
@@ -118,8 +130,10 @@ export function parseDesign(input: unknown): KDesign {
   return d
 }
 
+/** the largest design file: one picture and seven small ones */
+export const DESIGN_MAX = 4_200_000
 export function parseDesignText(text: string): KDesign {
-  if (text.length > 2_800_000) throw new Error('File too large for a K design.')
+  if (text.length > DESIGN_MAX) throw new Error('File too large for a K design.')
   let data: unknown
   try {
     data = JSON.parse(text)

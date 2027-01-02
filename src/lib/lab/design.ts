@@ -3,6 +3,8 @@ import { BRAND, CANVAS, FIGURE_BOX, HEAD_DEFAULT, K1N0_PALETTE, onBar } from './
 import { CAM_DEFAULT, type Cam } from './orbit'
 import type { KImage } from './image'
 import type { Look } from './onchain'
+import type { KSeven } from './seven'
+import type { Stuff } from './stuff'
 
 
 export type PatternKind = 'stripes' | 'dots' | 'checker' | 'scan' | 'grid'
@@ -42,7 +44,9 @@ export interface KDesign {
   grid: { size: number; gap: number; cells: string[] } // Pixel Forge: size*size cells, '' = empty
   anim: { loops: AnimLoop[]; period: number } // K Motion, period in seconds
   cam: Cam // 3D view: where the visitor turned the K to (exports keep it)
-  img: KImage | null // Image Wrap: a picture printed on the 3D K (vector form only)
+  img: KImage | null // Image Wrap: a picture printed on the 3D K (vector form only), or the room behind it
+  seven?: KSeven | null // Image Wrap: a picture or a word of its own on each block of the head
+  stuff?: Stuff | null // K Editor: what the figure is made of, in the Lab only (stuff.ts); absent: clay
   /** The effects of the NFT (renderer update 5) in the Lab's own engine, for any colours: a background
    *  effect (BG_FX), an effect per block (HEAD_FX: the 7 head squares, then the X), a motion of the whole
    *  K1N0 (MOTIONS) and a finish (FINISHES). The speed is anim.period. Absent: all off. */
@@ -72,10 +76,26 @@ export function withArt(d: KDesign, fn: (a: KArtFx) => void): KDesign {
   if (d.look) return { ...d, look: { ...d.look, fx: [a.bg, a.fx[3], a.fx[5], a.fx[6]] as Look['fx'], motion: a.motion, finish: a.finish } }
   return { ...d, art: a }
 }
+/** What Image Wrap does to a design: one thing at a time. K1N0 wears a picture, or stands in front of it, or its seven
+ *  blocks have one each, or a word each. Everything that draws or saves asks here. */
+export type Wrapped = 'on' | 'back' | 'pics' | 'words' | null
+export const wrapped = (d: KDesign): Wrapped => d.seven?.on ?? (d.img ? (d.img.back ? 'back' : 'on') : null)
+/** The picture behind K1N0, where there is one: only the 3D view has a room */
+export const roomOf = (d: KDesign): KImage | null => (d.view === '3d' && wrapped(d) === 'back' ? d.img : null)
+/** The short video a design plays, worn or behind */
+export const clipOf = (d: KDesign): string | null => (d.view === '3d' && !d.seven?.on && (d.img?.back || d.form === 'vector') ? d.img?.clip ?? null : null)
+/** Width against height of what a design draws: a square, or the shape of the picture behind it */
+export const shapeOf = (d: KDesign): number => { const r = roomOf(d); return r && r.w > 0 && r.h > 0 ? r.w / r.h : 1 }
+/** The same in points, its longest side `long`; even numbers for a video */
+export function frameOf(d: KDesign, long: number, even = false): { w: number; h: number } {
+  const a = shapeOf(d), n = (v: number) => (even ? 2 * Math.max(8, Math.round(v / 2)) : Math.max(1, Math.round(v)))
+  return a >= 1 ? { w: n(long), h: n(long / a) } : { w: n(long * a), h: n(long) }
+}
+
 /** Does anything of the NFT's effects move (so the preview must animate)? */
 const artMoves = (a: KArtFx | undefined) => !!a && (a.motion > 0 || [2, 5, 12].includes(a.bg) || a.fx.some(v => [2, 3, 4, 5, 7, 8].includes(v)))
 /** Does the design move at all (the Lab's loops or the NFT's effects)? */
-export const moves = (d: KDesign) => d.anim.loops.length > 0 || artMoves(artOf(d))
+export const moves = (d: KDesign) => d.anim.loops.length > 0 || artMoves(artOf(d)) || !!clipOf(d)
 
 export const GRID_SIZES = [24, 32, 48, 64] as const
 // Head pitch in cells per grid size (even, so the brick offset is a whole cell)
@@ -285,6 +305,7 @@ export const cloneDesign = (d: KDesign): KDesign => ({
   anim: { ...d.anim, loops: d.anim.loops.slice() },
   cam: { ...(d.cam ?? CAM_DEFAULT) },
   img: d.img ? { ...d.img } : null,
+  seven: d.seven ? { ...d.seven, pics: d.seven.pics.slice(), frames: d.seven.frames.map(f => ({ ...f })), words: d.seven.words.slice() } : null,
   art: d.art ? { ...d.art, fx: d.art.fx.slice() } : undefined,
   look: d.look ? { ...d.look, fx: [...d.look.fx] as Look['fx'] } : null,
 })

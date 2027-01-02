@@ -575,9 +575,6 @@ export class LabStage {
     ;[this.mats.centre, this.mats.f1, this.mats.f2].forEach((m, i) => {
       this.shown[i + 1].lerp(this._c.set(K1N0[this.colours[i + 1]]), live ? fast : 1)
       m.color.copy(this.shown[i + 1])
-      // Image Wrap dresses the whole K1N0, its coloured blocks too
-      if ((m.map !== null) !== wrapped) { m.map = wrapped ? this.stripeTex : null; m.needsUpdate = true }
-      if (wrapped) m.color.set(0xffffff)
     })
     // echo: the three coloured blocks light one after another
     ;[this.mats.centre, this.mats.f1, this.mats.f2].forEach((m, i) => {

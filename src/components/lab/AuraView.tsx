@@ -27,7 +27,7 @@ const DEFAULT: Opts = { mode: 'pfp', corner: 'br', size: 0.4, plate: 'disc', rin
 const PREVIEW = 640
 
 /** The design as a badge: same K1N0, no background (the plate and ring take its colour instead) */
-const badgeOf = (d: KDesign): KDesign => ({ ...d, bg: { ...d.bg, visible: false } })
+const badgeOf = (d: KDesign): KDesign => ({ ...d, bg: { ...d.bg, visible: false }, img: d.img?.back ? null : d.img }) // a picture behind it (Image Wrap) stays there
 /** The badge cut to what is drawn, centred on a square: K1N0 then fills the plate. Uniform scale only. */
 function trim(c: HTMLCanvasElement): HTMLCanvasElement {
   const g = c.getContext('2d', { willReadFrequently: true })

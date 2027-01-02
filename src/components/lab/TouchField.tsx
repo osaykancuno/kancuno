@@ -1,15 +1,15 @@
 'use client'
 // The Touch side of K Motion (KMotion.tsx): move the pointer over the 3D K and the blocks make way, with the
 // home page's physics. Tune the effect, then record a clip or save a still.
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLab } from '@/lib/lab/store'
-import { moves } from '@/lib/lab/design'
+import { moves, roomOf } from '@/lib/lab/design'
 import { downloadBlob, slug } from '@/lib/lab/export'
 import { HIDDEN, refuse, videoSupport } from '@/lib/lab/video'
 import type { KRenderer, TouchMode, TouchOptions } from '@/lib/lab/k3d'
 import { attachOrbit, CAM_DEFAULT, camEq, isDefaultCam, keyCam, type Cam, type Orbit } from '@/lib/lab/orbit'
 import { Group, PhoneTabs, Range, Section, Seg } from './controls'
-import { useReducedMotion } from './KArt'
+import { stageOf, useClip, useReducedMotion } from './KArt'
 import { MintPanel } from './MintDialog'
 import { Zt } from './Zt'
 
@@ -48,7 +48,8 @@ function load(): TouchOptions {
 }
 
 export default function TouchField() {
-  const { design, set: setDesign } = useLab()
+  const { design: kept, set: setDesign } = useLab()
+  const design = useMemo(() => (kept.view === '3d' ? kept : { ...kept, view: '3d' as const }), [kept]) // Touch is always the clay
   const reduce = useReducedMotion()
   const canvas = useRef<HTMLCanvasElement>(null)
   const r = useRef<KRenderer | null>(null)
@@ -70,6 +71,7 @@ export default function TouchField() {
   // the store's view arrived (our commit, undo, another tool): drop the dragged one
   useEffect(() => { live.current.cam = null; live.current.dirty = true }, [design.cam])
 
+  useClip(design, ready && !reduce) // a video of Image Wrap, worn or behind
   const gone = useRef(false)
   useEffect(() => { gone.current = false; return () => { gone.current = true } }, [])
 
@@ -87,7 +89,10 @@ export default function TouchField() {
       k.setTouch(live.current.opts)
       const fit = () => {
         const el = canvas.current
-        if (el) k.setSize(2 * Math.round(Math.min(800, ((el.clientWidth || 512) * Math.min(window.devicePixelRatio || 1, 1.75)) / 2))) // even: an MP4 wants it
+        if (el) { // even: an MP4 wants it
+          const w = el.clientWidth || 512, h = roomOf(live.current.design) ? el.clientHeight || w : w, px = Math.min(1600 / Math.max(w, h), window.devicePixelRatio || 1, 1.75)
+          k.setSize(2 * Math.round((w * px) / 2), 2 * Math.round((h * px) / 2))
+        }
         live.current.dirty = true
       }
       ro = new ResizeObserver(fit)
@@ -206,7 +211,7 @@ export default function TouchField() {
   return (
     <>
       <div className="lab-tool__stagewrap">
-        <div className="lab-stage" style={{ background: design.bg.visible ? design.bg.fill.a : undefined }}>
+        <div className="lab-stage" {...stageOf(design)} style={{ ...stageOf(design).style, background: design.bg.visible && !roomOf(design) ? design.bg.fill.a : undefined }}>
           {failed ? (
             <p className="lab-note" style={{ padding: 24 }}>K Motion could not start: it needs WebGL. Reload the page, or try another browser.</p>
           ) : (

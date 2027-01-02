@@ -9,7 +9,7 @@ import {
   BG_FX, cleanName, FINISHES, MOTIONS, isDefaultName, lookFromDesign, coloursFromDesign, dataHex, designFromColours, fixColours, HEAD_FX, INK, K1N0, NAMES, SLOTS, SPEEDS, validColours, type Colours, type Look,
 } from '@/lib/lab/onchain'
 import { exportJson, exportPng } from '@/lib/lab/export'
-import { parseDesignText } from '@/lib/lab/validate'
+import { DESIGN_MAX, parseDesignText } from '@/lib/lab/validate'
 import { useLab } from '@/lib/lab/store'
 import K1N0Piece from './K1N0Piece'
 import { KThumb } from './KArt'
@@ -83,7 +83,7 @@ export default function K1N0Studio({ onFree }: { onFree: () => void }) {
   const onImport = async (f: File | undefined) => {
     setError('')
     if (!f) return
-    if (f.size > 2_800_000) { setError('File too large for a K1N0 design.'); return }
+    if (f.size > DESIGN_MAX) { setError('File too large for a K1N0 design.'); return }
     try { set(parseDesignText(await f.text())); setStatus(`Loaded “${f.name}”.`) } catch (e) { setError(e instanceof Error ? e.message : 'Could not read this file.') } finally { if (file.current) file.current.value = '' }
   }
 

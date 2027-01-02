@@ -49,7 +49,7 @@ export interface OrbitOptions {
   // Which presses start an orbit; `count` is the number of pointers down, this one included
   accept?: (e: PointerEvent, count: number) => boolean
   tap?: (e: PointerEvent) => void // a press that did not move (e.g. picking a part)
-  wheel?: boolean // wheel zoom (tools only: on the landing the wheel scrolls the page)
+  wheel?: boolean | (() => boolean) // wheel zoom (tools only: on the landing the wheel scrolls the page)
 }
 
 export interface Orbit {
@@ -126,7 +126,7 @@ export function attachOrbit(el: HTMLElement, o: OrbitOptions): Orbit {
   }
 
   const wheel = (e: WheelEvent) => {
-    if (!o.wheel) return
+    if (typeof o.wheel === 'function' ? !o.wheel() : !o.wheel) return
     e.preventDefault()
     const base = wheelCam ?? o.get()
     wheelCam = clampCam({ ...base, zoom: base.zoom * Math.exp(-e.deltaY * 0.0015) })
@@ -135,7 +135,7 @@ export function attachOrbit(el: HTMLElement, o: OrbitOptions): Orbit {
     wheelTimer = window.setTimeout(() => { if (wheelCam) o.commit(wheelCam); wheelCam = null }, 220)
   }
 
-  const dbl = () => { o.preview({ ...CAM_DEFAULT }); o.commit({ ...CAM_DEFAULT }) }
+  const dbl = (e: MouseEvent) => { if (o.accept && !o.accept(e as PointerEvent, 1)) return; o.preview({ ...CAM_DEFAULT }); o.commit({ ...CAM_DEFAULT }) }
   const menu = (e: Event) => { if (cur || o.accept) e.preventDefault() } // right-drag orbits where allowed
 
   el.addEventListener('pointerdown', down)
@@ -157,5 +157,73 @@ export function attachOrbit(el: HTMLElement, o: OrbitOptions): Orbit {
       el.removeEventListener('dblclick', dbl)
       el.removeEventListener('contextmenu', menu)
     },
+  }
+}
+
+/** One finger that carries something: Image Wrap, K1N0 in the picture behind it. A second finger lets go (the orbit takes it) */
+export function attachDrag(el: HTMLElement, o: { accept: (e: PointerEvent) => boolean; move: (dx: number, dy: number) => void; end: () => void }): () => void {
+  let id = -1, x = 0, y = 0, moved = false, far = 0
+  const stop = () => { if (id < 0) return; id = -1; if (moved) o.end() }
+  const down = (e: PointerEvent) => {
+    if (id >= 0) { id = -1; return } // a second finger: the orbit goes on from here, and ends it
+    if (!e.isPrimary || !o.accept(e)) return
+    id = e.pointerId; x = e.clientX; y = e.clientY; moved = false; far = 0
+    try { el.setPointerCapture(id) } catch { /* pointer already gone */ }
+  }
+  const move = (e: PointerEvent) => {
+    if (e.pointerId !== id) return
+    const dx = e.clientX - x, dy = e.clientY - y
+    far += Math.hypot(dx, dy)
+    if (!moved && far < 4) return
+    moved = true
+    x = e.clientX; y = e.clientY
+    o.move(dx, dy)
+  }
+  const up = (e: PointerEvent) => { if (e.pointerId === id) stop() }
+  const on = [['pointerdown', down], ['pointermove', move], ['pointerup', up], ['pointercancel', up]] as const
+  for (const [n, f] of on) el.addEventListener(n, f)
+  return () => { for (const [n, f] of on) el.removeEventListener(n, f) }
+}
+
+/** What lies under the fingers, carried and sized by them: Image Wrap, the picture K1N0 wears. One finger moves it, two
+ *  (or the wheel) size it too. dx, dy: parts of the element's width; k: how much larger */
+export function attachGrip(el: HTMLElement, o: { accept: (e: MouseEvent) => boolean; change: (dx: number, dy: number, k: number) => void }): () => void {
+  const pts = new Map<number, { x: number; y: number }>()
+  let far = 0, sum = { dx: 0, dy: 0, k: 1 }, raf = 0
+  // as often as the screen: every change dresses K1N0 again
+  const tell = (dx: number, dy: number, k: number) => {
+    sum = { dx: sum.dx + dx, dy: sum.dy + dy, k: sum.k * k }
+    raf ||= requestAnimationFrame(() => { raf = 0; const s = sum; sum = { dx: 0, dy: 0, k: 1 }; o.change(s.dx, s.dy, s.k) })
+  }
+  const two = () => { const [a, b] = [...pts.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y) } }
+  const down = (e: PointerEvent) => {
+    if (pts.size >= 2 || (!pts.size && !o.accept(e))) return
+    if (!pts.size) far = 0
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY })
+    try { el.setPointerCapture(e.pointerId) } catch { /* pointer already gone */ }
+  }
+  const move = (e: PointerEvent) => {
+    const p = pts.get(e.pointerId), w = el.clientWidth || 1
+    if (!p) return
+    const was = pts.size === 2 ? two() : null, dx = e.clientX - p.x, dy = e.clientY - p.y
+    far += Math.hypot(dx, dy)
+    if (!was && far < 4) return // a tap is not a move
+    p.x = e.clientX; p.y = e.clientY
+    if (was) { const now = two(); tell((now.x - was.x) / w, (now.y - was.y) / w, was.d > 8 ? now.d / was.d : 1) } else tell(dx / w, dy / w, 1)
+  }
+  const up = (e: PointerEvent) => { pts.delete(e.pointerId) }
+  const wheel = (e: WheelEvent) => { if (!o.accept(e)) return; e.preventDefault(); tell(0, 0, Math.exp(-e.deltaY * 0.0012)) }
+  el.addEventListener('pointerdown', down)
+  el.addEventListener('pointermove', move)
+  el.addEventListener('pointerup', up)
+  el.addEventListener('pointercancel', up)
+  el.addEventListener('wheel', wheel, { passive: false })
+  return () => {
+    cancelAnimationFrame(raf)
+    el.removeEventListener('pointerdown', down)
+    el.removeEventListener('pointermove', move)
+    el.removeEventListener('pointerup', up)
+    el.removeEventListener('pointercancel', up)
+    el.removeEventListener('wheel', wheel)
   }
 }

@@ -350,7 +350,7 @@ html[data-lab-sheet], html[data-lab-sheet] body { overflow: hidden; }
 }
 .lab-btn:hover { border-color: var(--lab-text); }
 .lab-btn:active { transform: translateY(1px); }
-.lab-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.lab-btn:disabled, .lab-btn[aria-disabled='true'] { opacity: 0.4; cursor: not-allowed; }
 /* The mint while it is paused: a clear "Coming soon", readable, not a broken button */
 .lab-btn.lab-btn--soon:disabled { opacity: 0.72; cursor: default; }
 .lab-btn--primary { background: var(--k-yellow); color: var(--k-ink); border-color: var(--k-yellow); }
@@ -410,7 +410,13 @@ html[data-lab-sheet], html[data-lab-sheet] body { overflow: hidden; }
   background:
     repeating-conic-gradient(#221e18 0 25%, #1a1712 0 50%) 0 0 / 20px 20px;
 }
+/* a picture behind K1N0 (Image Wrap): the stage has its shape (--shape, width against height) */
+.lab-stage[data-room] { width: min(100%, calc((100svh - 220px) * var(--shape))); min-width: 0; aspect-ratio: var(--shape); background: #0d0b08; }
 .lab-art { position: relative; width: 100%; height: 100%; }
+.lab-art[data-room] { display: grid; place-items: center; overflow: hidden; }
+/* what is being recorded, in the place of the preview (record.ts) */
+.lab-rec { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #0d0b08; z-index: 1; }
+.lab-stage__note { position: absolute; left: 12px; top: 12px; z-index: 2; padding: 4px 8px; font-family: var(--font-mono); font-size: 12px; color: #fff6dc; background: rgba(15, 13, 10, 0.78); border-radius: var(--lab-r); pointer-events: none; }
 .lab-art__flat, .lab-art__3d { display: block; width: 100%; height: 100%; }
 .lab-art__flat svg { display: block; width: 100%; height: 100%; }
 .lab-art [data-part] { cursor: pointer; }
@@ -480,12 +486,33 @@ html[data-lab-sheet], html[data-lab-sheet] body { overflow: hidden; }
 @media (max-width: 960px) and (min-height: 560px) {
   .lab-near .lab-tool__stagewrap { position: sticky; top: calc(72px + env(safe-area-inset-top, 0px)); z-index: 2; gap: 8px; margin: 0 calc(-1 * var(--pad)); padding: 8px var(--pad); background: var(--lab-bg); border-bottom: 1px solid var(--lab-line); }
   .lab-near .lab-stage { width: min(100%, 34svh); min-width: 0; }
+  .lab-near .lab-stage[data-room] { width: min(100%, calc(40svh * var(--shape))); }
   .lab-near .lab-bar { flex-wrap: nowrap; gap: 6px; }
   /* the keyboard takes half the screen: while something is typed K1N0 leaves the room to it */
   .lab-near:has(.lab-controls input:is([type='text'], [type='url'], [type='search'], :not([type])):focus) .lab-tool__stagewrap { position: static; }
-  .lab-near .lab-tool__stagewrap > .lab-status:empty { display: none; }
+  .lab-near .lab-tool__stagewrap > .lab-status:empty { position: absolute; } /* no room taken, still there to speak */
   .lab-near .lab-controls :is(button, input, select, a) { scroll-margin-top: calc(34svh + 220px); }
 }
+
+/* the first thing to do in a tool that waits for a file: a picture, a track */
+.iw-pick {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 28px 16px;
+  border: 1px dashed var(--lab-line-2);
+  border-radius: var(--lab-r);
+  background: var(--lab-panel-2);
+  color: var(--lab-text);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+.iw-pick:hover, .iw-pick:focus-visible { border-color: var(--lab-acc); }
+.iw-pick:focus-visible { outline: 2px solid var(--lab-acc); outline-offset: 2px; }
+.iw-pick__big { font-family: var(--font-mono); font-size: 28px; line-height: 1; color: var(--lab-acc); }
 
 /* layers list */
 .lab-layers { display: flex; flex-direction: column; gap: 4px; }
@@ -584,6 +611,13 @@ html[data-lab-sheet], html[data-lab-sheet] body { overflow: hidden; }
 .lab-preset:hover { border-color: var(--lab-line-2); }
 .lab-preset span { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0; color: var(--lab-dim); line-height: 1.3; overflow-wrap: anywhere; }
 
+/* on a computer: what was saved, and the way to show it (SaveSheet.tsx) */
+.lab-told { position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: max(16px, env(safe-area-inset-bottom, 0px)); z-index: 31; display: grid; gap: 12px; width: min(400px, calc(100vw - 32px)); padding: 16px 48px 16px 18px; color: var(--lab-text); background: #1c1813; border: 1px solid rgba(251, 197, 0, 0.45); border-radius: var(--lab-r-l); box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.9); font-size: 14px; line-height: 1.45; }
+.lab-told strong { display: block; font-size: 15px; }
+.lab-told .lab-row { gap: 8px; }
+.lab-told__x { position: absolute; right: 2px; top: 2px; width: 44px; height: 44px; font-size: 20px; color: var(--lab-dim); }
+.lab-told__x:hover { color: var(--lab-text); }
+@media (prefers-reduced-motion: no-preference) { .lab-told { animation: lab-told 0.28s var(--ease-out); } @keyframes lab-told { from { opacity: 0; transform: translateY(10px); } } }
 .lab-save { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; border: 0; color: var(--lab-text); }
 .lab-save[open] {
   display: grid; grid-template-rows: minmax(0, 1fr) auto; justify-items: center; gap: 18px; background: rgba(12, 10, 8, 0.97);
@@ -641,6 +675,7 @@ html[data-lab-sheet], html[data-lab-sheet] body { overflow: hidden; }
 /* Orbit: drag to turn the 3D K (tools keep the view in the design; the hero turns locally) */
 .lab-art__3d[data-orbit] { cursor: grab; }
 .lab-art__3d[data-orbit]:active { cursor: grabbing; }
+.lab-art__3d[data-hand='move'] { cursor: move; }
 .lab-art__3d[data-orbit='tool'] { touch-action: none; }
 .lab-art__3d[data-orbit='view'] { touch-action: pan-y; } /* vertical swipes still scroll the page */
 .lab-art__3d[data-orbit]:focus-visible { outline: 2px solid var(--lab-acc); outline-offset: -2px; }

@@ -10,7 +10,7 @@ const SHARE = {
   animate: 'K Motion: the blocks of K1N0 caught in mid-air',
   svg: 'SVG Suite: K1N0 as yellow outlines on a blueprint grid',
   mask: 'K MASK: K1N0 as a mask in 3D, its blocks and the point of its X, in four colours',
-  wrap: 'Image Wrap: K1N0 dressed in a picture of a sunset',
+  wrap: 'Image Wrap: K1N0 dressed in a picture of a sunset, its three colours in their place',
   ekho: 'Ekho: three blocks of K1N0 lit, each sending out rings of its colour',
   aura: 'Aura: K1N0 in a ring, on the corner of a profile picture',
   kanvas: 'Kanvas: a white K1N0 covered in brush strokes',
@@ -25,7 +25,7 @@ const SHARE = {
 export type SharePage = keyof typeof SHARE
 interface ShareImage { url: string; width: number; height: number; alt: string }
 // v: raise it when the pictures change, or X and the chats go on showing the ones they already keep
-export const shareImage = (page: SharePage): ShareImage => ({ url: `/klab/og/${page}.jpg?v=2`, width: 1200, height: 630, alt: SHARE[page] })
+export const shareImage = (page: SharePage): ShareImage => ({ url: `/klab/og/${page}.jpg?v=3`, width: 1200, height: 630, alt: SHARE[page] })
 
 /** The share card of a K1N0 (1200×630 PNG): its image, number, title and colours (src/app/klab/card) */
 export const cardPath = (id: number) => `/klab/card/${id}`
